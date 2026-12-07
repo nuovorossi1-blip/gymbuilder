@@ -5,6 +5,22 @@
 
 ## Voci per data (dalla più recente)
 
+### 2026-12-07 — F2: coach "da professionista", Google Modalita' AI, esercizi correttivi (Claude Opus 5.5 capo, rilettura Gemini)
+- **Richiesta (utente):** il coach valuta un fastidio come un medico/fisioterapista, verifica con Google come Jupiter,
+  propone correzioni ed esercizi di rinforzo; non promette cose che l'app non fa.
+- **Fatto:** prompt clinico + COSA PUOI FARE DAVVERO; campo `correttivo` (plan/scheletro/Coach, riga "Rinforzo");
+  `scripts/coach_google.py` + Google per primo in `api/ricerca.js`; 13 esercizi nel DB; correttivi esclusi da
+  generatori, `riempiScheletro`, sostituzione, volume e alternanza; rimandi automatici al coach (rinforzo promesso
+  ma assente, correttivo al posto di uno slot, piano JSON illeggibile).
+- **Rotture durante il lavoro:** Google con la domanda nell'indirizzo -> "non sono un robot": ora apre la pagina vuota
+  e scrive nel riquadro; fonti vuote -> rimandi letti con la sessione di Edge; SearXNG dava romanzi e riviste ->
+  filtro per parole della domanda; il coach prometteva il rinforzo senza metterlo e lo metteva al posto di uno slot;
+  un piano DeepSeek con JSON rovinato spariva -> riparazione e richiesta. Rilettura agy: DA CORREGGERE (9 punti,
+  es. generatori che potevano pescare correttivi, Edge orfano al timeout), tutti sistemati.
+- **Verifica:** 434/434 test, tsc, eslint; prove reali sulla copia 3011: spalla (Google + fonti, correzione nella
+  nota), ginocchio (isometria correttiva + slot coperto), gomito (reverse wrist curl correttivo, 7 esercizi), richiesta
+  di promemoria ("l'app non lo fa").
+
 ### 2026-12-07 — F1: il coach rispetta i rifiuti, massimo 7 esercizi (Claude Opus 5.5 capo, Astra + Gemini)
 - **Problema (utente):** il coach riproponeva elastici e "V push up" dopo il rifiuto e prometteva funzioni inesistenti.
 - **Cause:** controlli fatti con la cartella vecchia; `controllaPiano` ignorava gli attrezzi esclusi; "V push up" non

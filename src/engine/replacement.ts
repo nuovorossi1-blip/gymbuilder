@@ -56,6 +56,8 @@ export function findExerciseReplacements(
   const filterCandidates = (ignoreRejected = false, ignoreSplit = false, ignorePortion = false): Exercise[] => {
     return catalog.filter((exercise) => {
       if (exercise.id === original.id || usedIds.has(exercise.id)) return false
+      // 07/12: i correttivi (rinforzo per i fastidi) li sceglie solo il coach, mai lo scambio automatico.
+      if (exercise.roles.includes('corrective') && !original.roles.includes('corrective')) return false
       if (!ignoreRejected && options.rejectedIds?.has(exercise.id)) return false
 
       const splitPatterns = options.split ? SPLIT_PATTERNS[options.split] : undefined

@@ -99,7 +99,18 @@ describe('Coach: Fase 4', () => {
   it('il controllo usa le 10 domande, la chat può modificare il piano', () => {
     const c = promptSistema('controllo')
     for (const q of ['CORPO', 'SPECCHIO', 'PALESTRA', 'ALIMENTAZIONE', '10) sonno']) expect(c).toContain(q)
-    expect(promptSistema('chat')).toContain('rimanda il piano INTERO')
+    expect(promptSistema('chat')).toContain('piano INTERO modificato')
+  })
+  it('F2 (07/12): coach onesto, valutazione del fastidio, correttivi', () => {
+    for (const tipo of ['colloquio', 'controllo', 'chat'] as const) {
+      const p = promptSistema(tipo)
+      expect(p).toContain('COSA PUOI FARE DAVVERO')
+      expect(p).toContain('NON puoi: mandare promemoria')
+      expect(p).toContain('mai "ho cambiato la tua scheda"')
+      expect(p).toContain("SEGNALI D'ALLARME")
+      expect(p).toContain('INTERVIENI SU TRE LIVELLI')
+      expect(p).toContain('"correttivo"')
+    }
   })
   it('le differenze tra versioni sono leggibili', () => {
     const dopo = JSON.parse(JSON.stringify(plan))
@@ -255,5 +266,16 @@ describe('Coach: contraddizioni nei dati della fase (04/11)', () => {
   })
   it('il prompt vieta di cominciare con "Hai ragione"', () => {
     expect(promptSistema('chat', true)).toContain('Non cominciare MAI con "Hai ragione"')
+  })
+})
+
+describe('F2 (07/12): rinforzo promesso ma assente', async () => {
+  const { rinforzoPromessoSenzaEsercizio } = await import('./prompt')
+  const piano = (corr?: string) => ({ sedute: [{ esercizi: [{ correttivo: corr }] }] })
+  it('segnala la promessa senza esercizio correttivo', () => {
+    expect(rinforzoPromessoSenzaEsercizio('Rinforzo cuffia: rotazione esterna al cavo, 2 serie', piano())).toBe(true)
+    expect(rinforzoPromessoSenzaEsercizio('Rinforzo cuffia: rotazione esterna al cavo', piano('spalla destra'))).toBe(false)
+    expect(rinforzoPromessoSenzaEsercizio('Ecco la proposta con le alzate al cavo', piano())).toBe(false)
+    expect(rinforzoPromessoSenzaEsercizio('rinforzo', null)).toBe(false)
   })
 })

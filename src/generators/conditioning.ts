@@ -67,7 +67,7 @@ export function generaCondizionamento(catalogo: Exercise[], cfg: ConditioningCon
       !cfg.excluded_exercises.includes(e.id) &&
       RANK_EXP[e.min_experience] <= RANK_EXP[cfg.experience]
   )
-  const allenamento = disponibili.filter((e) => !e.roles.includes('warmup'))
+  const allenamento = disponibili.filter((e) => !e.roles.includes('warmup') && !e.roles.includes('corrective'))
   const riscaldamentoPool = disponibili.filter((e) => e.roles.includes('warmup'))
 
   const minutiRiscaldamento = cfg.duration_min >= 45 ? 9 : 6

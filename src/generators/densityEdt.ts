@@ -156,7 +156,7 @@ export function generaDensityEdt(catalog: Exercise[], cfg: DensityEdtConfig): De
   const rep = repTargetDi(fase)
   const preferiti = new Set(cfg.preferred_exercises ?? [])
   const disponibili = catalog
-    .filter((e) => !e.roles.includes('warmup'))
+    .filter((e) => !e.roles.includes('warmup') && !e.roles.includes('corrective'))
     .filter((e) => !cfg.excluded_exercises.includes(e.id))
     .filter((e) => isExerciseAvailable(e, cfg.equipment, cfg.available_equipment))
   const usati = new Set<string>()

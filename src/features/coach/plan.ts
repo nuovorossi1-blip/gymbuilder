@@ -37,7 +37,13 @@ export interface CoachEsercizio {
   muscolo_slot?: Muscle
   /** Esercizio in più chiesto dal cliente, fuori dagli slot dello scheletro (04/11): il motivo. */
   aggiunto_cliente?: string
+  /** Esercizio correttivo/di rinforzo per un fastidio (07/12, es. rotazioni esterne per la cuffia): il
+   *  motivo. Come "aggiunto_cliente" non occupa uno slot dello scheletro, ma conta nel tetto di 7. */
+  correttivo?: string
 }
+
+/** Esercizio fuori dagli slot dello scheletro (aggiunto dal cliente o correttivo del coach). */
+export const fuoriSlot = (e: CoachEsercizio): boolean => !!(e.aggiunto_cliente || e.correttivo)
 
 export interface CoachSeduta {
   nome: string
@@ -91,6 +97,7 @@ export function normalizzaPiano(raw: unknown, catalog: Exercise[]): CoachPlan | 
         serie_cliente: s(r.serie_cliente, 300) || undefined,
         esercizio_cliente: s(r.esercizio_cliente, 300) || undefined,
         aggiunto_cliente: s(r.aggiunto_cliente, 300) || undefined,
+        correttivo: s(r.correttivo, 300) || undefined,
         muscolo_slot: typeof r.muscolo_slot === 'string' && r.esercizio_cliente ? (r.muscolo_slot as Muscle) : undefined,
       }
     })
@@ -200,14 +207,16 @@ export function controllaPiano(plan: CoachPlan, ctx: ContestoControlli): EsitoCo
     if (doppi.length) errori.push(`${sd.nome}: lo stesso esercizio compare due volte.`)
 
     const w = sedutaComeWorkout(sd, ctx.catalog, ctx.cartella, carenze)
-    const main = w.blocks.find((b) => b.kind === 'main')!.exercises
+    // 07/12: i correttivi (2 serie leggere) non contano nel volume ne' nell'alternanza dei muscoli.
+    const wLavoro = sd.esercizi.some((e) => e.correttivo) ? sedutaComeWorkout({ ...sd, esercizi: sd.esercizi.filter((e) => !e.correttivo) }, ctx.catalog, ctx.cartella, carenze) : w
+    const main = wLavoro.blocks.find((b) => b.kind === 'main')!.exercises
     for (const v of violazioniInterleave(main, carenze, ctx.phase)) avvisi.push(`${sd.nome}: ${v}`)
     const ultimo = main[main.length - 1]
     if (main.length >= 5 && ultimo?.role === 'compound' && !['cable', 'machine'].includes(String(byId.get(ultimo.exercise_id)?.equipment))) {
       avvisi.push(`${sd.nome}: ${ultimo.name} è un multiarticolare a pesi liberi all'ultimo slot.`)
     }
     if (w.duration_min > plan.durata_min * 1.15) avvisi.push(`${sd.nome}: durata stimata ${w.duration_min} min, oltre i ${plan.durata_min} scelti.`)
-    for (const [m, serie] of Object.entries(contaSerie(w)) as [Muscle, number][]) {
+    for (const [m, serie] of Object.entries(contaSerie(wLavoro)) as [Muscle, number][]) {
       const v = volume.get(m) ?? { serie: 0, sedute: new Set<number>() }
       v.serie += serie; v.sedute.add(i)
       volume.set(m, v)

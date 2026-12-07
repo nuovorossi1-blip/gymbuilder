@@ -679,19 +679,46 @@ export async function chiediJsonAlLlm(messages: LlmMessage[]): Promise<Record<st
  * spiegazione e con molti modelli OpenRouter), il testo diventa il messaggio della chat invece di
  * un errore. Se il JSON c'è ma è rovinato, si recupera almeno il campo "messaggio".
  */
+/**
+ * 07/12 (prova reale col coach): JSON con "a capo" o tabulazioni non protetti dentro i testi, o con
+ * virgole prima di } e ]. Si sistemano solo questi difetti, fuori dai testi non si tocca nulla.
+ */
+export function riparaJson(t: string): string {
+  let out = ''
+  let inStringa = false
+  let escape = false
+  for (const ch of t) {
+    if (inStringa) {
+      if (escape) { escape = false; out += ch; continue }
+      if (ch === '\\') { escape = true; out += ch; continue }
+      if (ch === '"') { inStringa = false; out += ch; continue }
+      out += ch === '\n' ? '\\n' : ch === '\r' ? '\\r' : ch === '\t' ? '\\t' : ch
+    } else {
+      if (ch === '"') inStringa = true
+      out += ch
+    }
+  }
+  return out.replace(/,(\s*[}\]])/g, '$1')
+}
+
 export function leggiRispostaLibera(content: string): Record<string, unknown> {
   const testo = content.trim()
   const first = testo.indexOf('{')
   const last = testo.lastIndexOf('}')
   if (first >= 0 && last > first) {
-    try {
-      const obj = JSON.parse(testo.slice(first, last + 1)) as unknown
-      if (obj && typeof obj === 'object' && !Array.isArray(obj)) return obj as Record<string, unknown>
-    } catch { /* JSON rovinato: si prova a recuperare il messaggio sotto */ }
+    const pezzo = testo.slice(first, last + 1)
+    for (const prova of [pezzo, riparaJson(pezzo)]) {
+      try {
+        const obj = JSON.parse(prova) as unknown
+        if (obj && typeof obj === 'object' && !Array.isArray(obj)) return obj as Record<string, unknown>
+      } catch { /* JSON rovinato: si prova a ripararlo, poi a recuperare il messaggio sotto */ }
+    }
   }
+  // Il piano c'era ma non si legge: chi chiama lo deve sapere (la chat non deve dire "ecco la proposta" a vuoto).
+  const rovinato = /"(piano|sedute)"\s*:/.test(testo) ? { _piano_illeggibile: true } : {}
   const m = testo.match(/"messaggio"\s*:\s*"((?:[^"\\]|\\.)*)"/)
   if (m) {
-    try { return { messaggio: JSON.parse(`"${m[1]}"`) } } catch { return { messaggio: m[1] } }
+    try { return { messaggio: JSON.parse(`"${m[1]}"`), ...rovinato } } catch { return { messaggio: m[1], ...rovinato } }
   }
   // Testo libero: via eventuali recinti ```json e blocchi di ragionamento <think>.
   const pulito = testo.replace(/<think>[\s\S]*?<\/think>/g, '').replace(/```[a-z]*\n?|```/g, '').trim()

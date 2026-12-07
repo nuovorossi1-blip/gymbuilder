@@ -1,7 +1,8 @@
 # Todo
 
 - [x] (07/12) F1: rifiuti del cliente rispettati ovunque, massimo 7 esercizi per seduta.
-- [ ] (07/12) F2 coach "medico" + ricerca Google, F2b Metodo 6-7-6, F3 Progressi, F4 navigazione, F5 grafica (`PIANO.md`).
+- [x] (07/12) F2 coach "medico" + ricerca Google (fatta, commit locale).
+- [ ] (07/12) F2b Metodo 6-7-6, F3 Progressi, F4 navigazione, F5 grafica (`PIANO.md`).
 - [ ] (07/12) Push finale (APK + Vercel) a lavoro verificato; poi spegnere la copia di prova sulla porta 3011.
 
 - [ ] (04/11) Rossi: riprovare in chat "dorso a 3 serie" (serie_cliente) e il campo Serie in Modifica scheda; confermare il download APK da https://gym.redapp.dev/GymBuilder.apk.

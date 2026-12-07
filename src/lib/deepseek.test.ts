@@ -58,9 +58,23 @@ describe('risposta del coach in testo libero (25/09)', () => {
     expect(leggiRispostaLibera('```json\n{"messaggio":"ok","opzioni":["a"]}\n```')).toEqual({ messaggio: 'ok', opzioni: ['a'] })
   })
   it('dal JSON rovinato recupera almeno il messaggio', () => {
-    expect(leggiRispostaLibera('{"messaggio":"Ecco il perché","piano": {rotto')).toEqual({ messaggio: 'Ecco il perché' })
+    expect(leggiRispostaLibera('{"messaggio":"Ecco il perché","piano": {rotto')).toEqual({ messaggio: 'Ecco il perché', _piano_illeggibile: true })
   })
   it('toglie il ragionamento <think> dei modelli che lo mostrano', () => {
     expect(leggiRispostaLibera('<think>ragiono</think>Risposta finale')).toEqual({ messaggio: 'Risposta finale' })
+  })
+})
+
+describe('riparaJson (07/12)', () => {
+  it('legge un piano con "a capo" dentro i testi e virgole finali', () => {
+    const rotto = '{"messaggio":"Ecco\nla proposta","piano":{"sedute":[{"nome":"A","esercizi":[{"exercise_id":"x","nota":"riga 1\nriga 2",},]}]}}'
+    const r = leggiRispostaLibera(rotto)
+    expect(r.messaggio).toBe('Ecco\nla proposta')
+    expect((r.piano as { sedute: unknown[] }).sedute).toHaveLength(1)
+    expect(r._piano_illeggibile).toBeUndefined()
+  })
+  it('segnala un piano che resta illeggibile', () => {
+    const r = leggiRispostaLibera('{"messaggio":"Ecco la proposta","piano": {"sedute": [ {rotto')
+    expect(r).toEqual({ messaggio: 'Ecco la proposta', _piano_illeggibile: true })
   })
 })

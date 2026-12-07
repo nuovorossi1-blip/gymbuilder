@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { allineaAlloScheletro, confrontaConScheletro, costruisciScheletro, riempiScheletro } from './scheletro'
 import { violazioniInterleave } from '../../engine/programming'
-import { sedutaComeWorkout } from './plan'
+import { normalizzaPiano, sedutaComeWorkout } from './plan'
 import type { Exercise, Muscle } from '../../types'
 import catalogo from '../../generators/__tests__/fixtures/exercises.json'
 
@@ -169,6 +169,14 @@ describe('sostituzione per fastidio (03/11)', () => {
     expect(confrontaConScheletro(conExtra, sch, cat)).toEqual([])
     const al = allineaAlloScheletro(conExtra, sch).sedute.find((sd) => sd.nome === 'Push A')!
     expect(al.esercizi[al.esercizi.length - 1]).toMatchObject({ exercise_id: add.id, serie: 3, reps: '12-15' })
+  })
+  it('esercizio correttivo per un fastidio (07/12) non sposta gli slot e resta com era', () => {
+    const fc = cat.find((e) => e.id === 'face_pull')!
+    const conCorr = { ...pieno, sedute: pieno.sedute.map((sd) => sd.nome !== 'Push A' ? sd : { ...sd, esercizi: [...sd.esercizi, { exercise_id: fc.id, nome: fc.name, serie: 2, reps: '15', rir: '3', recupero_sec: 45, nota: 'rinforzo cuffia', correttivo: 'spalla destra: dolore in alto nelle alzate' }] }) }
+    expect(confrontaConScheletro(conCorr, sch, cat)).toEqual([])
+    const al = allineaAlloScheletro(conCorr, sch).sedute.find((sd) => sd.nome === 'Push A')!
+    expect(al.esercizi[al.esercizi.length - 1]).toMatchObject({ exercise_id: fc.id, serie: 2, reps: '15', correttivo: expect.stringContaining('spalla') })
+    expect(normalizzaPiano(conCorr, cat)!.sedute.find((sd) => sd.nome === 'Push A')!.esercizi.slice(-1)[0].correttivo).toContain('spalla')
   })
   it('esercizio scelto dal cliente che non allena il muscolo dello slot resta un errore', () => {
     const scelto = conCambio(legPress)

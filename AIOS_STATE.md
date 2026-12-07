@@ -546,6 +546,16 @@ workflow APK richiede la correzione documentata nella sez. 10.
   + vietati, varianti solo di difficolta'), tetto 7 esercizi distinti per seduta, cartella aggiornata nello stesso
   turno, Accetta bloccato con motivo, ultimi 600 messaggi. 422 test, tsc ok. Prova reale col cliente di prova
   (copia su 3011): "niente elastici e V push up" -> salvati in cartella, piano senza elastico/pike, sedute <= 7.
+- [FACT] F2 FATTA (07/12, Claude Opus 5.5): coach "da professionista" in `prompt.ts` (segnali d'allarme, colloquio
+  clinico, tre livelli: correzione nella nota / sostituzione / rinforzo col campo `correttivo`, che si aggiunge agli
+  slot e conta nel tetto 7) + sezione COSA PUOI FARE DAVVERO (niente promemoria/notifiche/PDF; "proposta" non "ho
+  cambiato"). Ricerca: Google Modalita' AI via `scripts/coach_google.py` (Edge nascosto, profilo
+  `%LOCALAPPDATA%\gymbuilder-coach-google`, porta 9371, una ricerca alla volta, pausa 15 min dopo un captcha, mai su
+  Vercel), poi SearXNG filtrato, poi Tavily. 13 esercizi nuovi nel DB (migrazione `20261207150000`, 10 correttivi
+  `roles corrective`): i generatori automatici e lo scambio non li scelgono mai. L'app rimanda al coach una volta il
+  piano se: promette un rinforzo che non c'e', il correttivo ruba uno slot, il JSON del piano non si legge
+  (`riparaJson` + `_piano_illeggibile`). 434 test; prove reali spalla/ginocchio/gomito/promemoria; rilettura agy
+  (9 punti, tutti corretti). Prossimo: F2b Metodo 6-7-6.
 - [FACT] Cliente di prova: `prova.gymbuilder@example.com` (id 5d181fe0-...), password nella variabile Windows
   `LOGIN_GYMBUILDER_PROVA_GYMBUILDER_EXAMPLE_COM`; usa una copia della chiave DeepSeek dell'utente. Copia di prova
   dell'app: `vite build --outDir _revisione/dist` + server-locale con `PORTA=3011 GYM_DIST=...` (dist/ vero intatto).

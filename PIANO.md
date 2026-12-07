@@ -2,7 +2,7 @@
 
 Capo: Claude Opus 5.5. Analisi: Astra (Codex gpt-6-astra) e Argon (agy; Argon non piu' offerto, girato su
 Gemini 4 Neon medium). Pareri in `Remoto/consegne/2026-12-07-gymbuilder-analisi/` (parere-astra.md, parere-argon.md).
-Stato: **OK DELL'UTENTE 07/12 14:40 - IN ESECUZIONE**. Fase in corso: F1. Lavori in `Remoto/consegne/2026-12-07-gymbuilder-lavori/`.
+Stato: **OK DELL'UTENTE 07/12 14:40 - IN ESECUZIONE**. Fase in corso: F2 (F1 fatta e committata in locale). Lavori in `Remoto/consegne/2026-12-07-gymbuilder-lavori/`.
 Squadra (richiesta utente): scrittore Astra (Codex gpt-6-astra), rilettura agy Gemini 4 Neon high (Argon non e' piu'
 offerto da agy: solo come 'Orchestrator'), verifica e prove del capo.
 
@@ -70,6 +70,12 @@ F2 - Coach che valuta come un professionista + coach onesto
   - Prova: test sul prompt; 3 casi reali con l'account di prova (spalla che fa male alle alzate laterali, ginocchio
     allo squat, richiesta di promemoria): domande giuste, correzione + correttivo nella scheda, fonti, nessuna
     promessa falsa, massimo 7 esercizi.
+  - **Esito 07/12 15:45 (capo)**: 427/427 test, tsc ok. Prove reali sulla copia 3011: spalla (domande giuste, Google
+    con fonti ISSalute, correzione nella nota, alzate al cavo/macchina), ginocchio alla leg extension (isometria come
+    correttivo + slot coperto, 7 esercizi, nessun errore), promemoria ("l'app non lo fa, segnalo nel calendario").
+    Cambi rispetto al piano: Google si apre vuoto e la domanda si scrive nel riquadro (con l'indirizzo scattava il
+    "non sono un robot"); dopo un captcha Google resta in pausa 15 min; SearXNG filtrato (dava pagine estranee);
+    l'app rimanda al coach una volta il piano se promette un rinforzo che non c'e' o se il correttivo ruba uno slot.
 F2b - Metodo 6-7-6 come programma dell'utente (richiesta utente 07/12 15:05, schema completo incollato in chat,
       copia in `Remoto/consegne/2026-12-07-gymbuilder-lavori/metodo-676.md`)
   - Settimana: G1 Spinta A, G2 Tirata A, G3 Gambe, G4 riposo, G5 Spinta B, G6 Tirata B, G7 riposo.

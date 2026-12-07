@@ -22,7 +22,7 @@ import { NOTA_ANTAGONISTA, ordinaSessione, TABELLA_GRADINI } from '../../engine/
 import { stepToPhase, stepDaOffset, type CalorieStep } from '../../engine/nutrition'
 import { rangeVolume } from '../../engine/weeklyVolume'
 import { MUSCLE_LABELS, type Exercise, type Muscle, type PrescribedExercise, type Split } from '../../types'
-import type { CoachPlan } from './plan'
+import { fuoriSlot, type CoachPlan } from './plan'
 
 export type Ruolo = 'multiarticolare' | 'isolamento'
 export type TipoSlot = 'carenza' | 'mantenimento' | 'richiamo' | 'prestazione'
@@ -249,12 +249,12 @@ export function allineaAlloScheletro(plan: CoachPlan, sch: Scheletro): CoachPlan
     ...plan,
     sedute: plan.sedute.map((sd) => {
       const atteso = sedutaCorrispondente(sd.nome, sch)
-      // Gli esercizi aggiunti dal cliente ("aggiunto_cliente") non occupano slot e restano com'erano.
-      const base = sd.esercizi.filter((e) => !e.aggiunto_cliente)
+      // Gli esercizi aggiunti dal cliente e i correttivi non occupano slot e restano com'erano.
+      const base = sd.esercizi.filter((e) => !fuoriSlot(e))
       if (!atteso || atteso.slot.length !== base.length) return sd
       let k = 0
       // Serie chieste dal cliente ("serie_cliente"): restano le sue; reps e RIR seguono la fase.
-      return { ...sd, esercizi: sd.esercizi.map((e) => e.aggiunto_cliente ? e : ((j) => ({ ...e, serie: e.serie_cliente ? e.serie : atteso.slot[j].serie, reps: atteso.slot[j].reps, rir: atteso.slot[j].rir, ...(e.esercizio_cliente ? { muscolo_slot: atteso.slot[j].muscolo } : {}) }))(k++)) }
+      return { ...sd, esercizi: sd.esercizi.map((e) => fuoriSlot(e) ? e : ((j) => ({ ...e, serie: e.serie_cliente ? e.serie : atteso.slot[j].serie, reps: atteso.slot[j].reps, rir: atteso.slot[j].rir, ...(e.esercizio_cliente ? { muscolo_slot: atteso.slot[j].muscolo } : {}) }))(k++)) }
     }),
   }
 }
@@ -276,7 +276,7 @@ export function confrontaConScheletro(plan: CoachPlan, sch: Scheletro, catalog: 
   for (const sd of plan.sedute) {
     const atteso = sedutaCorrispondente(sd.nome, sch)
     if (!atteso) continue
-    const esercizi = sd.esercizi.filter((e) => !e.aggiunto_cliente)
+    const esercizi = sd.esercizi.filter((e) => !fuoriSlot(e))
     if (esercizi.length !== atteso.slot.length) {
       errori.push(`${atteso.nome}: servono ${atteso.slot.length} esercizi nell'ordine dello scheletro, non ${esercizi.length}.`)
       continue
@@ -325,7 +325,7 @@ export function riempiScheletro(sch: Scheletro, pref: PreferenzeRiempimento, tit
     const inSeduta = new Set<string>()
     const esercizi = sd.slot.map((slot, j) => {
       const candidati = pref.catalogo.filter((e) =>
-        e.primary_muscles[0] === slot.muscolo && (slot.ruolo === 'multiarticolare') === e.roles.includes('compound') && !inSeduta.has(e.id) && !e.roles.includes('warmup'))
+        e.primary_muscles[0] === slot.muscolo && (slot.ruolo === 'multiarticolare') === e.roles.includes('compound') && !inSeduta.has(e.id) && !e.roles.includes('warmup') && !e.roles.includes('corrective'))
       const chiave = parole(slot.indicazione)
       const punteggio = (e: Exercise) => {
         let p = 0

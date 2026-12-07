@@ -178,7 +178,7 @@ export function generaForza(catalogo: Exercise[], cfg: StrengthConfig): Generate
       !cfg.excluded_exercises.includes(e.id) &&
       RANK_EXP[e.min_experience] <= RANK_EXP[cfg.experience]
   )
-  const allenamentoBase = disponibili.filter((e) => !e.roles.includes('warmup'))
+  const allenamentoBase = disponibili.filter((e) => !e.roles.includes('warmup') && !e.roles.includes('corrective'))
   const allenamento = strictTargets.length > 0
     ? allenamentoBase.filter((exercise) => exercise.primary_muscles.some((muscle) => strictTargets.includes(muscle)))
     : allenamentoBase

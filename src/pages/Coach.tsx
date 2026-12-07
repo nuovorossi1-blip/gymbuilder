@@ -15,7 +15,7 @@ import { useCartella } from '../features/cartella/useCartella'
 import { useCoach, type MessaggioCoach } from '../features/coach/useCoach'
 import { useWorkout } from '../features/workout/WorkoutContext'
 import { controllaPiano, differenzePiani, normalizzaPiano, sedutaComeWorkout, type CoachPlan, type EsitoControlli } from '../features/coach/plan'
-import { clienteConosciuto, leggiRispostaCoach, messaggioContesto, pianoCambiatoSenzaPiano, promptSistema, unisciCartella, type TipoConversazione } from '../features/coach/prompt'
+import { clienteConosciuto, leggiRispostaCoach, messaggioContesto, pianoCambiatoSenzaPiano, promptSistema, rinforzoPromessoSenzaEsercizio, unisciCartella, type TipoConversazione } from '../features/coach/prompt'
 import { cartellaInMarkdown, normalizzaCartella, preferitiDallaCartella } from '../features/cartella/cartella'
 import { allineaAlloScheletro, confrontaConScheletro, costruisciScheletro, riempiScheletro, scheletroPerLlm } from '../features/coach/scheletro'
 import { FileCartella } from '../features/cartella/FileCartella'
@@ -77,6 +77,7 @@ function Sedute({ plan, prossima, onInizia }: { plan: CoachPlan; prossima?: numb
                   <span className="font-data text-slate2">{k + 1}.</span> {e.nome}
                   <span className="ml-1 font-data text-[12px] text-slate2">{e.serie}×{e.reps}{e.rir ? ` · RIR ${e.rir}` : ''}</span>
                   {e.tecnica && <span className="block text-[11px] text-amber2">{e.tecnica}</span>}
+                  {e.correttivo && <span className="block text-[11px] text-amber2">Rinforzo: {e.correttivo}</span>}
                   {e.nota && <span className="block text-[11px] text-slate2">Perché: {e.nota}</span>}
                   {e.alternativa && <span className="block text-[11px] text-slate2">Alternativa: {e.alternativa}</span>}
                 </li>
@@ -341,6 +342,14 @@ export default function Coach() {
         await invia(kind, messaggioRisultati(risposta.ricerca_web, risultati), true, false, [...base, mio, suo], t, true, cartellaAggiornata)
         return
       }
+      // 07/12: piano scritto ma in JSON non leggibile. Si richiede una volta; al secondo giro lo si dice al cliente.
+      if (!plan && grezza._piano_illeggibile) {
+        if (!tentativo) {
+          await invia(kind, 'Il piano nella tua risposta non era JSON valido (testi con virgolette o a capo non protetti) e l\'app non lo legge. Rimanda la stessa risposta in JSON valido, con il piano intero dentro "piano".', true, true, [...base, mio, suo], t, dopoRicerca, cartellaAggiornata)
+          return
+        }
+        setErrore('La scheda del coach è arrivata incompleta. Scrivigli "rimandami la scheda".')
+      }
       // Alcuni modelli annunciano il piano ("ora te lo preparo") senza consegnarlo: glielo si
       // richiede subito, una volta, senza che il cliente debba insistere.
       const annunciato = !plan && (
@@ -362,8 +371,12 @@ export default function Coach() {
       // volume) vengono rimandati al coach una volta, prima che il cliente debba accorgersene.
       // Esercizi con un attrezzo che il cliente non vuole (anche se lo ha appena detto): via.
       const daCorreggere = !esito ? [] : kind === 'chat'
-        ? esito.errori
+        ? [...esito.errori]
         : [...esito.errori, ...erroriScheletro, ...esito.avvisi.filter((a) => a.includes('(carenza)') && a.includes('sotto il range'))]
+      // 07/12 (prova ginocchio): in chat il correttivo messo AL POSTO di uno slot lascia la seduta corta. Non e' una
+      // scelta del cliente, quindi si rimanda al coach anche in chat (solo gli errori sul numero di esercizi).
+      if (kind === 'chat' && plan) daCorreggere.push(...erroriScheletro.filter((e) => /servono \d+ esercizi/.test(e) && plan.sedute.some((sd) => e.startsWith(`${sd.nome}:`) && sd.esercizi.some((x) => x.correttivo) && new Set(sd.esercizi.map((x) => x.exercise_id)).size < 7)).map((e) => `${e} L'esercizio correttivo non sostituisce uno slot: copri lo slot con un esercizio dello stesso muscolo.`))
+      if (plan && rinforzoPromessoSenzaEsercizio(risposta.messaggio, plan)) daCorreggere.push('Nel messaggio hai promesso un esercizio di rinforzo, ma nel piano non c\'è nessun esercizio con il campo "correttivo": aggiungilo (esercizio del catalogo con "correttivo": true, 2 serie leggere, dentro il massimo di 7) oppure togli la promessa dal messaggio.')
       if (plan && daCorreggere.length && !tentativo) {
         await invia(kind, `Il controllo dell'app sul piano ha trovato: ${daCorreggere.join(' ')} Correggi (le carenze devono stare nel loro range di serie a settimana) e rimanda il piano intero, spiegando cosa hai cambiato.`, true, true, [...base, mio, suo], t, dopoRicerca, cartellaAggiornata)
       }

@@ -20,3 +20,6 @@ server-locale/apk-cache/
 
 # copia di prova e materiale per i revisori (07/12)
 _revisione/
+
+__pycache__/
+*.pyc

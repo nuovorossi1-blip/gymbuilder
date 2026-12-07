@@ -97,7 +97,7 @@ export function generaHybrid(catalogo: Exercise[], cfg: HybridConfig): Generated
       !cfg.excluded_exercises.includes(e.id) &&
       RANK_EXP[e.min_experience] <= RANK_EXP[cfg.experience]
   )
-  const allenamento = disponibili.filter((e) => !e.roles.includes('warmup'))
+  const allenamento = disponibili.filter((e) => !e.roles.includes('warmup') && !e.roles.includes('corrective'))
   const riscaldamentoPool = disponibili.filter((e) => e.roles.includes('warmup'))
 
   const methodPriority: Muscle[] = method === 'upper_conditioning' ? ['chest', 'back']

@@ -627,7 +627,7 @@ export function generaBodybuilding(
       !cfg.excluded_exercises.includes(e.id) &&
       RANK_EXP[e.min_experience] <= RANK_EXP[cfg.experience]
   )
-  const allenamento = disponibili.filter((e) => !e.roles.includes('warmup'))
+  const allenamento = disponibili.filter((e) => !e.roles.includes('warmup') && !e.roles.includes('corrective'))
   const riscaldamentoPool = disponibili.filter((e) => e.roles.includes('warmup'))
 
   // 4. Struttura: 5 slot fissi + un sesto secondo tempo e priorità settimanali.
