@@ -604,6 +604,12 @@ workflow APK richiede la correzione documentata nella sez. 10.
 - [FACT] 07/12 18:40 (Claude Opus 5.5): sotto le tre caselle c'e' la riga "Ultimo aumento: +X kg (da A a B) · data"
   (`ultimoAumento` in `partenzaAttuale`, ultimo salto in su fra carichi confermati), cosi' ogni incremento si vede
   anche quando dopo il peso resta uguale. 458 test ok, foto 412 px ok, dist ricostruito (index-D4cpGzON.js).
+- [FACT] 07/12 18:55 (Claude Opus 5.5): Runner, recupero. (1) Casella "Peso usato" (e ripetizioni se
+  `prestazione`) anche nella schermata del recupero. (2) "← Serie fatta" (e Indietro del telefono) mostra la
+  serie appena fatta con un riquadro oro del recupero che continua a scorrere; "Torna al recupero" (o un altro
+  Indietro) riporta al conto alla rovescia. Stato `guardaSerie` in Runner.tsx, si azzera quando finisce il
+  recupero. Prova Playwright con l'account di prova: peso 17,5 salvato, timer 0:58 -> 0:54 dopo l'andata e
+  ritorno, sessione poi fermata con Stop. 458 test ok, dist ricostruito (index-DgX--8tV.js).
 
 ### Handoff corrente — build APK automatica
 

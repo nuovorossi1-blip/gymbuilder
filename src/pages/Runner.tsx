@@ -92,6 +92,11 @@ export default function Runner() {
   // "Sono qui": correzione manuale dell'esercizio/serie in corso, per quando il timer perde il
   // filo (es. dimenticato di avviarlo mentre si era già passati all'esercizio successivo).
   const [mostraElenco, setMostraElenco] = useState(false)
+  // 07/12/2026 (richiesta dell'utente): durante il recupero si puo' tornare alla serie appena
+  // fatta (per vedere l'esercizio o correggere il peso) mentre i secondi del recupero continuano;
+  // "Torna al recupero" riporta al conto alla rovescia dov'era.
+  const [guardaSerie, setGuardaSerie] = useState(false)
+  const statoIndietro = useRef({ recupero: false, guardaSerie: false })
 
   // Tasto Indietro del telefono (e del browser) durante l'allenamento: apre "Dove sei" invece di
   // uscire dalla pagina. Una voce in più nella cronologia fa da "tappo" e si rimette ogni volta.
@@ -99,12 +104,19 @@ export default function Runner() {
     if (!iniziato || sezione !== 'principale' || typeof window === 'undefined') return
     window.history.pushState({ runner: true }, '')
     const suIndietro = () => {
-      setMostraElenco(true)
+      // In recupero: Indietro porta alla serie appena fatta, un secondo Indietro torna al recupero.
+      const st = statoIndietro.current
+      if (st.recupero) setGuardaSerie(!st.guardaSerie)
+      else setMostraElenco(true)
       window.history.pushState({ runner: true }, '')
     }
     window.addEventListener('popstate', suIndietro)
     return () => window.removeEventListener('popstate', suIndietro)
   }, [iniziato, sezione])
+
+  statoIndietro.current = { recupero: fase.tipo === 'recupero', guardaSerie }
+  // Finito il recupero (o saltato) si riparte sempre dalla schermata della serie nuova.
+  useEffect(() => { if (fase.tipo !== 'recupero') setGuardaSerie(false) }, [fase.tipo])
 
   // Previene lo standby dello schermo durante l'allenamento (Screen Wake Lock API)
   useEffect(() => {
@@ -556,7 +568,9 @@ export default function Runner() {
   }
 
   function tornaIndietro() {
-    if (iniziato && sezione === 'principale') {
+    if (iniziato && sezione === 'principale' && fase.tipo === 'recupero') {
+      setGuardaSerie((v) => !v)
+    } else if (iniziato && sezione === 'principale') {
       // 03/11 (Rossi): Indietro NON ferma l'allenamento, mostra dove sei (esercizio e serie).
       // Per fermarlo c'è Stop.
       setMostraElenco(true)
@@ -1106,8 +1120,8 @@ export default function Runner() {
     )
   }
 
-  // — Recupero —
-  if (fase.tipo === 'recupero') {
+  // — Recupero — (con guardaSerie si vede la serie appena fatta, il recupero continua)
+  if (fase.tipo === 'recupero' && !guardaSerie) {
     const prossimo = fase.serie < es.sets ? es : esercizi[fase.iEs + 1]
     const prossimaSerie = fase.serie < es.sets ? fase.serie + 1 : 1
     return (
@@ -1115,7 +1129,7 @@ export default function Runner() {
       // se il contenuto non ci sta scorre solo la parte centrale.
       <div className="px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] h-dvh flex flex-col overflow-hidden">
         <div className="flex shrink-0 items-center justify-between">
-          <button className="font-data text-[11px] uppercase tracking-[0.14em] text-slate2" onClick={tornaIndietro}>← Indietro</button>
+          <button className="font-data text-[11px] uppercase tracking-[0.14em] text-slate2" onClick={tornaIndietro}>← Serie fatta</button>
           <p className="eyebrow">Recupero</p>
           <button className="font-data text-[11px] uppercase tracking-[0.14em] text-red-300" onClick={interrompiAllenamento}>Stop</button>
         </div>
@@ -1124,6 +1138,35 @@ export default function Runner() {
         <p className="mt-6 text-center font-data text-[5rem] leading-none tabular-nums text-amber2">
           {String(Math.floor(rimanente / 60))}:{String(rimanente % 60).padStart(2, '0')}
         </p>
+
+        {/* 07/12/2026: il peso della serie appena fatta si segna anche durante il recupero. */}
+        <label className="mt-6 block">
+          <span className="eyebrow mb-1.5 block">Peso usato · {es.name} (kg)</span>
+          <input
+            type="number"
+            inputMode="decimal"
+            step="0.5"
+            min="0"
+            placeholder="es. 40"
+            value={es.logged_weight_kg ?? ''}
+            onChange={(e) => impostaPesoEsercizio(fase.iEs, e.target.value === '' ? undefined : Number(e.target.value))}
+            className="w-full rounded-xl border border-edge bg-steel px-4 py-3 font-data text-lg text-chalk placeholder:text-slate2/60 focus:border-amber2 focus:outline-none"
+          />
+        </label>
+        {es.prestazione && (
+          <label className="mt-3 block rounded-xl border border-cyan-500/40 bg-cyan-500/5 p-3">
+            <span className="eyebrow mb-1.5 block text-cyan-300">Ripetizioni pulite nella serie {fase.serie}</span>
+            <input
+              type="number"
+              inputMode="numeric"
+              min="0"
+              placeholder="es. 5"
+              value={es.logged_reps?.[fase.serie - 1] || ''}
+              onChange={(e) => impostaRipetizioniSerie(fase.iEs, fase.serie, e.target.value === '' ? undefined : Number(e.target.value))}
+              className="w-full rounded-xl border border-edge bg-steel px-4 py-3 font-data text-lg text-chalk placeholder:text-slate2/60 focus:border-cyan-400 focus:outline-none"
+            />
+          </label>
+        )}
 
         {/* FST-7: 30-45s fra le 7 serie non è tempo morto — alterna posa/contrazione e
             allungamento fasciale, seguendo la serie appena completata (fase.serie). */}
@@ -1179,10 +1222,17 @@ export default function Runner() {
   return (
     <div className="px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] h-dvh flex flex-col overflow-hidden">
       <div className="flex shrink-0 items-baseline justify-between">
-        <button className="font-data text-[11px] uppercase tracking-[0.14em] text-slate2" onClick={tornaIndietro}>← Indietro</button>
+        <button className="font-data text-[11px] uppercase tracking-[0.14em] text-slate2" onClick={tornaIndietro}>{fase.tipo === 'recupero' ? '← Recupero' : '← Indietro'}</button>
         <p className="eyebrow">Esercizio {fase.iEs + 1} di {esercizi.length}</p>
         <button className="font-data text-[11px] uppercase tracking-[0.14em] text-red-300" onClick={interrompiAllenamento}>Stop</button>
       </div>
+
+      {fase.tipo === 'recupero' && (
+        <button className="mt-3 flex shrink-0 items-center justify-between rounded-xl border border-amber2/60 bg-amber2/10 px-3.5 py-2 text-left" onClick={() => setGuardaSerie(false)}>
+          <span className="font-data text-[11px] uppercase tracking-[0.12em] text-amber2">Recupero in corso · serie {fase.serie} fatta</span>
+          <span className="font-data text-[15px] font-bold tabular-nums text-amber2">{String(Math.floor(rimanente / 60))}:{String(rimanente % 60).padStart(2, '0')}</span>
+        </button>
+      )}
 
       {/* Barra di avanzamento */}
       <div className="mt-3 flex shrink-0 gap-1" aria-hidden>
@@ -1292,15 +1342,23 @@ export default function Runner() {
       </div>
 
       <div className="shrink-0 pt-3">
-        <button
-          className="mb-2 w-full rounded-xl border border-edge py-3 font-data text-[11px] uppercase tracking-[0.14em] text-slate2 active:bg-steel"
-          onClick={() => setInPausa((value) => !value)}
-        >
-          {inPausa ? 'Riprendi allenamento' : 'Pausa allenamento'}
-        </button>
-        <button className="btn !py-5 text-lg" onClick={completaSerie} disabled={inPausa}>
-          Serie completata
-        </button>
+        {fase.tipo === 'recupero' ? (
+          <button className="btn !py-5 text-lg" onClick={() => setGuardaSerie(false)}>
+            Torna al recupero · {String(Math.floor(rimanente / 60))}:{String(rimanente % 60).padStart(2, '0')}
+          </button>
+        ) : (
+          <>
+            <button
+              className="mb-2 w-full rounded-xl border border-edge py-3 font-data text-[11px] uppercase tracking-[0.14em] text-slate2 active:bg-steel"
+              onClick={() => setInPausa((value) => !value)}
+            >
+              {inPausa ? 'Riprendi allenamento' : 'Pausa allenamento'}
+            </button>
+            <button className="btn !py-5 text-lg" onClick={completaSerie} disabled={inPausa}>
+              Serie completata
+            </button>
+          </>
+        )}
       </div>
     </div>
   )
