@@ -556,6 +556,10 @@ workflow APK richiede la correzione documentata nella sez. 10.
   piano se: promette un rinforzo che non c'e', il correttivo ruba uno slot, il JSON del piano non si legge
   (`riparaJson` + `_piano_illeggibile`). 434 test; prove reali spalla/ginocchio/gomito/promemoria; rilettura agy
   (9 punti, tutti corretti). Prossimo: F2b Metodo 6-7-6.
+- [FACT] F2b FATTA (07/12): Metodo 6-7-6 dell'utente in `src/features/coach/metodo676.ts` (scheletro fisso Spinta A 6,
+  Tirata A 7, Gambe 6, Spinta B 6, Tirata B 7, esercizio suggerito per slot, zero carico assiale). Si attiva dalla
+  Cartella (voce "Programma") o chiedendolo al coach (`aggiorna_cartella {"metodo":"676"}`). L'utente vero NON ha
+  ancora il metodo attivo: lo sceglie lui. Scarico/spalle affaticate: solo su richiesta, via `serie_cliente`.
 - [FACT] Cliente di prova: `prova.gymbuilder@example.com` (id 5d181fe0-...), password nella variabile Windows
   `LOGIN_GYMBUILDER_PROVA_GYMBUILDER_EXAMPLE_COM`; usa una copia della chiave DeepSeek dell'utente. Copia di prova
   dell'app: `vite build --outDir _revisione/dist` + server-locale con `PORTA=3011 GYM_DIST=...` (dist/ vero intatto).

@@ -5,6 +5,14 @@
 
 ## Voci per data (dalla più recente)
 
+### 2026-12-07 — F2b: Metodo 6-7-6 come programma scelto (Claude Opus 5.5 capo, rilettura Gemini)
+- **Richiesta (utente):** usare il suo Metodo 6-7-6 (schema incollato in chat) come programma.
+- **Fatto:** `metodo676.ts` (scheletro fisso + regole per il coach), `suggerito` negli slot (+150 nel riempimento),
+  `metodo` nella cartella e nella pagina Cartella, controllo "zero carico assiale" in `controllaPiano`.
+- **Rotture durante il lavoro:** il coach non sapeva che il metodo esisteva finche' non era attivo (rispondeva "non so
+  cosa sia"): aggiunta una riga fissa nelle sue istruzioni. Etichetta del selettore tagliata a 412 px: accorciata. Rilettura agy DA CORREGGERE: avvisi dei range generici che avrebbero fatto "correggere" i volumi del metodo, carico assiale permesso negli esercizi in piu', catalogo al coach con esercizi assiali, alternativa adductor non valida nello slot core, metodo scritto come 676/"6-7-6" perso, import .md senza metodo: tutti corretti. Lasciato: calcolo del volume duplicato fra metodo676.ts e scheletro.ts (solo pulizia).
+- **Verifica:** 443/443 test (conteggi, sequenze, volumi, scarico, programma = schema, cartella/.md, contesto coach), chat reale, foto Cartella.
+
 ### 2026-12-07 — F2: coach "da professionista", Google Modalita' AI, esercizi correttivi (Claude Opus 5.5 capo, rilettura Gemini)
 - **Richiesta (utente):** il coach valuta un fastidio come un medico/fisioterapista, verifica con Google come Jupiter,
   propone correzioni ed esercizi di rinforzo; non promette cose che l'app non fa.

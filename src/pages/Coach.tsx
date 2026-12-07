@@ -18,6 +18,7 @@ import { controllaPiano, differenzePiani, normalizzaPiano, sedutaComeWorkout, ty
 import { clienteConosciuto, leggiRispostaCoach, messaggioContesto, pianoCambiatoSenzaPiano, promptSistema, rinforzoPromessoSenzaEsercizio, unisciCartella, type TipoConversazione } from '../features/coach/prompt'
 import { cartellaInMarkdown, normalizzaCartella, preferitiDallaCartella } from '../features/cartella/cartella'
 import { allineaAlloScheletro, confrontaConScheletro, costruisciScheletro, riempiScheletro, scheletroPerLlm } from '../features/coach/scheletro'
+import { scheletro676 } from '../features/coach/metodo676'
 import { FileCartella } from '../features/cartella/FileCartella'
 import { cercaSulWeb, messaggioRisultati, PREFISSO_RICERCA } from '../lib/ricerca'
 import { chiediJsonAlLlm, type LlmMessage } from '../lib/deepseek'
@@ -167,7 +168,10 @@ export default function Coach() {
   // Scheletro della scheda con le regole di Rossi: la struttura la decide l'app, il coach sceglie
   // gli esercizi di ogni casella.
   // 07/12: si calcola anche dentro invia() con la cartella del turno (un rifiuto appena detto conta subito).
-  const scheletroDa = (c: CartellaCliente | null) => c ? costruisciScheletro({
+  // 07/12 (F2b): chi ha scelto il Metodo 6-7-6 ha il suo schema fisso.
+  const scheletroDa = (c: CartellaCliente | null) => c?.metodo === '676'
+    ? scheletro676({ carenze: c.carenze.map((x) => x.muscolo), step: fase?.training_step ?? null })
+    : c ? costruisciScheletro({
     giorni: c.giorni_settimana ?? piano?.plan.giorni_settimana ?? 5,
     carenze: c.carenze.map((x) => x.muscolo),
     forti: c.punti_forti.map((p) => p.muscolo),

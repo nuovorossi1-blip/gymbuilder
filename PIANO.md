@@ -2,7 +2,7 @@
 
 Capo: Claude Opus 5.5. Analisi: Astra (Codex gpt-6-astra) e Argon (agy; Argon non piu' offerto, girato su
 Gemini 4 Neon medium). Pareri in `Remoto/consegne/2026-12-07-gymbuilder-analisi/` (parere-astra.md, parere-argon.md).
-Stato: **OK DELL'UTENTE 07/12 14:40 - IN ESECUZIONE**. Fase in corso: F2 (F1 fatta e committata in locale). Lavori in `Remoto/consegne/2026-12-07-gymbuilder-lavori/`.
+Stato: **OK DELL'UTENTE 07/12 14:40 - IN ESECUZIONE**. Fase in corso: F3 (F1, F2, F2b fatte e committate in locale). Lavori in `Remoto/consegne/2026-12-07-gymbuilder-lavori/`.
 Squadra (richiesta utente): scrittore Astra (Codex gpt-6-astra), rilettura agy Gemini 4 Neon high (Argon non e' piu'
 offerto da agy: solo come 'Orchestrator'), verifica e prove del capo.
 
@@ -93,6 +93,10 @@ F2b - Metodo 6-7-6 come programma dell'utente (richiesta utente 07/12 15:05, sch
   - Catalogo: quasi tutti presenti; mancano/da verificare nel catalogo reale: pulldown a braccia tese, adductor
     machine, peck deck petto, lento avanti manubri, curl EZ (si aggiungono con i correttivi di F2).
   - Prova: test sullo scheletro 676 (conteggi e sequenze), programma generato per l'account di prova uguale allo schema.
+  - **Esito 07/12 16:10 (capo)**: `metodo676.ts` + campo cartella `metodo` + selettore "Programma" in Cartella. Il
+    riempimento automatico da' esattamente i 32 esercizi dello schema (test). Chat reale: "attivalo" -> metodo salvato;
+    proposta con le 5 sedute dello schema adattata ai fastidi del cliente di prova; 440 test. Scarico e spalle
+    affaticate: li applica il coach su richiesta (serie_cliente), non c'e' un conto automatico delle settimane.
 F3 - Storico e progressi
   - Pagina Progressi: tutte le sedute (con pesi per esercizio) + tab per esercizio (ultimi carichi, differenza,
     mini-grafico), riusando `prestazioni.ts`/`weightHistory.ts`; peso precompilato distinto da quello confermato.

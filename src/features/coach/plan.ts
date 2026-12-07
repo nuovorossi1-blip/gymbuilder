@@ -198,6 +198,8 @@ export function controllaPiano(plan: CoachPlan, ctx: ContestoControlli): EsitoCo
       const ex = byId.get(e.exercise_id)
       const motivo = ex ? eEscluso(ex, ctx.cartella, ctx.catalog) : null
       if (motivo) errori.push(`${e.nome} (${motivo})`)
+      // Metodo 6-7-6: zero carico assiale (regola del metodo scelto dal cliente).
+      else if (ex && ctx.cartella?.metodo === '676' && (ex.axial_load ?? 0) >= 2) errori.push(`${e.nome} (carica la colonna: il Metodo 6-7-6 prevede zero carico assiale)`)
     }
     const articolari = sd.esercizi.filter((e) => byId.has(e.exercise_id) && !ammessiFastidi.has(e.exercise_id)).map((e) => e.nome)
     if (articolari.length) errori.push(`${sd.nome}: esercizi sconsigliati per i tuoi fastidi articolari: ${articolari.join(', ')}.`)
@@ -232,8 +234,9 @@ export function controllaPiano(plan: CoachPlan, ctx: ContestoControlli): EsitoCo
     }
   }).sort((a, b) => Number(b.carenza) - Number(a.carenza) || b.serie - a.serie)
   for (const c of carenze) if (!volume.has(c)) avvisi.push(`La carenza ${MUSCLE_LABELS[c]} non compare in nessuna seduta.`)
-  // Range indicativi (tabella di Rossi): si segnalano solo gli scostamenti netti.
-  for (const r of righe) {
+  // Range indicativi (tabella di Rossi): si segnalano solo gli scostamenti netti. Con il Metodo 6-7-6 i
+  // volumi sono quelli dello schema scelto dal cliente: niente avvisi (l'app li farebbe "correggere").
+  for (const r of ctx.cartella?.metodo === '676' ? [] : righe) {
     if (r.carenza && r.serie < r.target[0] - 2) avvisi.push(`${MUSCLE_LABELS[r.muscolo]} (carenza): ${r.serie} serie a settimana, sotto il range ${r.target[0]}-${r.target[1]}.`)
     if (!r.carenza && r.serie > r.target[1] + 3) avvisi.push(`${MUSCLE_LABELS[r.muscolo]} (non carente): ${r.serie} serie a settimana, sopra il range ${r.target[0]}-${r.target[1]}: toglie recupero alle carenze.`)
   }

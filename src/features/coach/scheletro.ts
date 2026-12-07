@@ -38,6 +38,8 @@ export interface SlotScheletro {
   indicazione: string
   /** Esercizio obbligato (esercizio da migliorare): il coach non lo può cambiare. */
   exercise_id?: string
+  /** Esercizio suggerito dallo schema del cliente (Metodo 6-7-6): prima scelta, ma si può cambiare. */
+  suggerito?: string
 }
 
 /** Esercizio da migliorare passato allo scheletro (dalla cartella, abbinato al catalogo). */
@@ -75,6 +77,8 @@ export interface Scheletro {
   step: CalorieStep
   sedute: SedutaScheletro[]
   volume: { muscolo: Muscle; serie: number; volte: number; carenza: boolean; range: [number, number] }[]
+  /** Metodo scelto dal cliente (metodo676.ts): cambia le regole di riempimento (zero carico assiale). */
+  metodo?: '676'
 }
 
 type Tipo = 'pull' | 'push' | 'legs'
@@ -325,12 +329,13 @@ export function riempiScheletro(sch: Scheletro, pref: PreferenzeRiempimento, tit
     const inSeduta = new Set<string>()
     const esercizi = sd.slot.map((slot, j) => {
       const candidati = pref.catalogo.filter((e) =>
-        e.primary_muscles[0] === slot.muscolo && (slot.ruolo === 'multiarticolare') === e.roles.includes('compound') && !inSeduta.has(e.id) && !e.roles.includes('warmup') && !e.roles.includes('corrective'))
+        e.primary_muscles[0] === slot.muscolo && (slot.ruolo === 'multiarticolare') === e.roles.includes('compound') && !inSeduta.has(e.id) && !e.roles.includes('warmup') && !e.roles.includes('corrective') && !(sch.metodo === '676' && (e.axial_load ?? 0) >= 2))
       const chiave = parole(slot.indicazione)
       const punteggio = (e: Exercise) => {
         let p = 0
         if (pref.obbligatori.some((o) => o.exercise_id === e.id && (!o.seduta || normNome(o.seduta) === normNome(sd.nome)) && (!o.slot || o.slot === j + 1))) p += 200
         else if (pref.obbligatori.some((o) => o.exercise_id === e.id && (!o.seduta || normNome(o.seduta) === normNome(sd.nome)))) p += 120
+        if (slot.suggerito === e.id) p += 150
         if (pref.preferiti.includes(e.id)) p += 50
         if (pref.daEvitare.includes(e.id)) p -= 60
         const nome = parole(e.name)
@@ -362,10 +367,11 @@ export function riempiScheletro(sch: Scheletro, pref: PreferenzeRiempimento, tit
 /** Lo scheletro in forma compatta per il contesto dell'LLM. */
 export function scheletroPerLlm(sch: Scheletro) {
   return {
+    ...(sch.metodo ? { metodo: sch.metodo } : {}),
     giorni_settimana: sch.giorni,
     sedute: sch.sedute.map((sd) => ({
       nome: sd.nome, split: sd.split,
-      slot: sd.slot.map((s, i) => ({ n: i + 1, muscolo: s.muscolo, ruolo: s.ruolo, tipo: s.tipo, serie: s.serie, reps: s.reps, rir: s.rir, indicazione: s.indicazione, ...(s.exercise_id ? { exercise_id_obbligatorio: s.exercise_id } : {}) })),
+      slot: sd.slot.map((s, i) => ({ n: i + 1, muscolo: s.muscolo, ruolo: s.ruolo, tipo: s.tipo, serie: s.serie, reps: s.reps, rir: s.rir, indicazione: s.indicazione, ...(s.exercise_id ? { exercise_id_obbligatorio: s.exercise_id } : {}), ...(s.suggerito ? { esercizio_suggerito: s.suggerito } : {}) })),
     })),
     volume_settimanale: sch.volume.map((v) => ({ muscolo: MUSCLE_LABELS[v.muscolo], serie: v.serie, volte: v.volte, carenza: v.carenza, range: `${v.range[0]}-${v.range[1]}` })),
   }

@@ -132,6 +132,13 @@ export default function Cartella() {
       </Sezione>
 
       <Sezione titolo="Quanto ti alleni" spiegazione="Da qui l'app costruisce lo scheletro della scheda (sedute, esercizi per muscolo, serie).">
+        <label className="mb-2 block">
+          <span className="field-label">Programma</span>
+          <select className="input" value={c.metodo ?? ''} onChange={(e) => patch('metodo', e.target.value === '676' ? '676' : null)}>
+            <option value="">Su misura (dalle tue carenze)</option>
+            <option value="676">Metodo 6-7-6 (5 giorni)</option>
+          </select>
+        </label>
         <div className="grid grid-cols-2 gap-2">
           <label className="block">
             <span className="field-label">Giorni a settimana</span>

@@ -640,7 +640,7 @@ Estrai i dati e rispondi SOLO con un JSON object con esattamente queste chiavi:
 Muscoli ammessi (id): chest, back, front_delts, lateral_delts, rear_delts, biceps, triceps, forearms, quads, hamstrings, glutes, adductors, calves, core.
 Se il file contiene una scheda o un programma (Parte 4), aggiungi anche la chiave "piano" con questa forma, altrimenti "piano": null:
 {"titolo":"string","giorni_settimana":5,"durata_min":75,"calorie":2000,"macro":{"proteine_g":150,"grassi_g":60,"carboidrati_g":200},"note":"string","sedute":[{"nome":"Pull A","split":"pull","logica":"sequenza e logica energia della seduta","esercizi":[{"nome":"nome esercizio","serie":3,"reps":"10-12","rir":"1","recupero_sec":90,"nota":"perché lì","alternativa":"string","tecnica":"string"}]}]}
-Il testo Markdown vince sul JSON precedente dove sono diversi. Non inventare dati che non ci sono: lascia stringhe vuote o liste vuote.`
+Aggiungi anche la chiave "metodo": "676" se nel file il programma è il Metodo 6-7-6, altrimenti null. Il testo Markdown vince sul JSON precedente dove sono diversi. Non inventare dati che non ci sono: lascia stringhe vuote o liste vuote.`
 
 export async function leggiCartellaConLlm(settings: LocalAiSettings, markdown: string, precedente: unknown): Promise<unknown> {
   const payload = await requestDeepSeek(settings, [

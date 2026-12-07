@@ -73,6 +73,8 @@ export interface CartellaCliente {
   /** Giorni di allenamento a settimana e minuti per seduta: decidono lo scheletro della scheda. */
   giorni_settimana: number | null
   durata_min: number | null
+  /** Programma scelto dal cliente (07/12): '676' = Metodo 6-7-6 (metodo676.ts); null = scheletro automatico. */
+  metodo: '676' | null
   macro: { proteine_g: number | null; grassi_g: number | null; carboidrati_g: number | null }
   note_coach: string
   controlli: Controllo[]
@@ -95,6 +97,7 @@ export const CARTELLA_VUOTA: CartellaCliente = {
   riscaldamento: { descrizione: '2 giri addome (alti + bassi) + 3 giri rotazioni spalle', minuti: 8 },
   giorni_settimana: null,
   durata_min: null,
+  metodo: null,
   macro: { proteine_g: null, grassi_g: null, carboidrati_g: null },
   note_coach: '',
   controlli: [],

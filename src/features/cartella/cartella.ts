@@ -107,6 +107,8 @@ export function normalizzaCartella(raw: unknown, catalog?: Exercise[]): Cartella
     macro: { proteine_g: num(macro.proteine_g), grassi_g: num(macro.grassi_g), carboidrati_g: num(macro.carboidrati_g) },
     giorni_settimana: (() => { const g = num(c.giorni_settimana); return g && g >= 3 && g <= 6 ? Math.round(g) : null })(),
     durata_min: (() => { const d = num(c.durata_min); return d && d >= 20 && d <= 180 ? Math.round(d) : null })(),
+    // L'LLM puo' scrivere 676 (numero) o "6-7-6": vale lo stesso.
+    metodo: /^6-?7-?6$/.test(String(c.metodo ?? '').trim()) ? '676' : null,
     note_coach: str(c.note_coach, 3000),
     controlli: arr(c.controlli).map((k) => ({
       data: str(k.data, 30), peso: num(k.peso) ?? undefined, girovita: num(k.girovita) ?? undefined,
@@ -208,6 +210,7 @@ export function cartellaInMarkdown(d: DatiExport): string {
     ['Sonno (ore)', p?.sleep_hours], ['Stress', p?.stress_level ? STRESS_LABELS[p.stress_level] : ''],
     ['Livello ed esperienza', c.livello_note],
     ['Giorni a settimana', c.giorni_settimana], ['Minuti per seduta', c.durata_min],
+    ['Programma', c.metodo === '676' ? 'Metodo 6-7-6' : ''],
     ['Fastidi articolari', (p?.joint_issues ?? []).map((j) => JOINT_LABELS[j]).join(', ')],
   ]), '')
   out.push('## Vincoli tassativi', tabella(['Zona', 'Problema', 'Vietato', 'Strategia'], c.vincoli.map((v) => [v.zona, v.problema, v.vietati.join(', '), v.strategia])), '')
