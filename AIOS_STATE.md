@@ -593,6 +593,14 @@ workflow APK richiede la correzione documentata nella sez. 10.
   in `BottomNav.tsx` nasconde la barra in basso mentre si scrive e segna `html[data-tastiera]`, cosi' il Coach usa
   tutta l'altezza. Prova: emulatore API 37, campo toccato -> WebView da [63..2337] a [63..1200], pagina sopra la
   tastiera. 456 test ok, dist ricostruito (index-MWVLuGvl.js). Serve l'APK nuovo (lo crea la CI col push).
+  APK 1.0.61 pubblicato dalla CI come release GitHub apk-v1.0.61 (non piu' in public/).
+- [FACT] 07/12 18:30 (Claude Opus 5.5): Progressi > Esercizi, su richiesta dell'utente, non mostra piu' il
+  mini-grafico seduta per seduta ma tre caselle: PARTENZA (primo carico confermato), ATTUALE (ultimo confermato),
+  PROGRESSIONE (+kg e %; verde su, rosso giu', "stabile", "dalla prossima" se fatto una volta). Senza carico usa la
+  serie migliore in ripetizioni. Funzione `partenzaAttuale` in `engine/progressi.ts` (test). Il dettaglio delle
+  sedute resta toccando la scheda. Foto a 412 px con l'account di prova ok; 457 test ok; dist ricostruito (index-oTsWWK6A.js).
+  Interpretato "progressione probabile" come la crescita da partenza ad attuale: una previsione del prossimo carico
+  NON c'e' (da fare solo se l'utente la chiede).
 
 ### Handoff corrente — build APK automatica
 

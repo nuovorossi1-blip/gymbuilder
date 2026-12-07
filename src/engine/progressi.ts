@@ -94,3 +94,48 @@ export function rigaEsercizio(nome: string, kg: number | undefined, reps: number
   if (r.length) parti.push(r.join('/'))
   return parti.join(' · ')
 }
+
+export interface PartenzaAttuale {
+  /** 'kg' = carico; 'rip' = esercizio a corpo libero, si confronta la serie migliore. */
+  unita: 'kg' | 'rip'
+  partenza: { valore: number; data: string }
+  attuale: { valore: number; data: string }
+  /** attuale - partenza, arrotondato a 0,1. */
+  differenza: number
+  /** Differenza in percentuale sulla partenza (intero), null se la partenza e' 0. */
+  percentuale: number | null
+  /** true se l'esercizio e' stato fatto una volta sola: la progressione si vedra' dalla prossima. */
+  unaVolta: boolean
+}
+
+/**
+ * Riepilogo chiesto dall'utente (07/12/2026): non seduta per seduta, ma da dove sono partito e
+ * quanto alzo adesso. Partenza = primo carico confermato, attuale = ultimo carico confermato
+ * (i pesi "ripresi" senza toccarli non contano se ce n'e' almeno uno confermato). Senza carichi
+ * si usano le ripetizioni della serie migliore. null se non c'e' niente da confrontare.
+ */
+export function partenzaAttuale(v: StoricoEsercizio): PartenzaAttuale | null {
+  const conKg = v.punti.filter((p) => p.kg !== null)
+  let unita: 'kg' | 'rip' = 'kg'
+  let serie: { valore: number; data: string }[]
+  if (conKg.length) {
+    const confermati = conKg.filter((p) => !p.ripreso)
+    serie = (confermati.length ? confermati : conKg).map((p) => ({ valore: p.kg!, data: p.data }))
+  } else {
+    unita = 'rip'
+    serie = v.punti.filter((p) => p.reps.length).map((p) => ({ valore: Math.max(...p.reps), data: p.data }))
+  }
+  if (!serie.length) return null
+  const partenza = serie[0]
+  const attuale = serie[serie.length - 1]
+  const differenza = Math.round((attuale.valore - partenza.valore) * 10) / 10
+  return {
+    unita,
+    partenza,
+    attuale,
+    differenza,
+    percentuale: partenza.valore > 0 ? Math.round((differenza / partenza.valore) * 100) : null,
+    // Un peso ripreso uguale conta come "stabile", non come prima volta.
+    unaVolta: (unita === 'kg' ? conKg.length : serie.length) === 1,
+  }
+}

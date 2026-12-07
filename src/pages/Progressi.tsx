@@ -1,6 +1,6 @@
 /**
  * Progressi (F3, PIANO.md 07/12/2026): tutte le sedute fatte con carichi e ripetizioni, e
- * l'andamento di ogni esercizio con un mini-grafico. Dati: completed_workouts (ultimi 100).
+ * per ogni esercizio partenza, attuale e progressione (07/12/2026, al posto del mini-grafico). Dati: completed_workouts (ultimi 100).
  * Gli allenamenti rapidi compaiono qui come gli altri (i carichi contano), ma non fanno
  * avanzare il programma (lo fa solo una seduta del programma conclusa, vedi Runner).
  */
@@ -8,44 +8,47 @@ import { useEffect, useMemo, useState } from 'react'
 import { BackButton } from '../components/BackButton'
 import { useAuth } from '../features/auth/AuthProvider'
 import { elencoStorico } from '../lib/api'
-import { dettaglioPunto, puntiGrafico, rigaEsercizio, storicoPerEsercizio, type StoricoEsercizio } from '../engine/progressi'
+import { dettaglioPunto, partenzaAttuale, rigaEsercizio, storicoPerEsercizio, type StoricoEsercizio } from '../engine/progressi'
 import type { CompletedWorkout } from '../types'
 
 const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })
 
-function MiniGrafico({ v }: { v: StoricoEsercizio }) {
-  const punti = puntiGrafico(v.punti, 120, 32)
-  if (!punti) return null
+const numero = (n: number) => n.toLocaleString('it-IT', { maximumFractionDigits: 1 })
+
+function Casella({ titolo, valore, sotto, colore = 'text-chalk' }: { titolo: string; valore: string; sotto: string; colore?: string }) {
   return (
-    <svg viewBox="-4 -4 128 40" className="h-10 w-28 shrink-0" aria-hidden>
-      <polyline points={punti.map((p) => `${p.x},${p.y}`).join(' ')} fill="none" stroke="#F5A623" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-      {punti.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r="2.6" fill={p.ripreso ? '#1A1A1A' : '#F5A623'} stroke="#F5A623" strokeWidth="1.4" />)}
-    </svg>
+    <div className="min-w-0 rounded-xl border border-edge bg-ink/40 px-2 py-2.5 text-center">
+      <p className="font-data text-[10px] uppercase tracking-[0.14em] text-slate2">{titolo}</p>
+      <p className={`mt-1 font-display text-[24px] font-extrabold leading-none ${colore}`}>{valore}</p>
+      <p className="mt-1 truncate font-data text-[11px] text-slate2">{sotto}</p>
+    </div>
   )
 }
 
-function Differenza({ kg }: { kg: number | null }) {
-  if (kg === null || kg === 0) return null
-  // Verde = salito, rosso = sceso (colori con significato, restano anche nella grafica standard).
-  return <span className={`font-data text-[12px] font-bold ${kg > 0 ? 'text-emerald-400' : 'text-coral'}`}>{kg > 0 ? `+${kg}` : kg} kg</span>
-}
-
+/**
+ * Un esercizio (07/12/2026, richiesta dell'utente): da dove sono partito, quanto alzo adesso e di
+ * quanto sono salito. Il dettaglio seduta per seduta resta solo toccando la scheda.
+ */
 function Esercizio({ v }: { v: StoricoEsercizio }) {
   const [aperto, setAperto] = useState(false)
-  const ultimo = v.punti[v.punti.length - 1]
+  const r = partenzaAttuale(v)
+  const u = r?.unita === 'rip' ? ' rip' : ' kg'
+  // Verde = salito, rosso = sceso (colori con significato, restano anche nella grafica standard).
+  const colore = !r || r.differenza === 0 ? 'text-slate2' : r.differenza > 0 ? 'text-emerald-400' : 'text-coral'
+  const diff = r ? `${r.differenza > 0 ? '+' : ''}${numero(r.differenza)}${u}` : ''
   return (
     <li className="slab !p-0">
-      <button className="flex w-full items-center gap-3 p-4 text-left" onClick={() => setAperto(!aperto)} aria-expanded={aperto}>
-        <div className="min-w-0 flex-1">
-          <p className="break-words font-display text-[17px] font-bold uppercase leading-tight tracking-wide">{v.nome}</p>
-          <p className="mt-0.5 font-data text-[12px] text-slate2">
-            {/* L'ultima seduta, coerente con la data mostrata. */}
-            {dettaglioPunto(ultimo) ? <span className="text-chalk">{dettaglioPunto(ultimo)}</span> : 'senza carico'}
-            {` · ${data(v.ultimaData)} · ${v.punti.length} ${v.punti.length === 1 ? 'seduta' : 'sedute'}`}
-          </p>
-        </div>
-        <Differenza kg={v.differenzaKg} />
-        <MiniGrafico v={v} />
+      <button className="w-full p-4 text-left" onClick={() => setAperto(!aperto)} aria-expanded={aperto}>
+        <p className="break-words font-display text-[17px] font-bold uppercase leading-tight tracking-wide">{v.nome}</p>
+        {r ? (
+          <div className="mt-3 grid grid-cols-3 gap-2">
+            <Casella titolo="Partenza" valore={`${numero(r.partenza.valore)}${u}`} sotto={data(r.partenza.data)} />
+            <Casella titolo="Attuale" valore={`${numero(r.attuale.valore)}${u}`} sotto={data(r.attuale.data)} colore="text-gold" />
+            <Casella titolo="Progressione" valore={r.unaVolta ? '—' : diff} colore={colore}
+              sotto={r.unaVolta ? 'dalla prossima' : r.percentuale !== null && r.differenza !== 0 ? `${r.percentuale > 0 ? '+' : ''}${r.percentuale}%` : 'stabile'} />
+          </div>
+        ) : <p className="mt-1 font-data text-[12px] text-slate2">senza carico</p>}
+        <p className="mt-2 font-data text-[11px] uppercase tracking-[0.14em] text-slate2">{aperto ? 'Chiudi le sedute' : `Vedi le sedute (${v.punti.length})`}</p>
       </button>
       {aperto && (
         <ul className="space-y-1 border-t border-edge px-4 py-3">
@@ -101,7 +104,7 @@ export default function Progressi() {
     <div className="px-5 pt-8 pb-28">
       <BackButton />
       <h1 className="mt-2 font-display text-[2.4rem] font-extrabold uppercase leading-none tracking-tight">Progressi</h1>
-      <p className="mt-2 text-[14px] leading-relaxed text-slate2">I carichi di ogni esercizio nel tempo e tutte le sedute che hai fatto.</p>
+      <p className="mt-2 text-[14px] leading-relaxed text-slate2">Per ogni esercizio: il carico di partenza, quello attuale e di quanto sei salito.</p>
 
       <div className="mt-6 grid grid-cols-2 gap-2" role="tablist">
         {(['esercizi', 'sedute'] as const).map((v) => (
@@ -129,8 +132,7 @@ export default function Progressi() {
         esercizi.length === 0
           ? <div className="slab mt-6"><p className="text-[14px] leading-relaxed text-slate2">Nelle sedute fatte non ci sono ancora pesi segnati. Durante l'allenamento scrivi il peso vicino al nome dell'esercizio.</p></div>
           : <>
-              <p className="mt-5 font-data text-[11px] text-slate2">Punto pieno = peso confermato · punto vuoto = peso ripreso dall'ultima volta senza modificarlo.</p>
-              <ul className="mt-3 space-y-2.5">{esercizi.map((v) => <Esercizio key={v.exercise_id} v={v} />)}</ul>
+              <ul className="mt-5 space-y-2.5">{esercizi.map((v) => <Esercizio key={v.exercise_id} v={v} />)}</ul>
             </>
       )}
       {storico && storico.length > 0 && vista === 'sedute' && (

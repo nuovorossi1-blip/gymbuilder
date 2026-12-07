@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dettaglioPunto, puntiGrafico, rigaEsercizio, storicoPerEsercizio } from './progressi'
+import { dettaglioPunto, partenzaAttuale, puntiGrafico, rigaEsercizio, storicoPerEsercizio } from './progressi'
 import type { CompletedWorkout, PrescribedExercise } from '../types'
 
 const es = (id: string, kg?: number, extra: Partial<PrescribedExercise> = {}): PrescribedExercise => ({ exercise_id: id, name: id.toUpperCase(), role: 'compound', muscle: 'chest', sets: 3, reps: '8-10', rest_sec: 90, logged_weight_kg: kg, ...extra })
@@ -63,5 +63,24 @@ describe('Progressi (F3, 07/12)', () => {
     expect(g).toHaveLength(12)
     expect(g.every((p) => p.y === 10)).toBe(true)
     expect(rigaEsercizio('X', Number.NaN, [Number.NaN, 5])).toBe('X · 5')
+  })
+  it('partenza e attuale (07/12): primo e ultimo carico confermato, differenza e percentuale', () => {
+    const s = storicoPerEsercizio(storico)
+    const panca = partenzaAttuale(s.find((x) => x.exercise_id === 'panca')!)!
+    expect([panca.unita, panca.partenza.valore, panca.attuale.valore, panca.differenza, panca.percentuale, panca.unaVolta]).toEqual(['kg', 24, 26, 2, 8, false])
+    expect(panca.attuale.data.slice(0, 10)).toBe('2026-12-03') // il 26 ripreso del 05/12 non conta
+    const alzate = partenzaAttuale(s.find((x) => x.exercise_id === 'alzate')!)!
+    expect([alzate.partenza.valore, alzate.attuale.valore, alzate.differenza, alzate.unaVolta]).toEqual([10, 10, 0, true])
+    const trazioni = partenzaAttuale(s.find((x) => x.exercise_id === 'trazioni')!)!
+    expect([trazioni.unita, trazioni.attuale.valore]).toEqual(['rip', 8])
+    const laterali = storicoPerEsercizio([
+      seduta('2026-12-06', 'B', [es('laterali', 16)]),
+      seduta('2026-11-06', 'A', [es('laterali', 15)]),
+    ])
+    expect(partenzaAttuale(laterali[0])).toMatchObject({ partenza: { valore: 15 }, attuale: { valore: 16 }, differenza: 1, percentuale: 7 })
+    const soloRipresi = storicoPerEsercizio([seduta('2026-12-06', 'B', [es('x', 20, { peso_precompilato: true })]), seduta('2026-12-01', 'A', [es('x', 18, { peso_precompilato: true })])])
+    expect(partenzaAttuale(soloRipresi[0])).toMatchObject({ partenza: { valore: 18 }, attuale: { valore: 20 } })
+    const confermatoPoiRipreso = storicoPerEsercizio([seduta('2026-12-06', 'B', [es('y', 7.5, { peso_precompilato: true })]), seduta('2026-12-01', 'A', [es('y', 7.5)])])
+    expect(partenzaAttuale(confermatoPoiRipreso[0])).toMatchObject({ differenza: 0, unaVolta: false })
   })
 })
