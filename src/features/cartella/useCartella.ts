@@ -9,15 +9,27 @@ export function useCartella(userId: string | undefined) {
   const [aggiornata, setAggiornata] = useState<string | null>(null)
   const [errore, setErrore] = useState<string | null>(null)
 
+  const [tentativo, setTentativo] = useState(0)
+  const ricarica = useCallback(() => setTentativo((n) => n + 1), [])
   useEffect(() => {
+    let attivo = true
+    setCartella(null)
+    setErrore(null)
+    setAggiornata(null)
     if (!userId) return
-    supabase.from('client_folder').select('data, updated_at').eq('user_id', userId).maybeSingle()
-      .then(({ data, error }) => {
-        if (error) { setErrore('Non riesco a leggere la cartella.'); setCartella(CARTELLA_VUOTA); return }
+    void (async () => {
+      try {
+        const { data, error } = await supabase.from('client_folder').select('data, updated_at').eq('user_id', userId).maybeSingle()
+        if (error) throw error
+        if (!attivo) return
         setCartella(data ? normalizzaCartella(data.data) : CARTELLA_VUOTA)
         setAggiornata((data?.updated_at as string | undefined) ?? null)
-      })
-  }, [userId])
+      } catch {
+        if (attivo) { setErrore('Non riesco a leggere la cartella.'); setCartella(null) }
+      }
+    })()
+    return () => { attivo = false }
+  }, [userId, tentativo])
 
   const salva = useCallback(async (nuova: CartellaCliente) => {
     if (!userId) return false
@@ -28,5 +40,5 @@ export function useCartella(userId: string | undefined) {
     return true
   }, [userId])
 
-  return { cartella, aggiornata, errore, salva }
+  return { cartella, aggiornata, errore, salva, ricarica }
 }

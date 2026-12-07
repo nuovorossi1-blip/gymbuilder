@@ -12,6 +12,7 @@ import { useAuth } from '../features/auth/AuthProvider'
 import { useWorkout } from '../features/workout/WorkoutContext'
 import { useSettings } from '../features/profile/useSettings'
 import { useCoach } from '../features/coach/useCoach'
+import { eEscluso } from '../features/cartella/esclusioni'
 import { useCartella } from '../features/cartella/useCartella'
 import { differenzePiani, normalizzaPiano, type CoachEsercizio, type CoachPlan } from '../features/coach/plan'
 import { confrontaConScheletro, costruisciScheletro } from '../features/coach/scheletro'
@@ -59,11 +60,14 @@ export default function EditScheda() {
   const { user } = useAuth()
   const { settings, profile, calorieLog } = useSettings(user?.id)
   const { piano, accettaPiano } = useCoach(user?.id)
-  const { cartella } = useCartella(user?.id)
+  const { cartella, errore: erroreCartella, ricarica } = useCartella(user?.id)
   const { catalog: ctxCatalog, setCatalog } = useWorkout()
   const [catalogo, setCatalogo] = useState<Exercise[]>(ctxCatalog ?? [])
   const [salvata, setSalvata] = useState<SavedWorkout | null>(null)
   const [righe, setRighe] = useState<Riga[] | null>(null)
+  /** Esercizi all'apertura: una scheda vecchia con piu' di 7 si puo' salvare, ma senza aggiungerne (07/12). */
+  const [iniziali, setIniziali] = useState(0)
+  useEffect(() => { if (righe && !iniziali) setIniziali(righe.length) }, [righe, iniziali])
   const [scelta, setScelta] = useState<{ indice: number | null } | null>(null)
   const [stato, setStato] = useState<'idle' | 'salvo' | 'errore'>('idle')
   const [msg, setMsg] = useState<string | null>(null)
@@ -77,9 +81,9 @@ export default function EditScheda() {
 
   // Esercizi sceglibili: attrezzatura della palestra e fastidi articolari del profilo.
   const disponibili = useMemo(() => escludiPerFastidi(
-    catalogo.filter((e) => !e.roles.includes('warmup') && isExerciseAvailable(e, settings?.equipment ?? 'full_gym', settings?.available_equipment ?? null)),
+    catalogo.filter((e) => cartella && !eEscluso(e, cartella, catalogo) && !e.roles.includes('warmup') && isExerciseAvailable(e, settings?.equipment ?? 'full_gym', settings?.available_equipment ?? null)),
     profile?.joint_issues,
-  ), [catalogo, settings, profile])
+  ), [catalogo, settings, profile, cartella])
 
   useEffect(() => {
     if (righe || !user) return
@@ -128,7 +132,7 @@ export default function EditScheda() {
     const sch = costruisciScheletro({
       giorni: cartella.giorni_settimana ?? piano.plan.giorni_settimana, carenze: cartella.carenze.map((c) => c.muscolo),
       forti: cartella.punti_forti.map((p) => p.muscolo), step: fase?.training_step ?? null,
-      prestazioni: cartella.esercizi_da_migliorare.flatMap((e) => { const ex = byId.get(e.exercise_id ?? ''); return ex ? [{ exercise_id: ex.id, nome: ex.name, muscolo: ex.primary_muscles[0], multiarticolare: ex.roles.includes('compound'), unita: e.unita }] : [] }),
+      prestazioni: cartella.esercizi_da_migliorare.flatMap((e) => { const ex = byId.get(e.exercise_id ?? ''); return ex && !eEscluso(ex, cartella, catalogo) ? [{ exercise_id: ex.id, nome: ex.name, muscolo: ex.primary_muscles[0], multiarticolare: ex.roles.includes('compound'), unita: e.unita }] : [] }),
     })
     const nome = piano.plan.sedute[iCoach]?.nome
     const plan: CoachPlan = { ...piano.plan, sedute: [{ ...piano.plan.sedute[iCoach], esercizi: righe }] }
@@ -137,6 +141,12 @@ export default function EditScheda() {
 
   async function salva() {
     if (!righe || !user) return
+    if (!cartella) { setMsg('Attendi il caricamento della cartella.'); return }
+    if (!catalogo.length) { setMsg('Attendi il caricamento degli esercizi.'); return }
+    if (righe.length > Math.max(7, iniziali)) { setMsg('Massimo 7 esercizi per seduta.'); return }
+    if (righe.length > 7 && !confirm(`Questa scheda ha ${righe.length} esercizi: il massimo consigliato e' 7. Salvare comunque?`)) return
+    const esclusa = righe.find((r) => { const ex = byId.get(r.exercise_id); return ex && eEscluso(ex, cartella, catalogo) })
+    if (esclusa) { setMsg(`${esclusa.nome}: esercizio escluso. Toglilo dalla scheda.`); return }
     if (righe.length === 0) { setMsg('La scheda deve avere almeno un esercizio.'); return }
     if (avvisiRegole.length && !confirm(`La seduta non segue le tue regole in ${avvisiRegole.length} punti. Salvare comunque?`)) return
     setStato('salvo'); setMsg(null)
@@ -173,6 +183,8 @@ export default function EditScheda() {
     }
   }
 
+  if (!cartella) return <main className="px-5 pt-12"><p role={erroreCartella ? 'alert' : undefined}>{erroreCartella || 'Carico la cartella...'}</p>{erroreCartella && <button className="btn mt-3" onClick={ricarica}>Riprova</button>}</main>
+
   if (!righe) return <main className="px-5 pt-10"><BackButton />{msg ? <p className="text-amber2">{msg}</p> : <p className="text-slate2">Carico la scheda…</p>}</main>
 
   return (
@@ -200,7 +212,7 @@ export default function EditScheda() {
                 {/* 04/11: si può svuotare e riscrivere (prima diventava subito 1, poi 14 → 10). */}
                 <input className="input" inputMode="numeric" value={bozzaSerie[i] ?? String(r.serie)}
                   onChange={(e) => {
-                    const testo = e.target.value.replace(/D/g, '').slice(0, 2)
+                    const testo = e.target.value.replace(/\D/g, '').slice(0, 2)
                     setBozzaSerie((b) => ({ ...b, [i]: testo }))
                     const n = Number(testo)
                     if (testo && n >= 1) cambiaSerie(i, Math.min(10, n))
@@ -224,7 +236,7 @@ export default function EditScheda() {
           <ul className="space-y-1 p-3 text-[12px] text-amber2">{avvisiRegole.map((a, i) => <li key={i}>! {a}</li>)}</ul>
         </details>
       )}
-      {msg && <p className="mt-3 text-sm text-amber2" role="alert">{msg}</p>}
+      {(msg || erroreCartella) && <p className="mt-3 text-sm text-amber2" role="alert">{msg || erroreCartella}</p>}
       <div className="fixed inset-x-0 bottom-[calc(96px+env(safe-area-inset-bottom))] z-20 mx-auto max-w-lg px-4">
         <button className="btn shadow-lg" disabled={stato === 'salvo'} onClick={() => { void salva() }}>{stato === 'salvo' ? 'Salvataggio…' : 'Salva le modifiche'}</button>
       </div>

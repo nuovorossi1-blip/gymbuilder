@@ -1,3 +1,4 @@
+import { schedaLungaPreesistente } from '../features/cartella/esclusioni'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../features/auth/AuthProvider'
@@ -92,6 +93,7 @@ export default function HomeDashboard() {
     }))
 
     setWorkout({
+      legacy_long_workout: schedaLungaPreesistente(sw.created_at, sw.blocks),
       name: sw.name,
       mode: sw.mode as Mode,
       split: sw.split as Split | null,

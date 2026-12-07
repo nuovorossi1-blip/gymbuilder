@@ -6,8 +6,9 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../features/auth/AuthProvider'
 import { useWorkout } from '../features/workout/WorkoutContext'
 import { useSettings } from '../features/profile/useSettings'
+import { eEscluso, erroriAllenamento, avvisoSchedaPreesistente } from '../features/cartella/esclusioni'
 import { useCartella } from '../features/cartella/useCartella'
-import { preferitiDallaCartella, vietatiDallaCartella } from '../features/cartella/cartella'
+import { preferitiDallaCartella } from '../features/cartella/cartella'
 import { escludiPerFastidi } from '../engine/nutrition'
 import { PRESET_EQUIPMENT } from '../generators/equipment'
 import type { WorkoutGenerationConfig } from '../types'
@@ -36,8 +37,10 @@ export default function WorkoutPreview() {
   /** Id della scheda appena salvata: serve a eliminarla subito se non piace (25/09). */
   const [salvataId, setSalvataId] = useState<string | null>(null)
   const { settings, profile } = useSettings(user?.id)
-  const { cartella } = useCartella(user?.id)
+  const { cartella, errore: erroreCartella, ricarica } = useCartella(user?.id)
   const exerciseKey = useStableKeys<PrescribedExercise>()
+
+  if (!cartella) return <main className="px-5 pt-12"><p role={erroreCartella ? 'alert' : undefined}>{erroreCartella || 'Carico la cartella...'}</p>{erroreCartella && <button className="btn mt-3" onClick={ricarica}>Riprova</button>}</main>
 
   if (!workout) {
     return (
@@ -54,6 +57,7 @@ export default function WorkoutPreview() {
   }
 
   const displayed = pendingWorkout ?? workout
+  const avvisoLunga = avvisoSchedaPreesistente(displayed)
 
   // 25/09 (Rossi: "Sostituisci dice sempre nessuna alternativa"): le sedute del Coach, le schede
   // di "Analizza" e i salvati vecchi non hanno una configurazione di generazione, e la
@@ -73,7 +77,7 @@ export default function WorkoutPreview() {
       equipment: { preset, available: settings?.available_equipment ?? PRESET_EQUIPMENT[preset] },
       weak_points: cartella?.carenze.map((c) => c.muscolo) ?? [],
       preferences: {
-        excluded_exercise_ids: [...new Set([...(settings?.excluded_exercises ?? []), ...vietatiDallaCartella(cartella, catalog)])],
+        excluded_exercise_ids: [...new Set([...(settings?.excluded_exercises ?? []), ...catalog.filter((e) => eEscluso(e, cartella, catalog)).map((e) => e.id)])],
         preferred_exercise_ids: [...new Set([...(settings?.favorite_exercises ?? []), ...preferitiDallaCartella(cartella)])],
       },
       intensity: settings?.default_intensity ?? 'medium',
@@ -146,7 +150,7 @@ export default function WorkoutPreview() {
     if (!feedbackTarget || !cfg || !swapReason || !user) return []
     const current = displayed.blocks[feedbackTarget.block].exercises[feedbackTarget.exercise]
     const original = catalog.find((exercise) => exercise.id === current.exercise_id)
-    if (!original) return []
+    if (!original || !cartella) return []
     const { reason } = swapReason
     const available = reason === 'unavailable'
       ? cfg.equipment.available.filter((item) => !original.required_equipment.includes(item))
@@ -155,9 +159,9 @@ export default function WorkoutPreview() {
     const used = new Set(displayed.blocks.flatMap((block) => block.exercises.map((exercise) => exercise.exercise_id)))
     const adaptive = recordExerciseFeedback(user.id, original, reason, swapReason.permanent)
     // I fastidi articolari del profilo valgono anche per le sostituzioni.
-    return findExerciseReplacements(current, escludiPerFastidi(catalog, profile?.joint_issues), equipment, {
+    return findExerciseReplacements(current, escludiPerFastidi(catalog.filter((e) => e.id === current.exercise_id || !eEscluso(e, cartella, catalog)), profile?.joint_issues), equipment, {
       excludedExerciseIds: cfg.preferences.excluded_exercise_ids,
-    }, used, { reason, rejectedIds: new Set([...rejectedExerciseIds, original.id]), adaptivePreferences: adaptive, experience: cfg.experience, preferredIds: new Set(cfg.preferences.preferred_exercise_ids), split: cfg.current_day })
+    }, used, { reason, rejectedIds: new Set([...rejectedExerciseIds, original.id]), adaptivePreferences: adaptive, experience: cfg.experience, preferredIds: new Set(cfg.preferences.preferred_exercise_ids), split: cfg.current_day }).filter(({ exercise }) => !eEscluso(exercise, cartella, catalog))
   }
 
   /** Passo 2: applica l'alternativa scelta dall'utente. Serie/ripetizioni/recupero non
@@ -195,6 +199,10 @@ export default function WorkoutPreview() {
 
   async function salva() {
     if (!user || !workout) return
+    if (!cartella) { setMessaggio('Attendi il caricamento della cartella.'); return }
+    if (!catalog.length) { setStato('errore'); setMessaggio('Attendi il caricamento degli esercizi.'); return }
+    const errori = erroriAllenamento(displayed, cartella, catalog, true)
+    if (errori.length) { setStato('errore'); setMessaggio(errori.join('. ')); return }
     setStato('salvo')
     try {
       setSalvataId(await salvaAllenamento(user.id, displayed, undefined, generationConfig))
@@ -396,9 +404,10 @@ export default function WorkoutPreview() {
         </section>
       )}
 
-      {messaggio && (
+      {avvisoLunga && <p className="mt-3 text-sm text-amber2" role="status">{avvisoLunga}</p>}
+      {(messaggio || erroreCartella) && (
         <p className={`mt-6 text-[13px] ${stato === 'errore' ? 'text-amber2' : 'text-slate2'}`} role="status">
-          {messaggio}
+          {messaggio || erroreCartella}
         </p>
       )}
       {feedbackTarget && !swapReason ? (
@@ -441,7 +450,7 @@ export default function WorkoutPreview() {
 
       {/* Barra Salva/Annulla riordino */}
       {pendingWorkout && (
-        <div className="fixed inset-x-4 bottom-4 z-40 flex items-center gap-2.5 rounded-2xl border border-cyan-500/40 bg-ink/95 p-3 shadow-2xl backdrop-blur">
+        <div className="fixed inset-x-4 bottom-[calc(96px+env(safe-area-inset-bottom))] z-20 flex items-center gap-2.5 rounded-2xl border border-cyan-500/40 bg-ink/95 p-3 shadow-2xl backdrop-blur">
           <p className="flex-1 text-[12px] text-slate-300">Ordine esercizi modificato</p>
           <button
             className="rounded-xl border border-edge bg-steel px-4 py-2.5 font-data text-[11px] uppercase tracking-wider text-chalk active:bg-edge"

@@ -189,7 +189,7 @@ export function costruisciScheletro(opts: { giorni: number | null | undefined; c
         if (j > 1) [slot[1], slot[j]] = [slot[j], slot[1]]
       }
     }
-    return { nome, split: tipo, slot }
+    return { nome, split: tipo, slot: slot.slice(0, 7) }
   })
 
   // Volume settimanale: la carenza deve stare nel suo range. Se è sotto, si aggiungono serie agli

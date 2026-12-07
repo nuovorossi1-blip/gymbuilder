@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { filterExercisesByPreferences } from '../engine/preferences'
 import { adaptiveExcludedIds } from '../engine/feedback'
@@ -6,8 +6,9 @@ import { applyAutomaticProgramming, applyWorkoutRecovery, generateWeeklyProgram,
 import { adaptPrescriptionForProfile, resolveEffectiveWeakPoints } from '../engine/biomechanics'
 import { validateWorkout } from '../engine/validator'
 import { logJsError } from '../lib/jsErrorLog'
+import { eEscluso, erroriAllenamento } from '../features/cartella/esclusioni'
 import { useCartella } from '../features/cartella/useCartella'
-import { preferitiDallaCartella, vietatiDallaCartella } from '../features/cartella/cartella'
+import { preferitiDallaCartella } from '../features/cartella/cartella'
 import { determinaFase, escludiPerFastidi } from '../engine/nutrition'
 import { ordinaSessione, violazioniInterleave } from '../engine/programming'
 import { stimaVolumeSettimanale, type WeeklyVolume } from '../engine/weeklyVolume'
@@ -61,12 +62,20 @@ export default function Create() {
   const jointIssues = profile?.joint_issues ?? []
   // Cartella del cliente (Fase 2): gli esercizi vietati dai vincoli tassativi non escono mai,
   // quelli che senti bene e gli obbligatori sono preferiti.
-  const { cartella } = useCartella(user?.id)
+  const { cartella, errore: erroreCartella, ricarica } = useCartella(user?.id)
   const { weeklyProgram, setWeeklyProgram, setWorkout, setGenerationConfig, setCatalog, clearRejectedExercises } = useWorkout()
   const navigate = useNavigate()
-  const [catalog, setLocalCatalog] = useState<Exercise[]>([])
+  const [catalogCompleto, setLocalCatalog] = useState<Exercise[]>([])
+  const { catalog, vietatiCartella } = useMemo(() => {
+    const catalog: Exercise[] = []
+    const vietatiCartella: string[] = []
+    for (const e of catalogCompleto) {
+      if (eEscluso(e, cartella, catalogCompleto)) vietatiCartella.push(e.id)
+      else if (cartella) catalog.push(e)
+    }
+    return { catalog, vietatiCartella }
+  }, [cartella, catalogCompleto])
   const [weeklyState, setWeeklyState] = useState<WeeklyTrainingState>()
-  const vietatiCartella = vietatiDallaCartella(cartella, catalog)
   const preferitiCartella = preferitiDallaCartella(cartella)
   const [error, setError] = useState<string | null>(null)
 
@@ -244,6 +253,8 @@ export default function Create() {
       }))
     }
     const generationConfig = buildGenerationConfig(sourceProgram, session, excluded, llmPrompt)
+    const erroriCartella = erroriAllenamento(workout, cartella, catalogCompleto)
+    if (erroriCartella.length) { setError(erroriCartella.join('. ')); return }
     const validation = validateWorkout(workout, generationConfig, catalog)
     if (!validation.valid) {
       // 24/09: un rifiuto del validatore finisce anche nel registro errori (Profilo -> Errori
@@ -372,6 +383,8 @@ export default function Create() {
         return
       }
       const workoutAppiattito = densityEdtComeGeneratedWorkout(generato)
+      const erroriCartella = erroriAllenamento(workoutAppiattito, cartella, catalogCompleto)
+      if (erroriCartella.length) { setError(erroriCartella.join('. ')); return }
       updateProgram(applyWorkoutRecovery(sourceProgram, session.id, workoutAppiattito, catalog))
       setGenerationConfig(buildGenerationConfig(sourceProgram, session, excluded))
       setWorkout(workoutAppiattito)
@@ -390,6 +403,7 @@ export default function Create() {
 
   async function createProgramWithAi(config: WeeklyProgramConfig, prompt: string) {
     try {
+      if (!cartella || !catalog.length) throw new Error('Attendi il caricamento della cartella e del catalogo.')
       const effectiveWeakPoints = resolveEffectiveWeakPoints(config.weak_points, profile)
       const isTabataOnly = config.selected_modes.length === 1 && config.selected_modes[0] === 'tabata'
       const normalizedConfig = applyAutomaticProgramming({
@@ -423,6 +437,8 @@ export default function Create() {
           normocalorica: phaseInfo?.maintenance_kcal ?? null,
         },
       })
+      const erroriAi = aiResult.sessions.flatMap((item) => erroriAllenamento(item.workout, cartella, catalogCompleto))
+      if (erroriAi.length) throw new Error(erroriAi.join('. '))
       const aiSessions = new Map(aiResult.sessions.map((item) => [item.session_id, item.workout]))
       const hydratedProgram: WeeklyProgram = {
         ...skeletonProgram,
@@ -450,12 +466,14 @@ export default function Create() {
   }
 
 
+  if (!cartella) return <main className="px-5 pt-12"><p role={erroreCartella ? 'alert' : undefined}>{erroreCartella || 'Carico la cartella...'}</p>{erroreCartella && <button className="btn mt-3" onClick={ricarica}>Riprova</button>}</main>
+
   return (
     <main className="px-4 pb-28 pt-6">
       {weeklyProgram ? (
         <WeekView
           program={weeklyProgram}
-          error={error}
+          error={error || erroreCartella}
           onUpdate={updateProgram}
           onGenerate={generateDay}
           estimateVolume={() => catalog.length === 0 ? null : stimaVolumeSettimanale(
@@ -480,7 +498,7 @@ export default function Create() {
       ) : (
         <WizardBuilder
           catalog={catalog}
-          error={error}
+          error={error || erroreCartella}
           initial={builderInitial}
           initialStep={builderStep}
           skipKindStep={skipKindStep}

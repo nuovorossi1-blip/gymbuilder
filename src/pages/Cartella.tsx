@@ -87,7 +87,7 @@ function ListaEsercizi({ valori, onChange, catalog, etichetta, notaPlaceholder, 
 export default function Cartella() {
   const { user } = useAuth()
   const { profile, calorieLog } = useSettings(user?.id)
-  const { cartella: salvata, aggiornata, errore, salva } = useCartella(user?.id)
+  const { cartella: salvata, aggiornata, errore, salva, ricarica } = useCartella(user?.id)
   const { catalog: ctxCatalog, setCatalog } = useWorkout()
   const [catalog, setLocalCatalog] = useState<Exercise[]>(ctxCatalog ?? [])
   const [c, setC] = useState<CartellaCliente>(CARTELLA_VUOTA)
@@ -109,7 +109,7 @@ export default function Cartella() {
     setStato(ok ? 'salvata' : 'idle')
   }
 
-  if (!salvata) return <main className="px-5 pt-12"><p className="text-slate2">Carico la cartella…</p></main>
+  if (!salvata) return <main className="px-5 pt-12"><p role={errore ? 'alert' : undefined}>{errore || 'Carico la cartella...'}</p>{errore && <button className="btn mt-3" onClick={ricarica}>Riprova</button>}</main>
 
   return (
     <main className="px-5 pb-48 pt-10">
@@ -177,6 +177,13 @@ export default function Cartella() {
 
       <Sezione titolo="Esercizi che senti bene" spiegazione="Hanno la priorità nel programma (anche nel generatore).">
         <ListaEsercizi valori={c.esercizi_ok} onChange={(v) => patch('esercizi_ok', v)} catalog={catalog} etichetta="Aggiungi esercizio" notaPlaceholder="Perché (es. capo lungo in allungamento)" />
+      </Sezione>
+      <Sezione titolo="Attrezzi che non vuoi">
+        {!c.attrezzi_esclusi.length && <p className="text-slate2">Nessuno.</p>}
+        {c.attrezzi_esclusi.map((a, i) => <div key={a} className="flex items-center justify-between gap-2 rounded-xl border border-edge p-3"><span>{a}</span><Rimuovi onClick={() => patch('attrezzi_esclusi', c.attrezzi_esclusi.filter((_, j) => j !== i))} /></div>)}
+      </Sezione>
+      <Sezione titolo="Esercizi che non vuoi">
+        <ListaEsercizi valori={c.esercizi_esclusi} onChange={(v) => patch('esercizi_esclusi', v)} catalog={catalog} etichetta="Aggiungi esercizio" notaPlaceholder="Motivo" />
       </Sezione>
       <Sezione titolo="Esercizi dove perdi tensione">
         <ListaEsercizi valori={c.esercizi_perdita_tensione} onChange={(v) => patch('esercizi_perdita_tensione', v)} catalog={catalog} etichetta="Aggiungi esercizio" notaPlaceholder="Soluzione (es. carichi bassi, 15-20 rip, pausa in alto)" />

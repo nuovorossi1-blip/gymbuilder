@@ -61,6 +61,7 @@ export interface CartellaCliente {
   vincoli: VincoloTassativo[]
   carenze: NotaMuscolo[]
   punti_forti: NotaMuscolo[]
+  esercizi_esclusi: EsercizioNota[]
   esercizi_ok: EsercizioNota[]
   esercizi_perdita_tensione: EsercizioNota[]
   obbligatori: EsercizioObbligatorio[]
@@ -84,6 +85,7 @@ export const CARTELLA_VUOTA: CartellaCliente = {
   vincoli: [],
   carenze: [],
   punti_forti: [],
+  esercizi_esclusi: [],
   esercizi_ok: [],
   esercizi_perdita_tensione: [],
   obbligatori: [],

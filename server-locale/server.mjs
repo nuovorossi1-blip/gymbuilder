@@ -14,7 +14,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const QUI = path.dirname(fileURLToPath(import.meta.url))
 const RADICE = path.resolve(QUI, '..')
-const DIST = path.join(RADICE, 'dist')
+// GYM_DIST: copia di prova servita da un'altra cartella (07/12), senza toccare dist/ dell'app vera.
+const DIST = process.env.GYM_DIST ? path.resolve(process.env.GYM_DIST) : path.join(RADICE, 'dist')
 const API = path.join(RADICE, 'api')
 const PORTA = Number(process.env.PORTA || 3001)
 
@@ -130,7 +131,7 @@ async function apk(req, res) {
     'Content-Disposition': 'attachment; filename="GymBuilder.apk"',
     'Accept-Ranges': 'bytes', 'Cache-Control': 'no-cache',
   }
-  const m = /^bytes=(d*)-(d*)$/.exec(String(req.headers.range || ''))
+  const m = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range || ''))
   if (m && (m[1] || m[2])) {
     let inizio = m[1] ? Number(m[1]) : totale - Number(m[2])
     let fine = m[1] && m[2] ? Number(m[2]) : totale - 1

@@ -9,12 +9,14 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../features/auth/AuthProvider'
 import { useSettings } from '../features/profile/useSettings'
+import type { CartellaCliente } from '../features/cartella/types'
+import { eEscluso } from '../features/cartella/esclusioni'
 import { useCartella } from '../features/cartella/useCartella'
 import { useCoach, type MessaggioCoach } from '../features/coach/useCoach'
 import { useWorkout } from '../features/workout/WorkoutContext'
 import { controllaPiano, differenzePiani, normalizzaPiano, sedutaComeWorkout, type CoachPlan, type EsitoControlli } from '../features/coach/plan'
 import { clienteConosciuto, leggiRispostaCoach, messaggioContesto, pianoCambiatoSenzaPiano, promptSistema, unisciCartella, type TipoConversazione } from '../features/coach/prompt'
-import { cartellaInMarkdown, normalizzaCartella, preferitiDallaCartella, usaAttrezzoEscluso, vietatiDallaCartella } from '../features/cartella/cartella'
+import { cartellaInMarkdown, normalizzaCartella, preferitiDallaCartella } from '../features/cartella/cartella'
 import { allineaAlloScheletro, confrontaConScheletro, costruisciScheletro, riempiScheletro, scheletroPerLlm } from '../features/coach/scheletro'
 import { FileCartella } from '../features/cartella/FileCartella'
 import { cercaSulWeb, messaggioRisultati, PREFISSO_RICERCA } from '../lib/ricerca'
@@ -112,7 +114,7 @@ export default function Coach() {
   const location = useLocation()
   const { user } = useAuth()
   const { profile, calorieLog, bodyLog, settings, saveProfile, addBodyEntry } = useSettings(user?.id)
-  const { cartella, salva: salvaCartella } = useCartella(user?.id)
+  const { cartella, salva: salvaCartella, errore: erroreCartella, ricarica } = useCartella(user?.id)
   const { messaggi, piano, versioni, aggiungi, eliminaMessaggi, eliminaPiano, eliminaConversazione, cancellaConversazione, accettaPiano, impostaProssima } = useCoach(user?.id)
   const { catalog: ctxCatalog, setCatalog, setWorkout, setGenerationConfig } = useWorkout()
   const [catalogo, setCatalogo] = useState<Exercise[]>(ctxCatalog ?? [])
@@ -141,10 +143,13 @@ export default function Coach() {
   // Ti conosce già (cartella compilata, controlli o programma)? Allora niente anamnesi: ripresa.
   const conosciuto = clienteConosciuto(cartella, !!piano)
 
+  const [tentativoCatalogo, setTentativoCatalogo] = useState(0)
+  const [erroreCatalogo, setErroreCatalogo] = useState(false)
   useEffect(() => {
     if (catalogo.length) return
-    caricaCatalogo().then((items) => { setCatalogo(items); setCatalog(items) }).catch(() => setErrore('Catalogo non caricato.'))
-  }, [catalogo.length, setCatalog])
+    setErroreCatalogo(false)
+    caricaCatalogo().then((items) => { setCatalogo(items); setCatalog(items) }).catch(() => { setErroreCatalogo(true); setErrore('Catalogo non caricato.') })
+  }, [catalogo.length, setCatalog, tentativoCatalogo])
   useEffect(() => { if (user) elencoStorico(user.id).then(setStorico).catch(() => undefined) }, [user])
   // Si scorre solo la lista dei messaggi (scrollIntoView spostava anche la pagina e l'intestazione
   // finiva fuori dallo schermo sul telefono).
@@ -155,26 +160,24 @@ export default function Coach() {
   }, [messaggi, attesa, aperta, thread])
 
   const catalogoCoach = useMemo(() => {
-    const vietati = new Set(vietatiDallaCartella(cartella, catalogo))
-    // 03/11 (Rossi: "non mi piacciono gli esercizi con elastico, li deve togliere"): via dal
-    // catalogo del coach tutti gli esercizi con un attrezzo che il cliente non vuole.
-    const esclusi = cartella?.attrezzi_esclusi ?? []
-    const disponibili = catalogo.filter((e) => !vietati.has(e.id) && !usaAttrezzoEscluso(e, esclusi) && isExerciseAvailable(e, settings?.equipment ?? 'full_gym', settings?.available_equipment ?? null))
+    const disponibili = catalogo.filter((e) => !eEscluso(e, cartella, catalogo) && isExerciseAvailable(e, settings?.equipment ?? 'full_gym', settings?.available_equipment ?? null))
     return escludiPerFastidi(disponibili, profile?.joint_issues)
   }, [catalogo, cartella, settings, profile])
   // Scheletro della scheda con le regole di Rossi: la struttura la decide l'app, il coach sceglie
   // gli esercizi di ogni casella.
-  const scheletro = cartella ? costruisciScheletro({
-    giorni: cartella.giorni_settimana ?? piano?.plan.giorni_settimana ?? 5,
-    carenze: cartella.carenze.map((c) => c.muscolo),
-    forti: cartella.punti_forti.map((p) => p.muscolo),
+  // 07/12: si calcola anche dentro invia() con la cartella del turno (un rifiuto appena detto conta subito).
+  const scheletroDa = (c: CartellaCliente | null) => c ? costruisciScheletro({
+    giorni: c.giorni_settimana ?? piano?.plan.giorni_settimana ?? 5,
+    carenze: c.carenze.map((x) => x.muscolo),
+    forti: c.punti_forti.map((p) => p.muscolo),
     step: fase?.training_step ?? null,
     // Esercizi da migliorare della cartella (26/09), abbinati al catalogo.
-    prestazioni: cartella.esercizi_da_migliorare.flatMap((e) => {
-      const ex = catalogo.find((c) => c.id === e.exercise_id)
-      return ex ? [{ exercise_id: ex.id, nome: ex.name, muscolo: ex.primary_muscles[0], multiarticolare: ex.roles.includes('compound'), unita: e.unita }] : []
+    prestazioni: c.esercizi_da_migliorare.flatMap((e) => {
+      const ex = catalogo.find((x) => x.id === e.exercise_id)
+      return ex && !eEscluso(ex, c, catalogo) ? [{ exercise_id: ex.id, nome: ex.name, muscolo: ex.primary_muscles[0], multiarticolare: ex.roles.includes('compound'), unita: e.unita }] : []
     }),
   }) : null
+  const scheletro = scheletroDa(cartella)
   const ctxControlli = { catalog: catalogo, cartella, fastidi: profile?.joint_issues ?? [], phase: fase?.training_phase ?? null, step: fase?.training_step ?? null }
 
   // Senza piano si è nel primo colloquio; con il piano si apre la conversazione scelta.
@@ -256,24 +259,26 @@ export default function Coach() {
       .map((m) => ({ data: m.created_at.slice(0, 10), tipo: m.kind, chi: m.role === 'utente' ? 'cliente' : 'coach', testo: m.content.slice(0, 400) }))
   }
 
-  async function invia(kind: TipoConversazione, contenuto: string, nascosto = false, tentativo = false, storiaBase?: MessaggioCoach[], threadForzato?: string | null, dopoRicerca = false) {
-    if (!cartella || (attesa && !tentativo && !dopoRicerca)) return
+  async function invia(kind: TipoConversazione, contenuto: string, nascosto = false, tentativo = false, storiaBase?: MessaggioCoach[], threadForzato?: string | null, dopoRicerca = false, cartellaTurno: CartellaCliente | null = cartella) {
+    if (!catalogo.length) { setErrore('Carico il catalogo...'); return }
+    if (!cartellaTurno || (attesa && !tentativo && !dopoRicerca)) return
     setErrore(null); setAttesa(true)
     const t = kind === 'chat' ? (threadForzato !== undefined ? threadForzato : thread) : null
     try {
       const base = (storiaBase ?? (messaggi ?? []).filter((m) => nellaConversazione(m, kind, t))).slice(-40)
       const mio = await aggiungi({ role: 'utente', kind, content: contenuto, meta: nascosto ? { nascosto: true } : null, thread_id: t })
+      const scheletroTurno = scheletroDa(cartellaTurno)
       const contesto = messaggioContesto({
-        profile, fase, cartella, catalogo: catalogoCoach,
+        profile, fase, cartella: cartellaTurno, catalogo: catalogoCoach.filter((e) => !eEscluso(e, cartellaTurno, catalogo)),
         pianoAttivo: piano?.plan ?? null,
         diarioPeso: bodyLog.slice(-12).map((e) => ({ data: e.created_at.slice(0, 10), peso: e.weight_kg, girovita: e.waist_cm, piatto: e.feels_flat })),
         carichi: carichiDelPiano(piano?.plan, storico),
         storicoCalorie: calorieLog.slice(-10).map((e) => ({ data: e.created_at.slice(0, 10), kcal: e.kcal })),
         allenamentiFatti: storico.slice(0, 15).map((w) => ({ data: w.completed_at.slice(0, 10), nome: w.name, minuti: Math.round(w.duration_sec / 60), voto: w.rating })),
         volumeCalcolato: volumePerIlCoach(base),
-        scheletro: scheletro ? scheletroPerLlm(scheletro) : null,
+        scheletro: scheletroTurno ? scheletroPerLlm(scheletroTurno) : null,
         cicloCalorico: cicloCalorico(),
-        progressiEsercizi: cartella.esercizi_da_migliorare.filter((e) => e.exercise_id).map((e) => ({
+        progressiEsercizi: cartellaTurno.esercizi_da_migliorare.filter((e) => e.exercise_id).map((e) => ({
           esercizio: e.nome, oggi: e.attuale, obiettivo: e.obiettivo, unita: e.unita, test: e.test.slice(-6),
           allenamenti: progressiEsercizio(e.exercise_id!, storico), riassunto: riassuntoProgressi(progressiEsercizio(e.exercise_id!, storico)),
         })),
@@ -289,11 +294,19 @@ export default function Coach() {
         // Il modello non ha scritto una risposta leggibile: la si chiede di nuovo, una volta,
         // senza mostrare al cliente "non ho capito".
         logJsError('genera', `Coach: risposta senza testo (${kind}). Inizio: ${String(grezza._testo_originale ?? '').slice(0, 300)}`)
-        await invia(kind, 'Rispondi alla mia ultima domanda in italiano, in modo semplice, scrivendo la risposta nel campo "messaggio".', true, true, [...base, mio], t)
+        await invia(kind, 'Rispondi alla mia ultima domanda in italiano, in modo semplice, scrivendo la risposta nel campo "messaggio".', true, true, [...base, mio], t, false, cartellaTurno)
         return
       }
-      const cartellaAggiornata = risposta.aggiorna_cartella ? unisciCartella(cartella, risposta.aggiorna_cartella, catalogo) : cartella
-      if (risposta.aggiorna_cartella) await salvaCartella(cartellaAggiornata)
+      const cartellaAggiornata = risposta.aggiorna_cartella ? unisciCartella(cartellaTurno, risposta.aggiorna_cartella, catalogo) : cartellaTurno
+      if (risposta.aggiorna_cartella) {
+        let salvata = false
+        try { salvata = await salvaCartella(cartellaAggiornata) } catch { /* avviso in chat */ }
+        if (!salvata) {
+          setErrore('Non sono riuscito a salvare: riprova')
+          await aggiungi({ role: 'coach', kind, content: 'Non sono riuscito a salvare: riprova', meta: null, thread_id: t }).catch(() => undefined)
+          return
+        }
+      }
       // 04/11 (Rossi): "mangio 2500, +2 kg ma girovita fermo a 94" -> il coach salva calorie,
       // normocalorica e andamento del peso; peso e girovita vanno anche nel diario.
       const ap = risposta.aggiorna_profilo
@@ -309,11 +322,12 @@ export default function Coach() {
       const byId = new Map(catalogo.map((e) => [e.id, e]))
       // Serie, ripetizioni e RIR li decide lo scheletro: l'app li allinea da sola (26/09).
       const grezzo = risposta.piano ? normalizzaPiano(risposta.piano, catalogo) : null
-      const plan = grezzo && scheletro ? allineaAlloScheletro(grezzo, scheletro) : grezzo
-      const esito = plan ? controllaPiano(plan, ctxControlli) : null
+      const scheletroNuovo = scheletroDa(cartellaAggiornata)
+      const plan = grezzo && scheletroNuovo ? allineaAlloScheletro(grezzo, scheletroNuovo) : grezzo
+      const esito = plan && catalogo.length ? controllaPiano(plan, { ...ctxControlli, cartella: cartellaAggiornata }) : null
       // Differenze dallo scheletro (muscolo, ruolo, esercizi mancanti): il coach le corregge da
       // solo; se non ci riesce il cliente può salvare comunque o far costruire il piano all'app.
-      const erroriScheletro = plan && scheletro ? confrontaConScheletro(plan, scheletro, catalogo) : []
+      const erroriScheletro = plan && scheletroNuovo ? confrontaConScheletro(plan, scheletroNuovo, catalogo) : []
       // Il piano salvato si normalizza come quello nuovo: il confronto avviene sugli stessi id.
       const differenze = plan && piano ? differenzePiani(normalizzaPiano(piano.plan, catalogo) ?? piano.plan, plan) : null
       const suo = await aggiungi({
@@ -324,7 +338,7 @@ export default function Coach() {
       // Ricerca web chiesta dal coach (03/11): l'app la fa e gli rimanda i risultati, una volta.
       if (risposta.ricerca_web && !dopoRicerca && !contenuto.startsWith(PREFISSO_RICERCA)) {
         const risultati = await cercaSulWeb(risposta.ricerca_web).catch(() => null)
-        await invia(kind, messaggioRisultati(risposta.ricerca_web, risultati), true, false, [...base, mio, suo], t, true)
+        await invia(kind, messaggioRisultati(risposta.ricerca_web, risultati), true, false, [...base, mio, suo], t, true, cartellaAggiornata)
         return
       }
       // Alcuni modelli annunciano il piano ("ora te lo preparo") senza consegnarlo: glielo si
@@ -336,29 +350,22 @@ export default function Coach() {
         // 03/11 (Rossi): nel primo colloquio proponeva solo "nuove calorie" invece della scheda.
         (kind === 'colloquio' && risposta.calorie !== null))
       // Attrezzi appena esclusi ma ancora nella scheda attiva: la scheda va rifatta subito.
-      const attivoConEsclusi = !plan && piano && cartellaAggiornata.attrezzi_esclusi.length > (cartella.attrezzi_esclusi?.length ?? 0)
-        ? piano.plan.sedute.flatMap((sd) => sd.esercizi.filter((e) => { const ex = byId.get(e.exercise_id); return ex && usaAttrezzoEscluso(ex, cartellaAggiornata.attrezzi_esclusi) }).map((e) => `${sd.nome}: ${e.nome}`))
+      const attivoConEsclusi = !plan && piano && risposta.aggiorna_cartella
+        ? piano.plan.sedute.flatMap((sd) => sd.esercizi.filter((e) => { const ex = byId.get(e.exercise_id); return ex && eEscluso(ex, cartellaAggiornata, catalogo) }).map((e) => `${sd.nome}: ${e.nome}`))
         : []
       if ((annunciato || attivoConEsclusi.length) && !tentativo) {
-        const extra = attivoConEsclusi.length ? ` Togli dalla scheda attiva ${attivoConEsclusi.join('; ')}: il cliente non vuole esercizi con ${cartellaAggiornata.attrezzi_esclusi.join(', ')}. Mettili con esercizi del catalogo senza quegli attrezzi.` : ''
-        await invia(kind, `Consegna adesso il piano completo dentro "piano", in questa stessa risposta, con una breve spiegazione della logica.${extra}`, true, true, [...base, mio, suo], t)
+        const extra = attivoConEsclusi.length ? ` Togli dalla scheda attiva ${attivoConEsclusi.join('; ')}: sono esclusi dalla cartella aggiornata. Sostituiscili con esercizi del catalogo consentito.` : ''
+        await invia(kind, `Consegna adesso il piano completo dentro "piano", in questa stessa risposta, con una breve spiegazione della logica.${extra}`, true, true, [...base, mio, suo], t, dopoRicerca, cartellaAggiornata)
         return
       }
       // Errori bloccanti e carenze sotto il loro range (regola di Rossi: la carenza prende il
       // volume) vengono rimandati al coach una volta, prima che il cliente debba accorgersene.
       // Esercizi con un attrezzo che il cliente non vuole (anche se lo ha appena detto): via.
-      const conEsclusi = plan ? plan.sedute.flatMap((sd) => sd.esercizi.filter((e) => { const ex = byId.get(e.exercise_id); return ex && usaAttrezzoEscluso(ex, cartellaAggiornata.attrezzi_esclusi) }).map((e) => `${sd.nome}: ${e.nome}`)) : []
-      const erroriAttrezzi = conEsclusi.length ? [`Il cliente non vuole esercizi con: ${cartellaAggiornata.attrezzi_esclusi.join(', ')}. Sostituisci ${conEsclusi.join('; ')} con esercizi del catalogo senza quegli attrezzi.`] : []
-      // 04/11 (Rossi): "se stiamo ragionando e gli ho detto io una cosa, non deve autocorreggersi".
-      // In chat le differenze dallo scheletro e il volume restano solo segnalate (il coach aggiunge
-      // una "Nota del coach" se la soluzione di prima era migliore); si rimandano solo gli esercizi
-      // che l'app non conosce. Nel primo colloquio e nel controllo il coach costruisce da solo: lì
-      // la correzione automatica resta.
       const daCorreggere = !esito ? [] : kind === 'chat'
-        ? esito.errori.filter((e) => e.includes('non presenti nel catalogo'))
-        : [...esito.errori, ...erroriScheletro, ...erroriAttrezzi, ...esito.avvisi.filter((a) => a.includes('(carenza)') && a.includes('sotto il range'))]
+        ? esito.errori
+        : [...esito.errori, ...erroriScheletro, ...esito.avvisi.filter((a) => a.includes('(carenza)') && a.includes('sotto il range'))]
       if (plan && daCorreggere.length && !tentativo) {
-        await invia(kind, `Il controllo dell'app sul piano ha trovato: ${daCorreggere.join(' ')} Correggi (le carenze devono stare nel loro range di serie a settimana) e rimanda il piano intero, spiegando cosa hai cambiato.`, true, true, [...base, mio, suo], t)
+        await invia(kind, `Il controllo dell'app sul piano ha trovato: ${daCorreggere.join(' ')} Correggi (le carenze devono stare nel loro range di serie a settimana) e rimanda il piano intero, spiegando cosa hai cambiato.`, true, true, [...base, mio, suo], t, dopoRicerca, cartellaAggiornata)
       }
     } catch (e) {
       setErrore(e instanceof Error ? e.message : 'Il coach non ha risposto.')
@@ -369,8 +376,12 @@ export default function Coach() {
 
   /** Accetta quello che il coach propone: piano (nuova versione), calorie (con la scala), controllo (nella cartella). */
   async function accetta(kind: TipoConversazione, meta: MetaCoach) {
+    if (!cartella) { setErrore('Attendi il caricamento della cartella.'); return }
+    if (meta.piano && !catalogo.length) { setErrore('Carico il catalogo...'); return }
     try {
       if (meta.piano) {
+        const esito = controllaPiano(meta.piano, ctxControlli)
+        if (esito.errori.length) throw new Error(`Non posso accettare: ${esito.errori.join('; ')}. Chiedi al coach di cambiarlo.`)
         await accettaPiano(meta.piano, kind, meta.differenze?.join(' ') ?? undefined)
         if (cartella && (meta.piano.macro.proteine_g || meta.piano.macro.grassi_g || meta.piano.macro.carboidrati_g)) await salvaCartella({ ...cartella, macro: meta.piano.macro })
       }
@@ -419,7 +430,7 @@ export default function Coach() {
   /** L'app costruisce il programma dallo scheletro con le preferenze della cartella (26/09): serve
    *  quando il coach non riesce a consegnare un piano valido. Arriva in chat come proposta. */
   async function costruisciDalloScheletro(kind: TipoConversazione) {
-    if (!scheletro || !cartella) return
+    if (!scheletro || !cartella || !catalogo.length) return
     const plan = riempiScheletro(scheletro, {
       catalogo: catalogoCoach,
       preferiti: preferitiDallaCartella(cartella),
@@ -462,8 +473,11 @@ export default function Coach() {
     await invia('controllo', 'Ciao, facciamo il controllo.', false, false, [])
   }
 
-  if (messaggi === null || piano === undefined || !cartella) return <main className="px-5 pt-12"><p className="text-slate2">Carico il Coach…</p></main>
+  if (!cartella) return <main className="px-5 pt-12"><p role={erroreCartella ? 'alert' : undefined}>{erroreCartella || 'Carico la cartella...'}</p>{erroreCartella && <button className="btn mt-3" onClick={ricarica}>Riprova</button>}</main>
 
+  if (messaggi === null || piano === undefined) return <main className="px-5 pt-12"><p className="text-slate2">Carico il Coach…</p></main>
+
+  if (piano && !tipo && !catalogo.length) return <main className="px-5 pt-12"><p role={erroreCatalogo ? 'alert' : undefined}>{erroreCatalogo ? 'Catalogo non caricato.' : 'Carico il catalogo...'}</p>{erroreCatalogo && <button className="btn mt-3" onClick={() => setTentativoCatalogo((n) => n + 1)}>Riprova</button>}</main>
   if (piano && !tipo) {
     const esito = controllaPiano(piano.plan, ctxControlli)
     const ultimoControllo = cartella.controlli[cartella.controlli.length - 1]?.data
@@ -551,7 +565,9 @@ export default function Coach() {
   const ultimoMio = [...visibili].reverse().find((m) => m.role === 'utente' && !(m.meta as MetaCoach | null)?.accettato)
   // C'è già in fondo alla chat una proposta salvabile senza errori?
   const ultimaProposta = [...visibili].reverse().find((m) => (m.meta as MetaCoach | null)?.piano)
-  const ultimaPropostaValida = !!ultimaProposta && ultimaProposta === ultimo && !((ultimaProposta.meta as MetaCoach).esito?.errori.length) && !((ultimaProposta.meta as MetaCoach).erroriScheletro?.length)
+  // Esito ricalcolato con la cartella di adesso (un rifiuto detto dopo la proposta la rende non valida).
+  const esitoUltima = ultimaProposta && catalogo.length ? controllaPiano((ultimaProposta.meta as MetaCoach).piano!, ctxControlli) : null
+  const ultimaPropostaValida = !!ultimaProposta && ultimaProposta === ultimo && !!esitoUltima && !esitoUltima.errori.length && !((ultimaProposta.meta as MetaCoach).erroriScheletro?.length)
   const titolo = kind === 'colloquio' ? (conosciuto ? 'Riprendiamo' : 'Primo colloquio') : kind === 'controllo' ? 'Controllo' : 'Parla col coach'
   const spiegazione = kind === 'colloquio'
     ? conosciuto
@@ -683,7 +699,7 @@ export default function Coach() {
           </div>
         )}
         {visibili.map((m) => (
-          <Bolla key={m.id} m={m} ultimo={m === ultimo} attesa={attesa} haPiano={!!piano}
+          <Bolla key={m.id} m={(m.meta as MetaCoach | null)?.piano ? { ...m, meta: { ...m.meta, esito: catalogo.length ? controllaPiano((m.meta as MetaCoach).piano!, ctxControlli) : null } } : m} ultimo={m === ultimo} attesa={attesa} haPiano={!!piano}
             onOpzione={(o) => { void invia(kind, o) }} onAccetta={(meta) => { void accetta(kind, meta) }}
             onDomanda={() => inputRef.current?.focus()} onScarica={scaricaProposta}
             onCorreggi={m === ultimoMio && !attesa ? () => { void correggi(m) } : undefined} />
@@ -699,7 +715,7 @@ export default function Coach() {
           </button>
         )}
         {attesa && <p className="animate-pulse text-sm text-slate2" role="status">Sto scrivendo…</p>}
-        {errore && <p className="break-words text-sm text-amber2" role="alert">{errore}</p>}
+        {(errore || erroreCartella) && <p className="break-words text-sm text-amber2" role="alert">{errore || erroreCartella}</p>}
       </div>
 
       {(visibili.length > 0 || kind === 'chat') && (
@@ -745,12 +761,14 @@ function Bolla({ m, ultimo, attesa, haPiano, onOpzione, onAccetta, onDomanda, on
     </div>
   )
   const proposta = !!meta.piano || !!meta.calorie || !!meta.controllo
-  const bloccato = !!meta.esito?.errori.length
+  const caricoCatalogo = !!meta.piano && !meta.esito
+  const bloccato = caricoCatalogo || !!meta.esito?.errori.length
   const fuoriScheletro = meta.erroriScheletro ?? []
   const etichetta = meta.piano ? (haPiano ? '✅ Mi piace, salva le modifiche' : '✅ Mi piace, salvalo') : meta.controllo ? 'Salva il controllo' : `Passa a ${meta.calorie} kcal`
   return (
     <div className="min-w-0 space-y-3">
       <div className="break-words text-chalk"><Markdown testo={m.content} /></div>
+      {caricoCatalogo && <p className="text-slate2">Carico il catalogo...</p>}
       {proposta && (
         <div className="min-w-0 rounded-2xl border border-cyan-500/40 p-3 space-y-3">
           {meta.differenze && (
@@ -772,7 +790,6 @@ function Bolla({ m, ultimo, attesa, haPiano, onOpzione, onAccetta, onDomanda, on
           )}
           {meta.calorie && !meta.piano && <p className="text-sm text-chalk">Nuove calorie proposte: <span className="font-data">{meta.calorie} kcal</span> (il volume della scheda seguirà dopo una settimana).</p>}
           {meta.controllo && <p className="text-[12px] text-slate2">Il controllo verrà salvato nello storico della tua cartella.</p>}
-          {meta.esito && meta.esito.errori.length > 0 && <ul className="space-y-1 text-[12px] text-red-300">{meta.esito.errori.map((e, i) => <li key={i}>✕ {e}</li>)}</ul>}
           {fuoriScheletro.length > 0 && (
             <details className="rounded-xl border border-amber-400/40">
               <summary className="cursor-pointer px-3 py-2 text-[12px] font-bold text-amber-200">Non segue le tue regole in {fuoriScheletro.length} punti</summary>
@@ -794,9 +811,10 @@ function Bolla({ m, ultimo, attesa, haPiano, onOpzione, onAccetta, onDomanda, on
                 onAccetta(meta)
               }}
             >
-              {bloccato ? 'Il coach deve correggere gli errori' : fuoriScheletro.length ? `${etichetta} (salva comunque)` : etichetta}
+              {caricoCatalogo ? 'Carico il catalogo...' : bloccato ? 'Il coach deve correggere gli errori' : fuoriScheletro.length ? `${etichetta} (salva comunque)` : etichetta}
             </button>
           )}
+          {meta.esito && meta.esito.errori.length > 0 && <ul className="space-y-1 text-[12px] text-red-300">{meta.esito.errori.map((e, i) => <li key={i}>Non posso accettare: {e}. Chiedi al coach di cambiarlo.</li>)}</ul>}
           {/* 04/11 (Rossi): una proposta superata da quella dopo (es. la chest press poi rimessa a
               piegamenti a V dal controllo automatico) si può ancora salvare. */}
           {!ultimo && meta.piano && !bloccato && (

@@ -166,6 +166,8 @@ export interface WorkoutBlock {
 }
 
 export interface GeneratedWorkout {
+  /** Scheda salvata con oltre 7 esercizi prima del limite introdotto il 07/12/2026. */
+  legacy_long_workout?: boolean
   name: string
   /** Presente quando il workout appartiene a una seduta di un WeeklyProgram: lega WorkoutPreview
    *  alla seduta da aggiornare (riordino/sostituzione esercizi) quando si salva. Assente per un

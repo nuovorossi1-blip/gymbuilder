@@ -5,6 +5,21 @@
 
 ## Voci per data (dalla più recente)
 
+### 2026-12-07 — F1: il coach rispetta i rifiuti, massimo 7 esercizi (Claude Opus 5.5 capo, Astra + Gemini)
+- **Problema (utente):** il coach riproponeva elastici e "V push up" dopo il rifiuto e prometteva funzioni inesistenti.
+- **Cause:** controlli fatti con la cartella vecchia; `controllaPiano` ignorava gli attrezzi esclusi; "V push up" non
+  abbinato a `pike_push_up`; "non mi piace" finiva solo in perdita di tensione (-60 punti); Create/sostituzioni/
+  Modifica scheda senza filtro.
+- **Fatto:** `esclusioni.ts` (eEscluso, erroriAllenamento, eserciziDiLavoro, schede vecchie >7 con avviso),
+  sinonimi in `abbinaEsercizio`, `esercizi_esclusi` in cartella/prompt/schema, tetto 7 in scheletro e controlli,
+  errori visibili + Riprova per cartella e catalogo, ultimi 600 messaggi, regex Serie e Range APK, barra anteprima.
+- **Rotture durante il lavoro:** prima versione di `famiglia()` escludeva anche varianti di attrezzo (alzate laterali
+  ai cavi per un rifiuto dell'elastico): ristretta a facile/difficile/assistita. Il tetto contava le righe: il
+  protocollo CBum (stesso esercizio x4) sarebbe stato sempre bloccato: ora conta esercizi distinti. Quota Codex
+  finita a meta' (F1b completata dal capo su richiesta dell'utente).
+- **Verifica:** 422/422 test, tsc, eslint; generatore Bodybuilding mai oltre 6 esercizi su 468 combinazioni; prova
+  reale col cliente di prova + foto Cartella 412 px.
+
 ### 2026-11-04 — Serie chieste dal cliente e download dell'APK
 - **Problema (chat di Rossi 04/11 01:17-01:21):** chiede il dorso a 3 serie invece di 2; il coach dice "ho fatto il cambio" ma la scheda resta a 2. Causa: `allineaAlloScheletro` (Coach.tsx) riportava SEMPRE serie/reps/RIR a quelle dello scheletro, quindi qualunque cambio di serie del coach spariva. Poi il coach ha concluso (sbagliando) che "il controllo rifiuta il piano".
 - **Fix:** campo `serie_cliente` (motivo) su CoachEsercizio, conservato da normalizzaPiano; con il campo l'allineamento tiene le serie del piano (reps e RIR seguono ancora la fase). Prompt: sezione SERIE DEL CLIENTE nello scheletro + campo nel FORMATO; "mai dire che hai cambiato le serie senza scriverlo nel piano". Test nuovo in scheletro.test.ts.

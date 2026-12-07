@@ -24,7 +24,7 @@ export function muscoloDa(v: unknown): Muscle | null {
   return MUSCOLI.find((m) => MUSCLE_LABELS[m].toLowerCase().startsWith(t) || t.includes(MUSCLE_LABELS[m].toLowerCase().split(' ·')[0])) ?? null
 }
 
-const normNome = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
+export const normNome = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
 
 /** Id del catalogo per un nome scritto a mano o da un LLM (esatto, poi contenuto). */
 export function abbinaEsercizio(nome: string, catalog: Exercise[]): string | undefined {
@@ -32,7 +32,18 @@ export function abbinaEsercizio(nome: string, catalog: Exercise[]): string | und
   if (!n) return undefined
   const byId = catalog.find((e) => e.id === nome.trim())
   if (byId) return byId.id
-  const esatto = catalog.find((e) => normNome(e.name) === n)
+  const sinonimi: Record<string, string> = {
+    'v push up': 'pike_push_up', 'v push ups': 'pike_push_up',
+    'pike push up': 'pike_push_up', 'pike push ups': 'pike_push_up',
+    'pike': 'pike_push_up', 'piegamenti a v': 'pike_push_up',
+    'push up': 'piegamenti', 'push ups': 'piegamenti',
+  }
+  if (sinonimi[n]) {
+    const variante = catalog.find((e) => e.id === sinonimi[n])
+      ?? catalog.find((e) => e.id.replace(/_(facile|difficile|assisted|assistita|assistite)$/, '') === sinonimi[n])
+    if (variante) return variante.id
+  }
+  const esatto = catalog.find((e) => [e.id, e.name, e.english_name ?? ''].some((v) => normNome(v) === n))
   if (esatto) return esatto.id
   const contiene = catalog.filter((e) => normNome(e.name).includes(n) || n.includes(normNome(e.name)))
   return contiene.length === 1 ? contiene[0].id : undefined
@@ -69,6 +80,7 @@ export function normalizzaCartella(raw: unknown, catalog?: Exercise[]): Cartella
     }).filter((v) => v.zona || v.problema),
     carenze: noteMuscoli(c.carenze),
     punti_forti: noteMuscoli(c.punti_forti),
+    esercizi_esclusi: esercizi(c.esercizi_esclusi, catalog),
     esercizi_ok: esercizi(c.esercizi_ok, catalog),
     esercizi_perdita_tensione: esercizi(c.esercizi_perdita_tensione, catalog),
     obbligatori: arr(c.obbligatori).map((x) => ({
@@ -143,12 +155,6 @@ export function usaAttrezzoEscluso(e: Exercise, esclusi: string[]): boolean {
   })
 }
 
-/** Esercizi vietati dai vincoli tassativi, riconosciuti nel catalogo: il motore li esclude. */
-export function vietatiDallaCartella(c: CartellaCliente | null, catalog: Exercise[]): string[] {
-  if (!c) return []
-  return [...new Set(c.vincoli.flatMap((v) => v.vietati).map((n) => abbinaEsercizio(n, catalog)).filter((x): x is string => !!x))]
-}
-
 /** Esercizi che il cliente sente bene: preferiti per il motore. */
 export function preferitiDallaCartella(c: CartellaCliente | null): string[] {
   if (!c) return []
@@ -208,6 +214,7 @@ export function cartellaInMarkdown(d: DatiExport): string {
   out.push('## Carenze (priorità massima)', tabella(['Muscolo', 'Note'], c.carenze.map((x) => [MUSCLE_LABELS[x.muscolo], x.note])), '')
   out.push('## Punti forti (mantenimento)', tabella(['Muscolo', 'Note'], c.punti_forti.map((x) => [MUSCLE_LABELS[x.muscolo], x.note])), '')
   out.push('## Obiettivo', tabella(['', ''], [['Primario', c.obiettivo.primario], ['Secondario', c.obiettivo.secondario], ['Indiretto', c.obiettivo.indiretto]]), '')
+  out.push('## Esercizi che non vuole', tabella(['Esercizio', 'Nota'], c.esercizi_esclusi.map((e) => [e.nome, e.nota])), '')
   out.push('## Esercizi che sente bene', tabella(['Esercizio', 'Nota'], c.esercizi_ok.map((e) => [e.nome, e.nota])), '')
   out.push('## Esercizi con perdita di tensione', tabella(['Esercizio', 'Soluzione'], c.esercizi_perdita_tensione.map((e) => [e.nome, e.nota])), '')
   out.push('## Esercizi obbligatori (il coach può spostarli di posizione)', tabella(['Esercizio', 'Seduta', 'Slot'], c.obbligatori.map((e) => [e.nome, e.seduta, e.slot])), '')

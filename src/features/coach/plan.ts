@@ -9,7 +9,8 @@ import { escludiPerFastidi } from '../../engine/nutrition'
 import { violazioniInterleave } from '../../engine/programming'
 import { contaSerie, rangeVolume } from '../../engine/weeklyVolume'
 import { MUSCLE_LABELS, type Exercise, type GeneratedWorkout, type JointIssue, type Muscle, type NutritionPhase, type PrescribedExercise, type Split } from '../../types'
-import { abbinaEsercizio, vietatiDallaCartella } from '../cartella/cartella'
+import { eEscluso } from '../cartella/esclusioni'
+import { abbinaEsercizio } from '../cartella/cartella'
 import type { CartellaCliente } from '../cartella/types'
 
 export interface CoachEsercizio {
@@ -177,7 +178,6 @@ export function controllaPiano(plan: CoachPlan, ctx: ContestoControlli): EsitoCo
   const errori: string[] = []
   const avvisi: string[] = []
   const byId = new Map(ctx.catalog.map((e) => [e.id, e]))
-  const vietati = new Set(vietatiDallaCartella(ctx.cartella, ctx.catalog))
   const ammessiFastidi = new Set(escludiPerFastidi(ctx.catalog, ctx.fastidi).map((e) => e.id))
   const carenze = ctx.cartella?.carenze.map((c) => c.muscolo) ?? []
   const volume = new Map<Muscle, { serie: number; sedute: Set<number> }>()
@@ -185,8 +185,13 @@ export function controllaPiano(plan: CoachPlan, ctx: ContestoControlli): EsitoCo
   plan.sedute.forEach((sd, i) => {
     const sconosciuti = sd.esercizi.filter((e) => !byId.has(e.exercise_id)).map((e) => e.nome)
     if (sconosciuti.length) errori.push(`${sd.nome}: esercizi non presenti nel catalogo dell'app: ${sconosciuti.join(', ')}.`)
-    const proibiti = sd.esercizi.filter((e) => vietati.has(e.exercise_id)).map((e) => e.nome)
-    if (proibiti.length) errori.push(`${sd.nome}: esercizi vietati dai tuoi vincoli tassativi: ${proibiti.join(', ')}.`)
+    // Tutte le voci di CoachSeduta sono lavoro; il riscaldamento è un blocco separato.
+    if (sd.esercizi.length > 7) errori.push(`Seduta ${sd.nome}: ${sd.esercizi.length} esercizi, massimo 7`)
+    for (const e of sd.esercizi) {
+      const ex = byId.get(e.exercise_id)
+      const motivo = ex ? eEscluso(ex, ctx.cartella, ctx.catalog) : null
+      if (motivo) errori.push(`${e.nome} (${motivo})`)
+    }
     const articolari = sd.esercizi.filter((e) => byId.has(e.exercise_id) && !ammessiFastidi.has(e.exercise_id)).map((e) => e.nome)
     if (articolari.length) errori.push(`${sd.nome}: esercizi sconsigliati per i tuoi fastidi articolari: ${articolari.join(', ')}.`)
     const senzaPerche = sd.esercizi.filter((e) => !e.nota).length

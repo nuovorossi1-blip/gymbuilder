@@ -30,12 +30,12 @@ export function useCoach(userId: string | undefined) {
   const carica = useCallback(async () => {
     if (!userId) return
     const [m, p, v] = await Promise.all([
-      supabase.from('coach_messages').select('id, role, kind, content, meta, thread_id, created_at').eq('user_id', userId).order('created_at', { ascending: true }).limit(600),
+      supabase.from('coach_messages').select('id, role, kind, content, meta, thread_id, created_at').eq('user_id', userId).order('created_at', { ascending: false }).limit(600),
       supabase.from('coach_plans').select('id, version, plan, next_index, created_at').eq('user_id', userId).eq('status', 'attivo').order('created_at', { ascending: false }).limit(1),
       supabase.from('coach_plans').select('id, version, source, note, created_at').eq('user_id', userId).order('version', { ascending: false }).limit(30),
     ])
     setVersioni((v.data ?? []) as typeof versioni)
-    setMessaggi((m.data ?? []) as MessaggioCoach[])
+    setMessaggi([...(m.data ?? [])].reverse() as MessaggioCoach[])
     setPiano(((p.data ?? [])[0] as PianoSalvato | undefined) ?? null)
   }, [userId])
   useEffect(() => { void carica() }, [carica])

@@ -1,3 +1,4 @@
+import { schedaLungaPreesistente } from '../features/cartella/esclusioni'
 import { useCallback, useEffect, useState } from 'react'
 import { BackButton } from '../components/BackButton'
 import { useNavigate } from 'react-router-dom'
@@ -105,6 +106,7 @@ export default function Saved() {
       }),
     }))
     const nextWorkout = {
+      legacy_long_workout: schedaLungaPreesistente(s.created_at, s.blocks),
       name: s.name, mode: s.mode as Mode, split: s.split as Split | null,
       goal: s.goal as Goal, experience: s.experience as never,
       duration_min: s.duration_min, blocks, warnings: [],

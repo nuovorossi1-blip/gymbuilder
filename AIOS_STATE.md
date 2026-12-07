@@ -4,7 +4,7 @@
 > da qui. Va **aggiornato** a ogni sessione, non accodato all'infinito.
 > L'identità del progetto e il percorso di AI-OS stanno in `AIOS_PROJECT.json`.
 
-**Ultimo aggiornamento:** 2026-11-04 (serie decise dal cliente, campo Serie in Modifica scheda, APK da gym.redapp.dev) - Claude (Opus 5.5)
+**Ultimo aggiornamento:** 2026-12-07 (piano coach + app semplice: F1 rifiuti rispettati e max 7 esercizi FATTA) - Claude (Opus 5.5)
 
 
 > **Diario delle sessioni:** le voci per data (dal 18/09 al 04/11 e gli "Aggiornamento stato"
@@ -13,6 +13,7 @@
 > `DIARIO.md`; qui si aggiornano le sezioni 1-12.
 
 **Ultimi lavori (dettagli in DIARIO.md):**
+- 2026-12-07 — Piano `PIANO.md` (F1-F5 + F2b Metodo 6-7-6): F1 fatta e verificata, F2 in corso
 - 2026-11-04 — Serie chieste dal cliente e download dell'APK
 - 2026-11-02 — Grafica standard AI-OS (solo aspetto)
 - 2026-10-06 — Vercel in pausa: l'app gira sul PC di casa (server-locale/)
@@ -536,6 +537,19 @@ workflow APK richiede la correzione documentata nella sez. 10.
 ---
 
 ## 10. Dove si è fermato l'ultimo lavoro
+
+### Handoff corrente — piano del 07/12/2026 (leggere `PIANO.md`)
+- [FACT] Mappa approvata dall'utente il 07/12 14:40: `PIANO.md` (F1 rifiuti, F2 coach "medico" + ricerca Google,
+  F2b Metodo 6-7-6, F3 Progressi, F4 navigazione Oggi/Schede/Progressi/Coach, F5 grafica). Lavori, contratti,
+  stato dei sottoposti: `Remoto/consegne/2026-12-07-gymbuilder-lavori/CAPO.md`.
+- [FACT] F1 FATTA (07/12): filtro unico `src/features/cartella/esclusioni.ts` (attrezzi esclusi + `esercizi_esclusi`
+  + vietati, varianti solo di difficolta'), tetto 7 esercizi distinti per seduta, cartella aggiornata nello stesso
+  turno, Accetta bloccato con motivo, ultimi 600 messaggi. 422 test, tsc ok. Prova reale col cliente di prova
+  (copia su 3011): "niente elastici e V push up" -> salvati in cartella, piano senza elastico/pike, sedute <= 7.
+- [FACT] Cliente di prova: `prova.gymbuilder@example.com` (id 5d181fe0-...), password nella variabile Windows
+  `LOGIN_GYMBUILDER_PROVA_GYMBUILDER_EXAMPLE_COM`; usa una copia della chiave DeepSeek dell'utente. Copia di prova
+  dell'app: `vite build --outDir _revisione/dist` + server-locale con `PORTA=3011 GYM_DIST=...` (dist/ vero intatto).
+- [FACT] Pubblicazione decisa dall'utente: commit locale per fase, push (APK + Vercel) a lavoro verificato.
 
 ### Handoff corrente — build APK automatica
 
