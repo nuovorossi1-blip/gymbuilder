@@ -139,6 +139,14 @@ public class WorkoutTimerPlugin extends Plugin {
         call.resolve(result);
     }
 
+    /** Vibrazione con l'app aperta (07/12/2026): nella WebView navigator.vibrate non funziona. */
+    @PluginMethod
+    public void vibra(PluginCall call) {
+        Integer ms = call.getInt("ms", 300);
+        Vibra.per(getContext(), ms == null ? 300 : Math.min(Math.max(ms, 1), 3000));
+        call.resolve();
+    }
+
     @PluginMethod
     public void stop(PluginCall call) {
         Intent intent = new Intent(getContext(), WorkoutTimerService.class)

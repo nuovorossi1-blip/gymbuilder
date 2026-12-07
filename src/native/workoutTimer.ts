@@ -1,6 +1,6 @@
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import { loadTimerSettings } from '../features/profile/timerSettings'
-import { loadAudioSettings } from '../engine/audio'
+import { impostaVibratore, loadAudioSettings } from '../engine/audio'
 
 export type NativeTimerPhase = 'work' | 'rest' | 'other'
 
@@ -8,9 +8,18 @@ interface WorkoutTimerPlugin {
   start(options: { label: string; deadline: number; phase: NativeTimerPhase; vibrate: boolean; suono: string; avviso: string; avvisoSecondi: number }): Promise<{ started: boolean; notificationsGranted: boolean }>
   stop(): Promise<void>
   ensurePermission(): Promise<{ granted: boolean }>
+  vibra(options: { ms: number }): Promise<void>
 }
 
 const NativeWorkoutTimer = registerPlugin<WorkoutTimerPlugin>('WorkoutTimer')
+
+// Vibrazione con l'app aperta (07/12/2026): nella WebView navigator.vibrate non fa nulla.
+// Con un APK vecchio senza vibra() la chiamata fallisce in silenzio (come prima: niente vibrazione).
+impostaVibratore((ms) => {
+  if (!isNativeWorkoutTimerAvailable()) return false
+  void NativeWorkoutTimer.vibra({ ms }).catch(() => { /* APK precedente all'1.0.62 */ })
+  return true
+})
 let activeNativeTimer: { label: string; deadline: number; phase: NativeTimerPhase } | null = null
 
 export function isNativeWorkoutTimerAvailable(): boolean {
@@ -23,7 +32,7 @@ export function isNativeWorkoutTimerAvailable(): boolean {
 export async function startNativeWorkoutTimer(label: string, deadline: number, phase: NativeTimerPhase = 'other'): Promise<void> {
   if (!isNativeWorkoutTimerAvailable()) return
   if (activeNativeTimer?.label === label && activeNativeTimer.phase === phase && Math.abs(activeNativeTimer.deadline - deadline) < 1_500) return
-  const vibrate = loadTimerSettings().vibration
+  const vibrate = loadTimerSettings().vibration // = interruttore unico (impostazioni audio)
   // 03/11: in background suona il servizio nativo con gli stessi suoni scelti nel timer web.
   // A fine recupero riparte la serie: suono di inizio; negli altri casi suono di fine.
   const audio = loadAudioSettings()

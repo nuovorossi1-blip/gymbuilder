@@ -40,6 +40,18 @@ export function vibrationForEvent(type: TimerEventType, settings: AudioTimerSett
   return null
 }
 
+/**
+ * Vibrazione del telefono (07/12/2026): dentro l'app Android la WebView ignora navigator.vibrate,
+ * quindi il telefono non vibrava mai con l'app aperta. native/workoutTimer.ts registra qui la
+ * vibrazione nativa; se non c'e' (browser) si usa navigator.vibrate.
+ */
+let vibratoreNativo: ((ms: number) => boolean) | null = null
+export function impostaVibratore(fn: ((ms: number) => boolean) | null): void { vibratoreNativo = fn }
+function vibra(ms: number): void {
+  if (vibratoreNativo?.(ms)) return
+  if (typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate(ms)
+}
+
 /** Web Audio viene sbloccato dal tap su Comincia; non altera il volume del dispositivo. */
 export class TimerAudio {
   private context: AudioContext | null = null
@@ -56,9 +68,19 @@ export class TimerAudio {
     const cap = (globalThis as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor
     if (typeof document !== 'undefined' && document.hidden && cap?.isNativePlatform?.()) return
     const vibration = vibrationForEvent(event.type, this.settings)
-    if (vibration && typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate(vibration)
+    if (typeof vibration === 'number') vibra(vibration)
+    this.suona(event, true)
+  }
+
+  private suona(event: TimerEvent, riprova: boolean): void {
     const sound = soundForEvent(event.type, this.settings)
-    if (!sound || sound === 'silent' || !this.context || this.context.state !== 'running') return
+    if (!sound || sound === 'silent' || !this.context) return
+    if (this.context.state !== 'running') {
+      // 07/12/2026: dopo lo schermo spento o un'altra app Android sospende l'audio della pagina e
+      // il ding non suonava piu'. Si riaccende e si suona appena e' pronto (una volta sola).
+      if (riprova) void this.context.resume().then(() => this.suona(event, false)).catch(() => { /* resta la vibrazione */ })
+      return
+    }
     const now = this.context.currentTime
     if (event.type === 'WARNING') {
       if (this.settings.avviso === 'bip') this.bipBasso(now)

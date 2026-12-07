@@ -270,10 +270,7 @@ public class WorkoutTimerService extends Service {
     }
 
     private void vibrateLong() {
-        Vibrator vibrator = (Vibrator) getSystemService(VIBRATOR_SERVICE);
-        if (!vibrator.hasVibrator()) return;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) vibrator.vibrate(VibrationEffect.createOneShot(1200, VibrationEffect.DEFAULT_AMPLITUDE));
-        else vibrator.vibrate(1200);
+        Vibra.per(this, 1200);
     }
 
     private void stopTimer() {

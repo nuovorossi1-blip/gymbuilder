@@ -604,12 +604,21 @@ workflow APK richiede la correzione documentata nella sez. 10.
 - [FACT] 07/12 18:40 (Claude Opus 5.5): sotto le tre caselle c'e' la riga "Ultimo aumento: +X kg (da A a B) · data"
   (`ultimoAumento` in `partenzaAttuale`, ultimo salto in su fra carichi confermati), cosi' ogni incremento si vede
   anche quando dopo il peso resta uguale. 458 test ok, foto 412 px ok, dist ricostruito (index-D4cpGzON.js).
-- [FACT] 07/12 18:55 (Claude Opus 5.5): Runner, recupero. (1) Casella "Peso usato" (e ripetizioni se
+- [FACT] 07/12 18:35 (Claude Opus 5.5): Runner, recupero. (1) Casella "Peso usato" (e ripetizioni se
   `prestazione`) anche nella schermata del recupero. (2) "← Serie fatta" (e Indietro del telefono) mostra la
   serie appena fatta con un riquadro oro del recupero che continua a scorrere; "Torna al recupero" (o un altro
   Indietro) riporta al conto alla rovescia. Stato `guardaSerie` in Runner.tsx, si azzera quando finisce il
   recupero. Prova Playwright con l'account di prova: peso 17,5 salvato, timer 0:58 -> 0:54 dopo l'andata e
   ritorno, sessione poi fermata con Stop. 458 test ok, dist ricostruito (index-DgX--8tV.js).
+- [FACT] 07/12 18:50 (Claude Opus 5.5): suono e vibrazione del timer. Problemi trovati: (a) nell'APK la WebView
+  ignora navigator.vibrate, quindi con l'app aperta non vibrava (solo il servizio nativo a fine timer); (b) due
+  interruttori della vibrazione scollegati (Profilo -> servizio nativo, schermata allenamento -> pagina); (c) dopo
+  schermo spento l'AudioContext restava sospeso e il ding non suonava. Rimedi: plugin `WorkoutTimer.vibra({ms})` +
+  `Vibra.java` (usage ALARM da Android 13, usato anche dal servizio), `impostaVibratore` in `engine/audio.ts`
+  registrato da `native/workoutTimer.ts`; `timerSettings.ts` ora legge/scrive la vibrazione delle impostazioni
+  audio (un solo interruttore); `TimerAudio` riaccende l'audio sospeso e suona. Test `engine/vibrazione.test.ts`,
+  461 test ok; emulatore API 37: vibra() registrata da app.gymbuilder.mobile con usage ALARM. Serve l'APK 1.0.62.
+  L'orologio (smartwatch) e' rimandato per scelta dell'utente.
 
 ### Handoff corrente — build APK automatica
 
