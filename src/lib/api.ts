@@ -97,6 +97,14 @@ export async function registraCompletato(
   if (error) throw new Error('Allenamento finito, ma non siamo riusciti a registrarlo.')
 }
 
+/** 07/12 (F3): a seduta del programma conclusa, il programma passa a quella dopo la seduta fatta
+ *  (come prima all'apertura). Solo se quel piano e' ancora l'attivo: un piano archiviato non si tocca. */
+export async function avanzaProgramma(seduta: { piano_id: string; indice: number; totale: number }): Promise<void> {
+  const prossima = (seduta.indice + 1) % Math.max(1, seduta.totale)
+  const { error } = await supabase.from('coach_plans').update({ next_index: prossima }).eq('id', seduta.piano_id).eq('status', 'attivo')
+  if (error) throw new Error('Seduta registrata, ma il programma non e passato alla prossima. Sceglila tu dal Coach.')
+}
+
 export async function elencoStorico(userId: string): Promise<CompletedWorkout[]> {
   const { data, error } = await supabase
     .from('completed_workouts')

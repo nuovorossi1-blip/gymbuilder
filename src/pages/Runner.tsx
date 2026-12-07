@@ -2,13 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../features/auth/AuthProvider'
 import { useWorkout } from '../features/workout/WorkoutContext'
-import { registraCompletato, elencoStorico } from '../lib/api'
+import { avanzaProgramma, registraCompletato, elencoStorico } from '../lib/api'
 import { ultimiPesiPerEsercizio } from '../engine/weightHistory'
 import { FORMATO_A_GIRI, FORMATO_A_INTERVALLI, isLaggingNote, MUSCLE_LABELS, type PrescribedExercise } from '../types'
 import { metconInstruction, metconSubtitle } from '../engine/metconInstructions'
 import { loadAudioSettings, saveAudioSettings, TimerAudio, type AudioTimerSettings, type TimerSound } from '../engine/audio'
 import { startupCountdownCue, type TimerEventType, type TimerPhase } from '../engine/timer'
 import { notifyTimerEvent, notifyTimerSnapshot, publishBackgroundTimer, requestTimerNotifications, resetBackgroundTimer } from '../engine/backgroundTimer'
+import { logJsError } from '../lib/jsErrorLog'
 
 type Fase = { tipo: 'serie'; iEs: number; serie: number } | { tipo: 'recupero'; iEs: number; serie: number; sec: number }
 type RunnerProgress = {
@@ -459,7 +460,7 @@ export default function Runner() {
             ...blocco,
             exercises: blocco.exercises.map((esercizio) =>
               esercizio.logged_weight_kg === undefined && esercizio.exercise_id in pesi
-                ? { ...esercizio, logged_weight_kg: pesi[esercizio.exercise_id] }
+                ? { ...esercizio, logged_weight_kg: pesi[esercizio.exercise_id], peso_precompilato: true }
                 : esercizio
             ),
           }
@@ -518,7 +519,8 @@ export default function Runner() {
       const eserciziAggiornati = blocco.exercises.map((esercizio) => {
         const indiceAttuale = contatore
         contatore += 1
-        return indiceAttuale === iEs ? { ...esercizio, logged_weight_kg: peso } : esercizio
+        // Toccato dall'utente: non e' piu' il peso "ripreso" dall'ultima volta.
+        return indiceAttuale === iEs ? { ...esercizio, logged_weight_kg: peso, peso_precompilato: undefined } : esercizio
       })
       return { ...blocco, exercises: eserciziAggiornati }
     })
@@ -621,6 +623,11 @@ export default function Runner() {
         valutazione,
         note.trim() || null
       )
+      // F3: solo ora, a seduta registrata, il programma passa alla prossima. Un errore qui non
+      // fa perdere l'allenamento (gia' salvato): si segnala nel registro errori.
+      if (workout.seduta_programma) {
+        try { await avanzaProgramma(workout.seduta_programma) } catch (e) { logJsError('runner', e instanceof Error ? e.message : 'avanzaProgramma') }
+      }
       clearActiveSession()
       setWorkout(null)
       naviga('/')

@@ -136,6 +136,8 @@ export interface PrescribedExercise {
    *  singola serie (coerente con come l'utente lo inserisce: vicino al nome dell'esercizio,
    *  non ripetuto per ogni serie). */
   logged_weight_kg?: number
+  /** 07/12 (F3): peso proposto dall'ultima volta e mai toccato in questa seduta ("ripreso" in Progressi). */
+  peso_precompilato?: boolean
   /** 26/09: esercizio che il cliente vuole migliorare (es. trazioni): nell'allenamento si
    *  segnano le ripetizioni pulite di ogni serie. */
   prestazione?: boolean
@@ -189,6 +191,9 @@ export interface GeneratedWorkout {
   programming_note?: string
   /** 'coach' = seduta del programma stilato dal Coach: in Salvati appare come "Protocollo del coach". */
   origine?: 'coach'
+  /** 07/12 (F3): seduta del programma del coach. Il programma passa alla successiva solo quando
+   *  questa seduta e' conclusa e registrata (Runner), non quando si apre l'anteprima. */
+  seduta_programma?: { piano_id: string; indice: number; totale: number }
 }
 
 export interface ActiveWorkoutSession {

@@ -104,11 +104,5 @@ export function useCoach(userId: string | undefined) {
     setPiano({ ...piano, plan: nuovo })
   }, [userId, piano])
 
-  const impostaProssima = useCallback(async (index: number) => {
-    if (!userId || !piano) return
-    await supabase.from('coach_plans').update({ next_index: index }).eq('id', piano.id)
-    setPiano({ ...piano, next_index: index })
-  }, [userId, piano])
-
-  return { messaggi, piano, versioni, aggiungi, eliminaMessaggi, eliminaPiano, rinominaPiano, eliminaConversazione, cancellaConversazione, accettaPiano, impostaProssima, ricarica: carica }
+  return { messaggi, piano, versioni, aggiungi, eliminaMessaggi, eliminaPiano, rinominaPiano, eliminaConversazione, cancellaConversazione, accettaPiano, ricarica: carica }
 }

@@ -14,7 +14,7 @@ import { eEscluso } from '../features/cartella/esclusioni'
 import { useCartella } from '../features/cartella/useCartella'
 import { useCoach, type MessaggioCoach } from '../features/coach/useCoach'
 import { useWorkout } from '../features/workout/WorkoutContext'
-import { controllaPiano, differenzePiani, normalizzaPiano, sedutaComeWorkout, type CoachPlan, type EsitoControlli } from '../features/coach/plan'
+import { controllaPiano, differenzePiani, normalizzaPiano, sedutaDelProgramma, type CoachPlan, type EsitoControlli } from '../features/coach/plan'
 import { clienteConosciuto, leggiRispostaCoach, messaggioContesto, pianoCambiatoSenzaPiano, promptSistema, rinforzoPromessoSenzaEsercizio, unisciCartella, type TipoConversazione } from '../features/coach/prompt'
 import { cartellaInMarkdown, normalizzaCartella, preferitiDallaCartella } from '../features/cartella/cartella'
 import { allineaAlloScheletro, confrontaConScheletro, costruisciScheletro, riempiScheletro, scheletroPerLlm } from '../features/coach/scheletro'
@@ -117,7 +117,7 @@ export default function Coach() {
   const { user } = useAuth()
   const { profile, calorieLog, bodyLog, settings, saveProfile, addBodyEntry } = useSettings(user?.id)
   const { cartella, salva: salvaCartella, errore: erroreCartella, ricarica } = useCartella(user?.id)
-  const { messaggi, piano, versioni, aggiungi, eliminaMessaggi, eliminaPiano, eliminaConversazione, cancellaConversazione, accettaPiano, impostaProssima } = useCoach(user?.id)
+  const { messaggi, piano, versioni, aggiungi, eliminaMessaggi, eliminaPiano, eliminaConversazione, cancellaConversazione, accettaPiano } = useCoach(user?.id)
   const { catalog: ctxCatalog, setCatalog, setWorkout, setGenerationConfig } = useWorkout()
   const [catalogo, setCatalogo] = useState<Exercise[]>(ctxCatalog ?? [])
   const [storico, setStorico] = useState<CompletedWorkout[]>([])
@@ -426,10 +426,9 @@ export default function Coach() {
 
   function inizia(i: number) {
     if (!piano) return
-    const carenze = cartella?.carenze.map((c) => c.muscolo) ?? []
     setGenerationConfig(null)
-    setWorkout(sedutaComeWorkout(piano.plan.sedute[i], catalogo, cartella, carenze))
-    void impostaProssima((i + 1) % piano.plan.sedute.length)
+    // F3 (07/12): il programma avanza solo a seduta conclusa (Runner), non qui all'apertura.
+    setWorkout(sedutaDelProgramma(piano, i, catalogo, cartella))
     navigate('/allenamento')
   }
 

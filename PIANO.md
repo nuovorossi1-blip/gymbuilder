@@ -2,7 +2,7 @@
 
 Capo: Claude Opus 5.5. Analisi: Astra (Codex gpt-6-astra) e Argon (agy; Argon non piu' offerto, girato su
 Gemini 4 Neon medium). Pareri in `Remoto/consegne/2026-12-07-gymbuilder-analisi/` (parere-astra.md, parere-argon.md).
-Stato: **OK DELL'UTENTE 07/12 14:40 - IN ESECUZIONE**. Fase in corso: F3 (F1, F2, F2b fatte e committate in locale). Lavori in `Remoto/consegne/2026-12-07-gymbuilder-lavori/`.
+Stato: **OK DELL'UTENTE 07/12 14:40 - IN ESECUZIONE**. Fase in corso: F4 (F1, F2, F2b, F3 fatte e committate in locale). Lavori in `Remoto/consegne/2026-12-07-gymbuilder-lavori/`.
 Squadra (richiesta utente): scrittore Astra (Codex gpt-6-astra), rilettura agy Gemini 4 Neon high (Argon non e' piu'
 offerto da agy: solo come 'Orchestrator'), verifica e prove del capo.
 
@@ -102,6 +102,10 @@ F3 - Storico e progressi
     mini-grafico), riusando `prestazioni.ts`/`weightHistory.ts`; peso precompilato distinto da quello confermato.
   - Il programma avanza alla seduta successiva solo a seduta completata, non all'apertura dell'anteprima.
   - Prova: test + 2 sedute di prova -> lista completa e progressione corretta.
+  - **Esito 07/12 16:55 (capo)**: pagina `/progressi` (Esercizi con mini-grafico e differenza, Sedute apribili),
+    peso "ripreso" distinto, programma che avanza solo a seduta registrata (anche da Salvati), Ripeti senza dati
+    vecchi. 451 test; foto 412 px con 2 sedute finte; aprire una seduta lascia next_index fermo. Rilettura agy
+    corretta (7 punti). Manca la voce nel menu: arriva con F4.
 F4 - Navigazione semplice
   - Barra: Oggi - Schede - Progressi - Coach; Profilo in alto a destra.
   - Oggi: prossima seduta con elenco esercizi e un solo tasto Inizia, cambio rapido seduta A/B/C, salvati in riga

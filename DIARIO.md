@@ -5,6 +5,18 @@
 
 ## Voci per data (dalla più recente)
 
+### 2026-12-07 — F3: pagina Progressi, il programma avanza solo a seduta finita (Claude Opus 5.5 capo, rilettura Gemini)
+- **Richiesta (utente):** vedere tutte le sedute e i carichi; l'allenamento rapido non deve far avanzare il programma
+  ma i suoi carichi devono contare.
+- **Fatto:** `/progressi` con schede Esercizi (ultimo carico, differenza, mini-grafico, elenco) e Sedute; peso
+  "ripreso" segnato dal Runner; `avanzaProgramma` a fine seduta (solo piano attivo); `sedutaDelProgramma` unica per
+  Coach e Salvati; "Ripeti" riparte senza pesi e ripetizioni della volta prima.
+- **Rotture durante il lavoro:** il programma avanzava all'apertura dell'anteprima (Coach e Salvati); il peso
+  proposto finiva nello storico come confermato; nome lungo tagliato a 412 px. Rilettura agy DA CORREGGERE (Salvati
+  avanzava ancora, CBum/FST-7 con punti doppi e falsi cali, testi con separatori a vuoto, Ripeti che copiava i pesi,
+  sedute solo Metcon vuote): tutti corretti.
+- **Verifica:** 451/451 test, tsc, eslint; foto 412 px; next_index fermo dopo "Inizia".
+
 ### 2026-12-07 — F2b: Metodo 6-7-6 come programma scelto (Claude Opus 5.5 capo, rilettura Gemini)
 - **Richiesta (utente):** usare il suo Metodo 6-7-6 (schema incollato in chat) come programma.
 - **Fatto:** `metodo676.ts` (scheletro fisso + regole per il coach), `suggerito` negli slot (+150 nel riempimento),

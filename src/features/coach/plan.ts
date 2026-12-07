@@ -117,6 +117,13 @@ export function normalizzaPiano(raw: unknown, catalog: Exercise[]): CoachPlan | 
   }
 }
 
+/** F3 (07/12): seduta del programma pronta per l'anteprima, legata al piano. Il programma passa alla
+ *  successiva solo quando il Runner registra la seduta conclusa (avanzaProgramma), mai all'apertura. */
+export function sedutaDelProgramma(piano: { id: string; plan: CoachPlan }, i: number, catalog: Exercise[], cartella: CartellaCliente | null): GeneratedWorkout {
+  const carenze = cartella?.carenze.map((c) => c.muscolo) ?? []
+  return { ...sedutaComeWorkout(piano.plan.sedute[i], catalog, cartella, carenze), seduta_programma: { piano_id: piano.id, indice: i, totale: piano.plan.sedute.length } }
+}
+
 /** Una seduta del piano nel formato comune dell'app (anteprima, esecuzione, storico). Il
  *  riscaldamento è quello fisso della cartella. */
 export function sedutaComeWorkout(sd: CoachSeduta, catalog: Exercise[], cartella: CartellaCliente | null, carenze: Muscle[]): GeneratedWorkout {

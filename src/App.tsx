@@ -18,6 +18,7 @@ import BodyLog from './pages/BodyLog'
 import Cartella from './pages/Cartella'
 import Coach from './pages/Coach'
 import EditScheda from './pages/EditScheda'
+import Progressi from './pages/Progressi'
 import { ActiveTimerBanner } from './components/ActiveTimerBanner'
 import NativeUpdater from './components/NativeUpdater'
 import InstallBanner from './components/InstallBanner'
@@ -97,6 +98,7 @@ function Guscio() {
         <Route path="/avvia" element={<Runner />} />
         <Route path="/salvati" element={<Saved />} />
         <Route path="/ultimo" element={<History />} />
+        <Route path="/progressi" element={<Progressi />} />
         <Route path="/storico" element={<Navigate to="/ultimo" replace />} />
         <Route path="/profilo" element={<ProfilePage />} />
         <Route path="/analizza" element={<Analyze />} />

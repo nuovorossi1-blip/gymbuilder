@@ -560,6 +560,10 @@ workflow APK richiede la correzione documentata nella sez. 10.
   Tirata A 7, Gambe 6, Spinta B 6, Tirata B 7, esercizio suggerito per slot, zero carico assiale). Si attiva dalla
   Cartella (voce "Programma") o chiedendolo al coach (`aggiorna_cartella {"metodo":"676"}`). L'utente vero NON ha
   ancora il metodo attivo: lo sceglie lui. Scarico/spalle affaticate: solo su richiesta, via `serie_cliente`.
+- [FACT] F3 FATTA (07/12): pagina `/progressi` (`src/pages/Progressi.tsx`, logica `src/engine/progressi.ts`);
+  `peso_precompilato` = peso ripreso dall'ultima volta e mai toccato; il programma del coach avanza solo in
+  `Runner.concludi` -> `avanzaProgramma` (campo `seduta_programma` messo da `sedutaDelProgramma`), non piu'
+  all'apertura. `impostaProssima` rimossa. Cliente di prova: 2 sedute finte (note "DATI FINTI") e un piano attivo.
 - [FACT] Cliente di prova: `prova.gymbuilder@example.com` (id 5d181fe0-...), password nella variabile Windows
   `LOGIN_GYMBUILDER_PROVA_GYMBUILDER_EXAMPLE_COM`; usa una copia della chiave DeepSeek dell'utente. Copia di prova
   dell'app: `vite build --outDir _revisione/dist` + server-locale con `PORTA=3011 GYM_DIST=...` (dist/ vero intatto).

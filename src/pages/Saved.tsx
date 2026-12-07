@@ -7,7 +7,7 @@ import { useWorkout } from '../features/workout/WorkoutContext'
 import { cambiaPreferito, caricaCatalogo, elencoProgrammi, elencoSalvati, eliminaProgramma, eliminaSalvato, rinominaProgramma, rinominaSalvato, type ProgrammaSalvato } from '../lib/api'
 import { useCoach } from '../features/coach/useCoach'
 import { useCartella } from '../features/cartella/useCartella'
-import { sedutaComeWorkout } from '../features/coach/plan'
+import { sedutaDelProgramma } from '../features/coach/plan'
 import { SPLIT_LABELS, type Goal, type Mode, type SavedWorkout, type Split } from '../types'
 import { SwipeContainer } from '../components/SwipeContainer'
 import { SwipeToDeleteRow } from '../components/SwipeToDeleteRow'
@@ -20,7 +20,7 @@ export default function Saved() {
   //  - Le mie schede: tutto quello che hai salvato tu (Analizza, allenamento rapido);
   //  - Archivio: i vecchi programmi settimanali del wizard (tolto) e le loro sedute.
   const [sezione, setSezione] = useState<'coach' | 'mie' | 'archivio'>('coach')
-  const { piano: pianoCoach, impostaProssima, eliminaPiano, rinominaPiano } = useCoach(user?.id)
+  const { piano: pianoCoach, eliminaPiano, rinominaPiano } = useCoach(user?.id)
   const { cartella } = useCartella(user?.id)
   const [programmi, setProgrammi] = useState<ProgrammaSalvato[] | null>(null)
   const naviga = useNavigate()
@@ -63,10 +63,8 @@ export default function Saved() {
 
   function iniziaSedutaCoach(i: number) {
     if (!pianoCoach) return
-    const carenze = cartella?.carenze.map((c) => c.muscolo) ?? []
     setGenerationConfig(null)
-    setWorkout(sedutaComeWorkout(pianoCoach.plan.sedute[i], catalog, cartella, carenze))
-    void impostaProssima((i + 1) % pianoCoach.plan.sedute.length)
+    setWorkout(sedutaDelProgramma(pianoCoach, i, catalog, cartella))
     naviga('/allenamento')
   }
 

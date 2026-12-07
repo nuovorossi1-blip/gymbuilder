@@ -34,12 +34,15 @@ export default function History() {
       exercises: block.exercises.map((prescribed) => {
         const canonicalId = prescribed.exercise_id === 'leg_extension_unilaterale' ? 'leg_extension' : prescribed.exercise_id
         const current = byId.get(canonicalId)
+        // F3: si riparte pulito (il Runner ripropone il peso come "ripreso"); niente reps vecchie.
+        const { logged_weight_kg: _kg, logged_reps: _reps, peso_precompilato: _pre, ...pulito } = prescribed
+        void _kg; void _reps; void _pre
         return current ? {
-          ...prescribed,
+          ...pulito,
           exercise_id: current.id,
           name: current.name,
           instructions: current.instructions,
-        } : prescribed
+        } : pulito
       }),
     }))
     const nextWorkout = {
