@@ -5,6 +5,13 @@
 
 ## Voci per data (dalla più recente)
 
+### 2026-12-07 — Pubblicazione F1-F5 (Claude Opus 5.5)
+- Push c8b5627 su main; Vercel "success"; nessuna build APK (non serve). Copia del PC: dist ricostruita, server 3001
+  riavviato (PID 12756 -> 16048); verificati 3001, gym.redapp.dev e Funnel :10000 con il bundle nuovo; copia di prova
+  3011 spenta.
+- **Scoperta:** la copia del PC era ferma al 04/11: i lavori pushati da allora erano su GitHub/Vercel ma non sul
+  telefono (che apre gym.redapp.dev). Ora la procedura e' scritta in AIOS_STATE.
+
 ### 2026-12-07 — F5: grafica uniforme (Claude Opus 5.5 capo, rilettura Gemini)
 - **Fatto:** emoji sostituite da icone a linea o tolte; gradienti verdi/viola/fucsia via; pulsanti secondari a
   contorno oro (`.btn-sec`, `.chip-on`); confronto di Analizza a schede (niente scorrimento di lato); Coach in Manrope.

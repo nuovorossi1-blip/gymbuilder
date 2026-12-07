@@ -2,7 +2,7 @@
 
 Capo: Claude Opus 5.5. Analisi: Astra (Codex gpt-6-astra) e Argon (agy; Argon non piu' offerto, girato su
 Gemini 4 Neon medium). Pareri in `Remoto/consegne/2026-12-07-gymbuilder-analisi/` (parere-astra.md, parere-argon.md).
-Stato: **OK DELL'UTENTE 07/12 14:40 - IN ESECUZIONE**. Fase in corso: CHIUSURA (F1-F5 fatte e committate; push e verifiche finali). Lavori in `Remoto/consegne/2026-12-07-gymbuilder-lavori/`.
+Stato: **COMPLETATO 07/12 17:10**: F1-F5 fatte, push su main, copia del PC (gym.redapp.dev) aggiornata e verificata. Lavori in `Remoto/consegne/2026-12-07-gymbuilder-lavori/`.
 Squadra (richiesta utente): scrittore Astra (Codex gpt-6-astra), rilettura agy Gemini 4 Neon high (Argon non e' piu'
 offerto da agy: solo come 'Orchestrator'), verifica e prove del capo.
 

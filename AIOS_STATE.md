@@ -570,6 +570,12 @@ workflow APK richiede la correzione documentata nella sez. 10.
 - [FACT] F5 FATTA (07/12): grafica senza emoji ne' gradienti verdi/viola, un solo `.btn` oro pieno per schermata
   (secondari `.btn-sec`); il test `src/components/grafica.test.ts` fallisce se tornano emoji, gradienti o pulsanti
   solo-icona senza aria-label.
+- [FACT] PUBBLICAZIONE (07/12 17:03): l'app vera e' `dist/` servita da `server-locale/server.mjs` (3001,
+  gym.redapp.dev, Funnel :10000). Si aggiorna SOLO ricostruendo `dist` (vite build con le VITE_ di server-locale/.env)
+  e, se cambia `api/`, riavviando il server (Node tiene in memoria i moduli). Prima del 07/12 era ferma al 04/11.
+  Copia vecchia: Remoto/consegne/2026-12-07-gymbuilder-lavori/dist-vecchio-2026-11-04.
+- [FACT] Il push NON crea l'APK se non cambia `android/**` (workflow limitato ai percorsi del guscio): il CLAUDE.md
+  del progetto su questo punto e' superato. Vercel invece pubblica da solo a ogni push.
 - [FACT] Cliente di prova: `prova.gymbuilder@example.com` (id 5d181fe0-...), password nella variabile Windows
   `LOGIN_GYMBUILDER_PROVA_GYMBUILDER_EXAMPLE_COM`; usa una copia della chiave DeepSeek dell'utente. Copia di prova
   dell'app: `vite build --outDir _revisione/dist` + server-locale con `PORTA=3011 GYM_DIST=...` (dist/ vero intatto).
