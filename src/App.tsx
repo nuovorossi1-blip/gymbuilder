@@ -19,6 +19,7 @@ import Cartella from './pages/Cartella'
 import Coach from './pages/Coach'
 import EditScheda from './pages/EditScheda'
 import Progressi from './pages/Progressi'
+import EsercizioDettaglio from './pages/EsercizioDettaglio'
 import { ActiveTimerBanner } from './components/ActiveTimerBanner'
 import NativeUpdater from './components/NativeUpdater'
 import InstallBanner from './components/InstallBanner'
@@ -99,6 +100,7 @@ function Guscio() {
         <Route path="/salvati" element={<Saved />} />
         <Route path="/ultimo" element={<History />} />
         <Route path="/progressi" element={<Progressi />} />
+        <Route path="/esercizio/:id" element={<EsercizioDettaglio />} />
         <Route path="/storico" element={<Navigate to="/ultimo" replace />} />
         <Route path="/profilo" element={<ProfilePage />} />
         <Route path="/analizza" element={<Analyze />} />

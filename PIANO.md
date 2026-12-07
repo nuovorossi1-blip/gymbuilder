@@ -2,7 +2,7 @@
 
 Capo: Claude Opus 5.5. Analisi: Astra (Codex gpt-6-astra) e Argon (agy; Argon non piu' offerto, girato su
 Gemini 4 Neon medium). Pareri in `Remoto/consegne/2026-12-07-gymbuilder-analisi/` (parere-astra.md, parere-argon.md).
-Stato: **OK DELL'UTENTE 07/12 14:40 - IN ESECUZIONE**. Fase in corso: F4 (F1, F2, F2b, F3 fatte e committate in locale). Lavori in `Remoto/consegne/2026-12-07-gymbuilder-lavori/`.
+Stato: **OK DELL'UTENTE 07/12 14:40 - IN ESECUZIONE**. Fase in corso: F5 (F1, F2, F2b, F3, F4 fatte e committate in locale). Lavori in `Remoto/consegne/2026-12-07-gymbuilder-lavori/`.
 Squadra (richiesta utente): scrittore Astra (Codex gpt-6-astra), rilettura agy Gemini 4 Neon high (Argon non e' piu'
 offerto da agy: solo come 'Orchestrator'), verifica e prove del capo.
 
@@ -114,6 +114,10 @@ F4 - Navigazione semplice
   - Pagine come in Jupiter: tocchi una voce e si apre una pagina semplice e completa. Tocchi un esercizio -> come si
     fa (istruzioni + nota del coach), serie, ripetizioni, recupero, peso indicato e ultimo peso usato.
   - Prova: foto 412 e 1366 px; da apertura a "Inizia" in 1 tocco; nessun pulsante sotto la barra di sistema.
+  - **Esito 07/12 17:30 (capo)**: barra Oggi/Schede/Progressi/Coach con icone disegnate; Oggi con Inizia visibile
+    all'apertura (avvia subito, il programma avanza a fine seduta), chip delle sedute, esercizi toccabili ->
+    `/esercizio/:id`; Schede con "Rapido" e Archivio solo se pieno. 453 test, foto 412/1366, rilettura agy corretta
+    (swipe di pagina che rubava lo scorrimento delle righe, tab orfana, indice fuori range, catalogo senza Riprova).
 F5 - Grafica
   - BottomNav vetro standard e icone pulite al posto delle emoji; via gradienti verdi/viola (un solo pulsante oro
     per schermata); `font-sans` -> Manrope; Coach piu' leggero; tabella Analizza senza scorrimento orizzontale.

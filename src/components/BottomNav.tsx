@@ -1,54 +1,41 @@
-import { NavLink, useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
+import { Icona, type NomeIcona } from './Icona'
 
-const SINISTRA = [
-  { to: '/', label: 'Oggi', icon: '🏠' },
-  { to: '/ultimo', label: 'Ultimo', icon: '⏱️' },
+/**
+ * Barra in basso (F4, PIANO.md 07/12/2026): Oggi - Schede - Progressi - Coach. Il Profilo sta in
+ * alto a destra in Oggi. Icone disegnate (niente emoji), oro per la voce attiva, vetro grafite.
+ */
+const VOCI: { to: string; label: string; icona: NomeIcona; attiva: (p: string) => boolean }[] = [
+  { to: '/', label: 'Oggi', icona: 'oggi', attiva: (p) => p === '/' },
+  { to: '/salvati', label: 'Schede', icona: 'schede', attiva: (p) => p.startsWith('/salvati') },
+  { to: '/progressi', label: 'Progressi', icona: 'progressi', attiva: (p) => p.startsWith('/progressi') || p.startsWith('/ultimo') },
+  { to: '/coach?c=chat', label: 'Coach', icona: 'coach', attiva: (p) => p.startsWith('/coach') },
 ]
-const DESTRA = [
-  { to: '/salvati', label: 'Salvati', icon: '📁' },
-  { to: '/profilo', label: 'Profilo', icon: '👤' },
-]
 
-function Voce({ to, label, icon }: { to: string; label: string; icon: string }) {
-  return (
-    <li className="flex-1">
-      <NavLink
-        to={to}
-        end={to === '/'}
-        className={({ isActive }) =>
-          `relative flex flex-col items-center gap-1 py-2.5 transition-all ${isActive ? 'text-cyan-400 font-bold' : 'text-slate-400 hover:text-slate-200'}`
-        }
-      >
-        {({ isActive }) => (
-          <>
-            {isActive && <span aria-hidden className="absolute top-0 h-0.5 w-8 rounded-full bg-cyan-400 glow-cyan" />}
-            <span className="text-lg">{icon}</span>
-            <span className="font-data text-[10px] uppercase tracking-wider">{label}</span>
-          </>
-        )}
-      </NavLink>
-    </li>
-  )
-}
-
-/** Barra in basso (25/09): "Coach" al centro, tra Ultimo e Salvati, apre subito la chat. */
 export default function BottomNav() {
   const { pathname } = useLocation()
-  const suCoach = pathname.startsWith('/coach')
   return (
     <nav
-      className="fixed bottom-0 inset-x-0 z-30 border-t border-white/10 bg-slate-950/80 backdrop-blur-xl pb-[env(safe-area-inset-bottom)]"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-[#1A1A1A]/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl"
       aria-label="Navigazione principale"
     >
-      <ul className="mx-auto flex max-w-lg items-center justify-around">
-        {SINISTRA.map((v) => <Voce key={v.to} {...v} />)}
-        <li className="flex-1">
-          <NavLink to="/coach?c=chat" className="flex flex-col items-center gap-1 py-1.5" aria-label="Parla con il Coach">
-            <span className={`-mt-5 flex h-12 w-12 items-center justify-center rounded-full border-2 text-xl shadow-lg ${suCoach ? 'border-cyan-300 bg-cyan-500 text-ink glow-cyan' : 'border-cyan-500/60 bg-cyan-500/20 text-cyan-100'}`}>💬</span>
-            <span className={`font-data text-[10px] uppercase tracking-wider ${suCoach ? 'text-cyan-400 font-bold' : 'text-slate-300'}`}>Coach</span>
-          </NavLink>
-        </li>
-        {DESTRA.map((v) => <Voce key={v.to} {...v} />)}
+      <ul className="mx-auto flex max-w-lg items-stretch justify-around">
+        {VOCI.map((v) => {
+          const attiva = v.attiva(pathname)
+          return (
+            <li key={v.to} className="flex-1">
+              <Link
+                to={v.to}
+                aria-current={attiva ? 'page' : undefined}
+                className={`relative flex min-h-[56px] flex-col items-center justify-center gap-1 py-2 transition-colors ${attiva ? 'text-gold' : 'text-slate2 hover:text-chalk'}`}
+              >
+                {attiva && <span aria-hidden className="absolute top-0 h-0.5 w-8 rounded-full bg-gold" />}
+                <Icona nome={v.icona} className="h-[22px] w-[22px]" />
+                <span className={`font-data text-[10px] uppercase tracking-wider ${attiva ? 'font-bold' : ''}`}>{v.label}</span>
+              </Link>
+            </li>
+          )
+        })}
       </ul>
     </nav>
   )

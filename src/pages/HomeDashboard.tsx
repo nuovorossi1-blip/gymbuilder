@@ -1,5 +1,5 @@
 import { schedaLungaPreesistente } from '../features/cartella/esclusioni'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../features/auth/AuthProvider'
 import { useSettings } from '../features/profile/useSettings'
@@ -7,9 +7,12 @@ import { useCoach } from '../features/coach/useCoach'
 import { determinaFase } from '../engine/nutrition'
 import { analizzaStallo, gradinoDiOggi } from '../engine/stallo'
 import { useWorkout } from '../features/workout/WorkoutContext'
-import { elencoSalvati, elencoStorico } from '../lib/api'
+import { caricaCatalogo, elencoSalvati, elencoStorico } from '../lib/api'
+import { useCartella } from '../features/cartella/useCartella'
+import { sedutaDelProgramma } from '../features/coach/plan'
+import { indiceSedutaOggi, recuperoLeggibile } from '../features/coach/oggi'
+import { Icona, type NomeIcona } from '../components/Icona'
 import type { CompletedWorkout, Goal, Mode, SavedWorkout, Split } from '../types'
-import { SwipeContainer } from '../components/SwipeContainer'
 
 export default function HomeDashboard() {
   const navigate = useNavigate()
@@ -17,7 +20,6 @@ export default function HomeDashboard() {
   // Blocco 3: avviso in Home solo quando serve (gradino della scala da applicare o stallo).
   const { profile, calorieLog, bodyLog } = useSettings(user?.id)
   const { piano: pianoCoach } = useCoach(user?.id)
-  const prossimaSeduta = pianoCoach?.plan.sedute[pianoCoach.next_index % Math.max(1, pianoCoach.plan.sedute.length)]?.nome ?? null
   const gradino = gradinoDiOggi(profile?.ladder_plan)
   const avvisoScala = gradino && profile?.daily_kcal !== gradino.kcal
     ? `Ciclo delle calorie: oggi passa a ${gradino.kcal} kcal`
@@ -26,8 +28,40 @@ export default function HomeDashboard() {
       : null
   const {
     activeSession, resumeActiveSession, setWorkout, setGenerationConfig,
-    weeklyProgram, setWeeklyProgram, clearRejectedExercises, catalog,
+    weeklyProgram, setWeeklyProgram, clearRejectedExercises, catalog, setCatalog, startWorkoutSession,
   } = useWorkout()
+  const { cartella } = useCartella(user?.id)
+  // F4: cambio rapido della seduta di oggi (A/B/C); di base la prossima del programma.
+  const [scelta, setScelta] = useState<number | null>(null)
+  const nSedute = pianoCoach?.plan.sedute.length ?? 0
+  const prossima = indiceSedutaOggi(nSedute, pianoCoach?.next_index ?? 0, null) ?? 0
+  const indiceOggi = indiceSedutaOggi(nSedute, pianoCoach?.next_index ?? 0, scelta)
+  const sedutaOggi = useMemo(
+    () => pianoCoach && indiceOggi !== null && catalog.length ? sedutaDelProgramma(pianoCoach, indiceOggi, catalog, cartella) : null,
+    [pianoCoach, indiceOggi, catalog, cartella],
+  )
+  const [erroreCatalogo, setErroreCatalogo] = useState(false)
+  const [tentativoCatalogo, setTentativoCatalogo] = useState(0)
+  const eserciziOggi = sedutaOggi?.blocks.filter((b) => b.kind === 'main').flatMap((b) => b.exercises) ?? []
+
+  useEffect(() => {
+    if (catalog.length > 0) return
+    setErroreCatalogo(false)
+    void caricaCatalogo().then(setCatalog).catch(() => setErroreCatalogo(true))
+  }, [catalog.length, setCatalog, tentativoCatalogo])
+
+  /** Un tocco: la seduta parte subito (il programma avanza solo quando la concludi). */
+  const iniziaOggi = () => {
+    if (!sedutaOggi) return
+    startWorkoutSession(sedutaOggi, null)
+    navigate('/avvia')
+  }
+  const anteprimaOggi = () => {
+    if (!sedutaOggi) return
+    setGenerationConfig(null)
+    setWorkout(sedutaOggi)
+    navigate('/allenamento')
+  }
   const [savedList, setSavedList] = useState<SavedWorkout[]>([])
   const [lastCompleted, setLastCompleted] = useState<CompletedWorkout | null>(null)
   const [loadingSaved, setLoadingSaved] = useState(false)
@@ -43,7 +77,7 @@ export default function HomeDashboard() {
     ])
       .then(([saved, history]) => {
         if (active) {
-          if (saved) setSavedList(saved.slice(0, 3))
+          if (saved) setSavedList(saved.slice(0, 10))
           if (history && history.length > 0) setLastCompleted(history[0])
         }
       })
@@ -106,273 +140,129 @@ export default function HomeDashboard() {
     navigate('/allenamento')
   }
 
+  const strumenti: { icona: NomeIcona; titolo: string; testo: string; avviso?: boolean; vai: () => void }[] = [
+    { icona: 'rapido', titolo: 'Allenamento rapido', testo: 'Fuori programma: non sposta il programma, i pesi restano nei Progressi', vai: () => createFreshWorkout('single_session') },
+    { icona: 'analizza', titolo: 'Analizza la mia scheda', testo: 'Scrivi una scheda: il coach la valuta', vai: () => navigate('/analizza') },
+    { icona: 'peso', titolo: 'Peso e girovita', testo: avvisoScala ?? 'Diario e stallo', avviso: !!avvisoScala, vai: () => navigate('/peso') },
+    { icona: 'cartella', titolo: 'La mia cartella', testo: 'Chi sei, obiettivi, programma scelto', vai: () => navigate('/cartella') },
+    { icona: 'ultimo', titolo: 'Ultimo allenamento', testo: lastCompleted ? `${lastCompleted.name} · da ripetere` : 'Rivedi o ripeti l’ultima seduta', vai: () => navigate('/ultimo') },
+  ]
+
   return (
-    <SwipeContainer
-      onSwipeLeft={() => navigate('/ultimo')}
-      onSwipeRight={() => navigate('/salvati')}
-      className="space-y-6 px-4 pt-6 pb-28"
-    >
-      {/* Header Top Bar */}
+    <div className="space-y-7 px-4 pt-6 pb-28">
       <header className="flex items-center justify-between">
         <div>
-          <span className="eyebrow text-cyan-400">GymBuilder AI</span>
-          <h1 className="font-display text-2xl font-black tracking-tight text-white">
-            OGGI
-          </h1>
+          <p className="eyebrow">{new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+          <h1 className="font-display text-[2.4rem] font-extrabold uppercase leading-none tracking-tight text-chalk">Oggi</h1>
         </div>
-        <button
-          onClick={() => navigate('/profilo')}
-          className="flex h-10 w-10 items-center justify-center rounded-xl bg-steel/80 border border-edge text-slate2 transition-colors hover:text-white"
-          aria-label="Profilo"
-        >
-          👤
+        <button onClick={() => navigate('/profilo')} className="flex h-11 w-11 items-center justify-center rounded-xl border border-edge bg-steel text-slate2 hover:text-chalk" aria-label="Profilo">
+          <Icona nome="profilo" />
         </button>
       </header>
 
-      {/* Main Today Action Card */}
-      <div className="relative overflow-hidden rounded-2xl glass-card border border-cyan-500/30 p-5 shadow-2xl">
-        <div className="absolute top-0 right-0 -mr-6 -mt-6 h-28 w-28 rounded-full bg-cyan-500/10 blur-2xl pointer-events-none" />
-
+      <section className="rounded-2xl border border-white/10 bg-steel/80 p-5 backdrop-blur" aria-label="Seduta di oggi">
         {activeSession ? (
           <>
-            <div className="flex items-center justify-between mb-3">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-cyan-500/20 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-cyan-300">
-                <span className="h-2 w-2 rounded-full bg-cyan-400 animate-pulse" />
-                Sessione in Corso
-              </span>
-              <span className="font-data text-xs text-slate-400">
-                {new Date().toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' })}
-              </span>
-            </div>
-
-            <h2 className="font-display text-xl font-bold text-white mb-1">
-              {activeSession.workout.name}
-            </h2>
-
-            <p className="text-xs text-slate-300 mb-5">
-              {activeSession.workout.duration_min} min · {activeSession.workout.blocks.length} blocchi pronti
-            </p>
-
-            <button
-              onClick={handleResumeWorkout}
-              className="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 py-3.5 px-4 font-display text-sm font-bold uppercase tracking-wider text-white shadow-lg glow-cyan transition-transform active:scale-[0.98]"
-            >
-              <span>▶ CONTINUA ALLENAMENTO</span>
-            </button>
+            <p className="eyebrow">Allenamento in corso</p>
+            <h2 className="mt-1 font-display text-2xl font-bold uppercase text-chalk">{activeSession.workout.name}</h2>
+            <button onClick={handleResumeWorkout} className="btn mt-5 !py-4">Continua</button>
           </>
-        ) : pianoCoach && prossimaSeduta ? (
+        ) : pianoCoach && indiceOggi !== null ? (
           <>
-            <div className="flex items-center justify-between mb-3">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-cyan-500/20 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-cyan-300">
-                🧑‍🏫 Il tuo programma · v{pianoCoach.version}
-              </span>
-            </div>
-            <h2 className="font-display text-xl font-bold text-white mb-1">Oggi: {prossimaSeduta}</h2>
-            <p className="text-xs text-slate-300 mb-5">{pianoCoach.plan.titolo} · fai sempre la prossima della lista.</p>
-            <button
-              onClick={() => navigate('/coach')}
-              className="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 py-3.5 px-4 font-display text-sm font-bold uppercase tracking-wider text-white shadow-lg glow-cyan transition-transform active:scale-[0.98]"
-            >
-              <span>▶ VAI AL PROGRAMMA</span>
-            </button>
+            <p className="eyebrow">{pianoCoach.plan.titolo}</p>
+            {pianoCoach.plan.sedute.length > 1 && (
+              <div className="senza-barra mt-3 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Scegli la seduta">
+                {pianoCoach.plan.sedute.map((sd, i) => (
+                  <button key={i} role="tab" aria-selected={i === indiceOggi} onClick={() => setScelta(i)}
+                    className={`shrink-0 rounded-full border px-3.5 py-1.5 font-data text-[12px] font-bold uppercase tracking-wide ${i === indiceOggi ? 'border-gold bg-gold/10 text-gold' : 'border-edge text-slate2'}`}>
+                    {sd.nome}{i === prossima ? ' ·' : ''}
+                  </button>
+                ))}
+              </div>
+            )}
+            <h2 className="mt-3 font-display text-[1.9rem] font-bold uppercase leading-none text-chalk">{pianoCoach.plan.sedute[indiceOggi]?.nome}</h2>
+            <p className="mt-1 text-[12px] text-slate2">{indiceOggi === prossima ? 'La prossima del tuo programma' : 'Scelta da te: il programma riprende da qui quando la concludi'} · {pianoCoach.plan.sedute[indiceOggi]?.esercizi.length ?? 0} esercizi</p>
+            {/* F4: Inizia subito visibile all'apertura (un tocco), l'elenco sotto. */}
+            {erroreCatalogo ? (
+              <div className="mt-4 space-y-2" role="alert">
+                <p className="text-sm text-amber2">Non riesco a caricare gli esercizi. Controlla la connessione.</p>
+                <button className="btn !py-3" onClick={() => setTentativoCatalogo((t) => t + 1)}>Riprova</button>
+              </div>
+            ) : (
+              <button onClick={iniziaOggi} disabled={!sedutaOggi} className="btn mt-4 !py-4 text-lg">{sedutaOggi ? 'Inizia' : 'Carico gli esercizi...'}</button>
+            )}
+            <ol className="mt-3 divide-y divide-edge/70">
+              {eserciziOggi.map((e, i) => (
+                <li key={`${e.exercise_id}-${i}`}>
+                  <button className="flex w-full items-center gap-3 py-2.5 text-left" onClick={() => navigate(`/esercizio/${e.exercise_id}`, { state: { esercizio: e } })}>
+                    <span className="w-5 shrink-0 font-display text-[15px] font-bold text-gold">{i + 1}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[15px] font-semibold leading-snug text-chalk">{e.name}</span>
+                      <span className="font-data text-[12px] text-slate2">{e.sets} × {e.reps} · recupero {recuperoLeggibile(e.rest_sec)}</span>
+                    </span>
+                    <Icona nome="freccia" className="h-4 w-4 shrink-0 text-slate2" />
+                  </button>
+                </li>
+              ))}
+            </ol>
+            <button onClick={anteprimaOggi} disabled={!sedutaOggi} className="mt-2 w-full py-2 font-data text-[12px] uppercase tracking-[0.14em] text-slate2">Anteprima e sostituzioni</button>
           </>
         ) : weeklyProgram && weeklyProgram.config.program_kind === 'program' && weeklyProgram.week.length > 1 ? (
           <>
-            <div className="flex items-center justify-between mb-3">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-purple-500/20 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-purple-300">
-                🗓️ Programma Settimanale in Corso
-              </span>
-              <span className="font-data text-xs text-slate-400">
-                {weeklyProgram.week.filter((giorno) => giorno.generated_workout).length}/{weeklyProgram.week.length} giorni generati
-              </span>
-            </div>
-
-            <h2 className="font-display text-xl font-bold text-white mb-1">
-              {weeklyProgram.week.map((giorno) => giorno.label).join(' · ')}
-            </h2>
-
-            <p className="text-xs text-slate-300 mb-5">
-              Riprendi da dove hai lasciato senza perdere la settimana già costruita.
-            </p>
-
-            <button
-              onClick={() => navigate('/crea')}
-              className="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-purple-500 to-indigo-600 py-3.5 px-4 font-display text-sm font-bold uppercase tracking-wider text-white shadow-lg transition-transform active:scale-[0.98]"
-            >
-              <span>📅 CONTINUA LA SETTIMANA</span>
-            </button>
-          </>
-        ) : lastCompleted ? (
-          <>
-
-            <div className="flex items-center justify-between mb-3">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-300">
-                <span className="h-2 w-2 rounded-full bg-emerald-400" />
-                Ultimo Allenamento Completato
-              </span>
-              <span className="font-data text-xs text-slate-400">
-                {new Date(lastCompleted.completed_at).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })}
-              </span>
-            </div>
-
-            <h2 className="font-display text-xl font-bold text-white mb-1">
-              {lastCompleted.name}
-            </h2>
-
-            <p className="text-xs text-slate-300 mb-5">
-              Durata: {Math.round(lastCompleted.duration_sec / 60)} min {lastCompleted.rating ? `· Valutazione: ${lastCompleted.rating}` : ''}
-            </p>
-
-            <button
-              onClick={() => createFreshWorkout()}
-              className="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 py-3.5 px-4 font-display text-sm font-bold uppercase tracking-wider text-white shadow-lg glow-cyan transition-transform active:scale-[0.98]"
-            >
-              <span>⚡ CREA NUOVO ALLENAMENTO</span>
-            </button>
+            <p className="eyebrow">Programma settimanale</p>
+            <h2 className="mt-1 font-display text-2xl font-bold uppercase text-chalk">{weeklyProgram.week.map((g) => g.label).join(' · ')}</h2>
+            <button onClick={() => navigate('/crea')} className="btn mt-5 !py-4">Continua la settimana</button>
           </>
         ) : (
           <>
-            <div className="flex items-center justify-between mb-3">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-500/20 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-300">
-                🏋️ Nessun Allenamento
-              </span>
-            </div>
-
-            <h2 className="font-display text-xl font-bold text-white mb-1">
-              Nessun Allenamento Recente
-            </h2>
-
-            <p className="text-xs text-slate-300 mb-5">
-              Non hai ancora completato nessun allenamento. Genera la tua prima scheda per iniziare!
-            </p>
-
-            <button
-              onClick={() => createFreshWorkout()}
-              className="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 py-3.5 px-4 font-display text-sm font-bold uppercase tracking-wider text-white shadow-lg glow-cyan transition-transform active:scale-[0.98]"
-            >
-              <span>⚡ CREA IL TUO PRIMO ALLENAMENTO</span>
-            </button>
+            <p className="eyebrow">Nessun programma</p>
+            <h2 className="mt-1 font-display text-2xl font-bold uppercase text-chalk">Il tuo programma su misura</h2>
+            <p className="mt-2 text-[14px] leading-relaxed text-slate2">Parla con il coach: ti fa poche domande e ti prepara il programma. Oppure scegli il Metodo 6-7-6 nella tua cartella.</p>
+            <button onClick={() => navigate('/coach')} className="btn mt-5 !py-4">Parla con il coach</button>
           </>
         )}
-      </div>
-
-      {/* Fase 5 (25/09): tre ingressi principali + Strumenti (richiesta di Rossi). */}
-      <section className="space-y-3">
-        <h3 className="eyebrow text-slate-400">Il tuo allenamento</h3>
-        <div className="grid grid-cols-1 gap-3">
-          <button
-            onClick={() => navigate('/coach')}
-            className="group relative flex items-center justify-between rounded-xl glass-card p-4 border border-cyan-500/40 text-left transition-all hover:border-cyan-400 active:scale-[0.99]"
-          >
-            <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500/30 to-blue-600/30 text-2xl border border-cyan-500/30">🧑‍🏫</div>
-              <div>
-                <div className="font-display font-bold text-white group-hover:text-cyan-300 transition-colors">Coach LLM</div>
-                <div className="text-xs text-slate-400">{pianoCoach ? `Il tuo programma: ${pianoCoach.plan.titolo}` : 'Colloquio e programma cucito su di te'}</div>
-                {prossimaSeduta && <div className="mt-0.5 text-xs font-bold text-emerald-300">Oggi: {prossimaSeduta}</div>}
-              </div>
-            </div>
-            <span className="text-slate-400 group-hover:text-cyan-400 transition-transform group-hover:translate-x-1">➔</span>
-          </button>
-          <button
-            onClick={() => createFreshWorkout('single_session')}
-            className="group relative flex items-center justify-between rounded-xl glass-card p-4 border border-edge text-left transition-all hover:border-cyan-400 active:scale-[0.99]"
-          >
-            <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500/20 to-emerald-500/20 text-2xl border border-cyan-500/30">⚡</div>
-              <div>
-                <div className="font-display font-bold text-white group-hover:text-cyan-300 transition-colors">Allenamento rapido</div>
-                <div className="text-xs text-slate-400">Una seduta al volo, generata per oggi</div>
-              </div>
-            </div>
-            <span className="text-slate-400 group-hover:text-cyan-400 transition-transform group-hover:translate-x-1">➔</span>
-          </button>
-          <button
-            onClick={() => navigate('/analizza')}
-            className="group relative flex items-center justify-between rounded-xl glass-card p-4 border border-edge text-left transition-all hover:border-cyan-400 active:scale-[0.99]"
-          >
-            <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-amber-500/20 to-cyan-500/20 text-2xl border border-cyan-500/30">🔍</div>
-              <div>
-                <div className="font-display font-bold text-white group-hover:text-cyan-300 transition-colors">Analizza la mia scheda</div>
-                <div className="text-xs text-slate-400">Scrivi la tua scheda: il coach la valuta e la salvi</div>
-              </div>
-            </div>
-            <span className="text-slate-400 group-hover:text-cyan-400 transition-transform group-hover:translate-x-1">➔</span>
-          </button>
-        </div>
       </section>
 
-      <section className="space-y-3">
-        <h3 className="eyebrow text-slate-400">Strumenti</h3>
-        <div className="grid grid-cols-2 gap-3">
-          <button onClick={() => navigate('/peso')} className="rounded-xl glass-card border border-edge p-3.5 text-left active:scale-[0.99]">
-            <div className="text-2xl">⚖️</div>
-            <div className="mt-1 font-display text-sm font-bold text-white">Peso e girovita</div>
-            <div className={`text-[11px] ${avvisoScala ? 'text-amber-300' : 'text-slate-400'}`}>{avvisoScala ?? 'Diario e stallo'}</div>
-          </button>
-          <button onClick={() => navigate('/cartella')} className="rounded-xl glass-card border border-edge p-3.5 text-left active:scale-[0.99]">
-            <div className="text-2xl">📋</div>
-            <div className="mt-1 font-display text-sm font-bold text-white">La mia cartella</div>
-            <div className="text-[11px] text-slate-400">Chi sei, obiettivi, storico</div>
-          </button>
-        </div>
-      </section>
-
-      {/* Quick Access: Saved Workouts */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="eyebrow text-slate-400">Ultimi Allenamenti Salvati</h3>
-          <button
-            onClick={() => navigate('/salvati')}
-            className="text-xs font-medium text-cyan-400 hover:underline"
-          >
-            Vedi tutti ➔
-          </button>
+          <h3 className="eyebrow">Le tue schede</h3>
+          <button onClick={() => navigate('/salvati')} className="font-data text-[12px] uppercase tracking-wider text-gold">Tutte</button>
         </div>
-
         {loadingSaved ? (
-          <div className="rounded-xl glass-card p-4 text-center text-xs text-slate-400">
-            Caricamento libreria…
-          </div>
+          <div className="h-20 animate-pulse rounded-xl bg-steel" aria-hidden />
         ) : savedList.length === 0 ? (
-          <div className="rounded-xl glass-card p-5 text-center space-y-2 border border-dashed border-edge">
-            <p className="text-xs text-slate-400">
-              Non hai ancora schede salvate in libreria.
-            </p>
-            <button
-              onClick={() => navigate('/crea')}
-              className="text-xs font-bold text-cyan-400 hover:underline"
-            >
-              + Genera e Salva la tua prima scheda
-            </button>
-          </div>
+          <p className="rounded-xl border border-dashed border-edge p-4 text-[13px] text-slate2">Nessuna scheda salvata. Quelle che salvi (anche gli allenamenti rapidi) compaiono qui.</p>
         ) : (
-          <div className="space-y-2">
+          <div className="senza-barra -mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1">
             {savedList.map((sw) => (
-              <div
-                key={sw.id}
-                className="flex items-center justify-between rounded-xl glass-card p-3.5 border border-edge"
-              >
-                <div className="min-w-0 flex-1 pr-3">
-                  <div className="font-display font-bold text-sm text-white truncate">
-                    {sw.name}
-                  </div>
-                  <div className="text-[11px] text-slate-400">
-                    {sw.duration_min} min · {sw.blocks.length} blocchi
-                  </div>
-                </div>
-                <button
-                  onClick={() => openSavedWorkout(sw)}
-                  className="rounded-lg bg-cyan-500/20 border border-cyan-500/40 px-3 py-1.5 text-xs font-bold text-cyan-300 hover:bg-cyan-500/30 transition-colors"
-                >
-                  ▶ Vedi
-                </button>
-              </div>
+              <button key={sw.id} onClick={() => openSavedWorkout(sw)} className="w-40 shrink-0 rounded-xl border border-edge bg-steel p-3.5 text-left active:bg-edge">
+                <span className="line-clamp-2 font-display text-[15px] font-bold uppercase leading-tight text-chalk">{sw.name}</span>
+                <span className="mt-1.5 block font-data text-[11px] text-slate2">
+                  {sw.origine === 'coach' ? 'Coach' : sw.generation_config && sw.generation_config.program_kind !== 'program' ? 'Rapido' : 'Tua'} · {sw.duration_min} min
+                </span>
+              </button>
             ))}
           </div>
         )}
       </section>
-    </SwipeContainer>
+
+      <section className="space-y-3">
+        <h3 className="eyebrow">Altro</h3>
+        <ul className="divide-y divide-edge/70 rounded-2xl border border-edge bg-steel/60">
+          {strumenti.map((t) => (
+            <li key={t.titolo}>
+              <button onClick={t.vai} className="flex w-full items-center gap-3 px-4 py-3.5 text-left active:bg-edge">
+                <Icona nome={t.icona} className="h-5 w-5 shrink-0 text-gold" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] font-semibold text-chalk">{t.titolo}</span>
+                  <span className={`block text-[12px] leading-snug ${t.avviso ? 'text-amber2' : 'text-slate2'}`}>{t.testo}</span>
+                </span>
+                <Icona nome="freccia" className="h-4 w-4 shrink-0 text-slate2" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
   )
 }

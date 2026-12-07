@@ -128,3 +128,7 @@
   box-shadow: 0 0 25px rgba(16, 185, 129, 0.35);
 }
 
+
+/* F4 (07/12): righe che scorrono di lato senza la barra di scorrimento (si scorre col dito). */
+.senza-barra { scrollbar-width: none; }
+.senza-barra::-webkit-scrollbar { display: none; }

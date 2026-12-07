@@ -5,6 +5,17 @@
 
 ## Voci per data (dalla più recente)
 
+### 2026-12-07 — F4: navigazione semplice Oggi / Schede / Progressi / Coach (Claude Opus 5.5 capo, rilettura Gemini)
+- **Richiesta (utente):** app semplice e intuitiva: aprire e iniziare la seduta in un tocco, schede salvate facili.
+- **Fatto:** barra in basso a 4 voci con icone disegnate; Oggi con seduta del programma, chip per cambiarla, tasto
+  Inizia in alto, esercizi toccabili (pagina esercizio con nota del coach, istruzioni e pesi passati), schede in riga,
+  strumenti in fondo; Schede con etichetta "Rapido" e Archivio solo se non vuoto.
+- **Rotture durante il lavoro:** Inizia sotto la barra a 412 px (spostato sopra l'elenco); barra di scorrimento
+  bianca sotto le sedute su PC (classe `senza-barra`). Rilettura agy DA CORREGGERE: swipe di pagina che rubava lo
+  scorrimento delle righe, tab Archivio orfana, aria-current perso, indice seduta fuori range, catalogo senza Riprova,
+  pagina esercizio con errore muto: corretti.
+- **Verifica:** 453/453 test, tsc, eslint; foto 412 e 1366 px; Inizia -> /avvia senza spostare il programma.
+
 ### 2026-12-07 — F3: pagina Progressi, il programma avanza solo a seduta finita (Claude Opus 5.5 capo, rilettura Gemini)
 - **Richiesta (utente):** vedere tutte le sedute e i carichi; l'allenamento rapido non deve far avanzare il programma
   ma i suoi carichi devono contare.

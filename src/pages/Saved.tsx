@@ -34,8 +34,11 @@ export default function Saved() {
   }, [user])
   const dalPiano = (s: SavedWorkout) => s.generation_config?.program_kind === 'program'
   const dalCoach = (s: SavedWorkout) => s.origine === 'coach'
-  const visibili = lista?.filter((s) => (sezione === 'coach' ? dalCoach(s) : sezione === 'archivio' ? dalPiano(s) && !dalCoach(s) : !dalPiano(s) && !dalCoach(s))) ?? null
-  const origine = (s: SavedWorkout) => dalCoach(s) ? 'Protocollo del coach' : dalPiano(s) ? 'Da un vecchio programma' : s.generation_config ? 'Allenamento rapido' : 'Scritta da te'
+  const conArchivio = (programmi?.length ?? 0) > 0 || (lista ?? []).some((s) => dalPiano(s) && !dalCoach(s))
+  // Archivio svuotato mentre lo si guardava: si torna al programma del coach (niente tab orfana).
+  const sezioneAttiva = sezione === 'archivio' && !conArchivio ? 'coach' : sezione
+  const visibili = lista?.filter((s) => (sezioneAttiva === 'coach' ? dalCoach(s) : sezioneAttiva === 'archivio' ? dalPiano(s) && !dalCoach(s) : !dalPiano(s) && !dalCoach(s))) ?? null
+  const origine = (s: SavedWorkout) => dalCoach(s) ? 'Protocollo del coach' : dalPiano(s) ? 'Da un vecchio programma' : s.generation_config ? 'Rapido' : 'Scritta da te'
   // Nomi uguali tra le schede: vanno segnalati per poterli distinguere e rinominare.
   const doppi = new Set((lista ?? []).map((s) => s.name.trim().toLowerCase()).filter((n, i, a) => a.indexOf(n) !== i))
 
@@ -127,16 +130,16 @@ export default function Saved() {
 
   return (
     <SwipeContainer
-      onSwipeLeft={() => naviga('/profilo')}
+      onSwipeLeft={() => naviga('/progressi')}
       onSwipeRight={() => naviga('/')}
       className="px-4 pt-6 pb-28 space-y-6"
     >
       <BackButton />
       <header className="flex items-center justify-between">
         <div>
-          <span className="eyebrow text-cyan-400">Libreria Personale</span>
-          <h1 className="font-display text-2xl font-black uppercase text-white">
-            Allenamenti Salvati
+          <span className="eyebrow">Programma e schede salvate</span>
+          <h1 className="font-display text-[2.4rem] font-extrabold uppercase leading-none tracking-tight text-chalk">
+            Schede
           </h1>
         </div>
         <button
@@ -153,14 +156,15 @@ export default function Saved() {
         </p>
       )}
 
-      <div className="grid grid-cols-3 gap-1 rounded-xl border border-edge p-1" role="tablist">
-        {([['coach', 'Programma del coach'], ['mie', 'Le mie schede'], ['archivio', 'Archivio']] as const).map(([key, label]) => (
+      <div className={`grid ${conArchivio ? 'grid-cols-3' : 'grid-cols-2'} gap-1 rounded-xl border border-edge p-1`} role="tablist">
+        {/* F4: l'Archivio (vecchi programmi settimanali) compare solo se contiene qualcosa. */}
+        {([['coach', 'Programma del coach'], ['mie', 'Le mie schede'], ...(conArchivio ? [['archivio', 'Archivio']] as const : [])] as const).map(([key, label]) => (
           <button
             key={key}
             role="tab"
-            aria-selected={sezione === key}
+            aria-selected={sezioneAttiva === key}
             onClick={() => setSezione(key)}
-            className={`rounded-lg px-1 py-2 text-[12px] font-semibold leading-tight ${sezione === key ? 'bg-chalk text-ink' : 'text-slate2'}`}
+            className={`rounded-lg px-1 py-2 text-[12px] font-semibold leading-tight ${sezioneAttiva === key ? 'bg-chalk text-ink' : 'text-slate2'}`}
           >
             {label}
           </button>
@@ -168,10 +172,10 @@ export default function Saved() {
       </div>
 
       <p className="text-xs text-slate2">
-        {sezione === 'coach' ? 'Il programma che ti ha preparato il coach, con le sue sedute.' : sezione === 'mie' ? 'Le schede che hai salvato tu: scritte in "Analizza la mia scheda" o generate con "Allenamento rapido".' : 'I vecchi programmi settimanali (non si creano più) e le loro sedute. Puoi riaprirli o cancellarli.'}
+        {sezioneAttiva === 'coach' ? 'Il programma che ti ha preparato il coach, con le sue sedute.' : sezioneAttiva === 'mie' ? 'Le schede che hai salvato tu: scritte in "Analizza la mia scheda" o generate con "Allenamento rapido".' : 'I vecchi programmi settimanali (non si creano più) e le loro sedute. Puoi riaprirli o cancellarli.'}
       </p>
 
-      {sezione === 'coach' && (
+      {sezioneAttiva === 'coach' && (
         <section className="space-y-3">
           {!pianoCoach && <p className="text-sm text-slate-400">Nessun programma del coach ancora: fai il colloquio dalla Home.</p>}
           {pianoCoach && (
@@ -207,7 +211,7 @@ export default function Saved() {
         </section>
       )}
 
-      {sezione === 'archivio' && (
+      {sezioneAttiva === 'archivio' && (
         <ul className="space-y-3">
           {programmi === null && <li className="h-20 animate-pulse rounded-2xl glass-card" aria-hidden />}
           {programmi?.length === 0 && <li className="text-sm text-slate-400">Nessun vecchio programma settimanale.</li>}
@@ -237,7 +241,7 @@ export default function Saved() {
         </ul>
       )}
 
-      {sezione === 'archivio' && visibili && visibili.length > 0 && <h3 className="eyebrow text-slate-400">Sedute salvate dai vecchi programmi</h3>}
+      {sezioneAttiva === 'archivio' && visibili && visibili.length > 0 && <h3 className="eyebrow text-slate-400">Sedute salvate dai vecchi programmi</h3>}
 
       {visibili === null && !errore && (
         <div className="space-y-3">
@@ -246,7 +250,7 @@ export default function Saved() {
         </div>
       )}
 
-      {sezione === 'mie' && visibili?.length === 0 && (
+      {sezioneAttiva === 'mie' && visibili?.length === 0 && (
         <div className="rounded-2xl glass-card p-6 text-center space-y-3 border border-dashed border-edge">
           <div className="text-3xl">📂</div>
           <h2 className="font-display text-lg font-bold text-white uppercase">

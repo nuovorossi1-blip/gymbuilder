@@ -564,6 +564,9 @@ workflow APK richiede la correzione documentata nella sez. 10.
   `peso_precompilato` = peso ripreso dall'ultima volta e mai toccato; il programma del coach avanza solo in
   `Runner.concludi` -> `avanzaProgramma` (campo `seduta_programma` messo da `sedutaDelProgramma`), non piu'
   all'apertura. `impostaProssima` rimossa. Cliente di prova: 2 sedute finte (note "DATI FINTI") e un piano attivo.
+- [FACT] F4 FATTA (07/12): `BottomNav` Oggi/Schede/Progressi/Coach (icone `components/Icona.tsx`), Profilo in alto
+  in Oggi; `HomeDashboard` = Oggi (helper `features/coach/oggi.ts`); pagina `EsercizioDettaglio` su
+  `/esercizio/:id`; Oggi senza swipe di pagina (rubava lo scorrimento orizzontale).
 - [FACT] Cliente di prova: `prova.gymbuilder@example.com` (id 5d181fe0-...), password nella variabile Windows
   `LOGIN_GYMBUILDER_PROVA_GYMBUILDER_EXAMPLE_COM`; usa una copia della chiave DeepSeek dell'utente. Copia di prova
   dell'app: `vite build --outDir _revisione/dist` + server-locale con `PORTA=3011 GYM_DIST=...` (dist/ vero intatto).
