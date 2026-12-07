@@ -83,4 +83,16 @@ describe('Progressi (F3, 07/12)', () => {
     const confermatoPoiRipreso = storicoPerEsercizio([seduta('2026-12-06', 'B', [es('y', 7.5, { peso_precompilato: true })]), seduta('2026-12-01', 'A', [es('y', 7.5)])])
     expect(partenzaAttuale(confermatoPoiRipreso[0])).toMatchObject({ differenza: 0, unaVolta: false })
   })
+  it('ultimo aumento (07/12): si vede ogni volta che il carico sale, anche se poi resta uguale', () => {
+    const s = storicoPerEsercizio([
+      seduta('2026-12-08', 'D', [es('l', 16)]),
+      seduta('2026-12-06', 'C', [es('l', 16)]),
+      seduta('2026-12-03', 'B', [es('l', 15)]),
+      seduta('2026-12-01', 'A', [es('l', 14)]),
+    ])
+    expect(partenzaAttuale(s[0])!.ultimoAumento).toMatchObject({ da: 15, a: 16, differenza: 1 })
+    expect(partenzaAttuale(s[0])!.ultimoAumento!.data.slice(0, 10)).toBe('2026-12-06')
+    const mai = storicoPerEsercizio([seduta('2026-12-03', 'B', [es('m', 20)]), seduta('2026-12-01', 'A', [es('m', 22)])])
+    expect(partenzaAttuale(mai[0])!.ultimoAumento).toBeNull()
+  })
 })

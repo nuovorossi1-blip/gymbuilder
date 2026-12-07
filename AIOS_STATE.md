@@ -601,6 +601,9 @@ workflow APK richiede la correzione documentata nella sez. 10.
   sedute resta toccando la scheda. Foto a 412 px con l'account di prova ok; 457 test ok; dist ricostruito (index-oTsWWK6A.js).
   Interpretato "progressione probabile" come la crescita da partenza ad attuale: una previsione del prossimo carico
   NON c'e' (da fare solo se l'utente la chiede).
+- [FACT] 07/12 18:40 (Claude Opus 5.5): sotto le tre caselle c'e' la riga "Ultimo aumento: +X kg (da A a B) · data"
+  (`ultimoAumento` in `partenzaAttuale`, ultimo salto in su fra carichi confermati), cosi' ogni incremento si vede
+  anche quando dopo il peso resta uguale. 458 test ok, foto 412 px ok, dist ricostruito (index-D4cpGzON.js).
 
 ### Handoff corrente — build APK automatica
 

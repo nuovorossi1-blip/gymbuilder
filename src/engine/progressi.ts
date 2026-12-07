@@ -106,6 +106,8 @@ export interface PartenzaAttuale {
   percentuale: number | null
   /** true se l'esercizio e' stato fatto una volta sola: la progressione si vedra' dalla prossima. */
   unaVolta: boolean
+  /** L'ultimo aumento (07/12/2026): ogni volta che si sale si vede di quanto e quando. */
+  ultimoAumento: { da: number; a: number; differenza: number; data: string } | null
 }
 
 /**
@@ -129,7 +131,15 @@ export function partenzaAttuale(v: StoricoEsercizio): PartenzaAttuale | null {
   const partenza = serie[0]
   const attuale = serie[serie.length - 1]
   const differenza = Math.round((attuale.valore - partenza.valore) * 10) / 10
+  let ultimoAumento: PartenzaAttuale['ultimoAumento'] = null
+  for (let i = serie.length - 1; i > 0; i--) {
+    if (serie[i].valore > serie[i - 1].valore) {
+      ultimoAumento = { da: serie[i - 1].valore, a: serie[i].valore, differenza: Math.round((serie[i].valore - serie[i - 1].valore) * 10) / 10, data: serie[i].data }
+      break
+    }
+  }
   return {
+    ultimoAumento,
     unita,
     partenza,
     attuale,

@@ -48,6 +48,12 @@ function Esercizio({ v }: { v: StoricoEsercizio }) {
               sotto={r.unaVolta ? 'dalla prossima' : r.percentuale !== null && r.differenza !== 0 ? `${r.percentuale > 0 ? '+' : ''}${r.percentuale}%` : 'stabile'} />
           </div>
         ) : <p className="mt-1 font-data text-[12px] text-slate2">senza carico</p>}
+        {r?.ultimoAumento && (
+          <p className="mt-2 font-data text-[12px] text-slate2">
+            Ultimo aumento: <span className="font-bold text-emerald-400">+{numero(r.ultimoAumento.differenza)}{u}</span>
+            {` (da ${numero(r.ultimoAumento.da)} a ${numero(r.ultimoAumento.a)}${u}) · ${data(r.ultimoAumento.data)}`}
+          </p>
+        )}
         <p className="mt-2 font-data text-[11px] uppercase tracking-[0.14em] text-slate2">{aperto ? 'Chiudi le sedute' : `Vedi le sedute (${v.punti.length})`}</p>
       </button>
       {aperto && (
