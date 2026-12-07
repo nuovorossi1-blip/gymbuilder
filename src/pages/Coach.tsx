@@ -585,6 +585,9 @@ export default function Coach() {
   // Esito ricalcolato con la cartella di adesso (un rifiuto detto dopo la proposta la rende non valida).
   const esitoUltima = ultimaProposta && catalogo.length ? controllaPiano((ultimaProposta.meta as MetaCoach).piano!, ctxControlli) : null
   const ultimaPropostaValida = !!ultimaProposta && ultimaProposta === ultimo && !!esitoUltima && !esitoUltima.errori.length && !((ultimaProposta.meta as MetaCoach).erroriScheletro?.length)
+  // 07/12: il pulsante di riserva in fondo alla chat compare solo se l'ultimo messaggio è una scheda del
+  // coach che l'app ha trovato sbagliata (non dopo una semplice spiegazione). Nel menu resta sempre.
+  const propostaSbagliata = !!ultimaProposta && ultimaProposta === ultimo && !ultimaPropostaValida
   const titolo = kind === 'colloquio' ? (conosciuto ? 'Riprendiamo' : 'Primo colloquio') : kind === 'controllo' ? 'Controllo' : 'Parla col coach'
   const spiegazione = kind === 'colloquio'
     ? conosciuto
@@ -668,7 +671,7 @@ export default function Coach() {
               {piano && <button className="w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-steel" onClick={() => { void nuova('cambio') }}>Cambia il programma</button>}
               {piano && <button className="w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-steel" onClick={() => { void nuova('controllo') }}>Fai il controllo</button>}
               <button className="w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-steel" onClick={() => { void nuova('programma') }}>Programma nuovo</button>
-              {scheletro && <button className="w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-steel" onClick={() => { setCassetto(false); void costruisciDalloScheletro(kind) }}>Scheda automatica dell’app (senza il coach)</button>}
+              {scheletro && <button className="w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-steel" onClick={() => { setCassetto(false); void costruisciDalloScheletro(kind) }}>Fammi la scheda dall’app (senza coach)</button>}
               {piano && <button className="w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-steel" onClick={() => { setCassetto(false); vai(null) }}>Il mio programma</button>}
             </div>
             <p className="mt-4 px-4 pb-1 text-[11px] uppercase tracking-wider text-slate2">Recenti</p>
@@ -726,9 +729,9 @@ export default function Coach() {
             Genera il programma adesso
           </button>
         )}
-        {(kind === 'colloquio' || kind === 'chat') && !attesa && scheletro && visibili.length >= 2 && !ultimaPropostaValida && (
+        {(kind === 'colloquio' || kind === 'chat') && !attesa && scheletro && propostaSbagliata && (
           <button className="w-full rounded-xl border border-cyan-500/40 bg-cyan-500/10 py-3 text-sm font-bold text-cyan-200" onClick={() => { void costruisciDalloScheletro(kind) }}>
-            Scheda automatica dell’app (senza il coach)
+            Fammi la scheda dall’app (senza coach)
           </button>
         )}
         {attesa && <p className="animate-pulse text-sm text-slate2" role="status">Sto scrivendo…</p>}

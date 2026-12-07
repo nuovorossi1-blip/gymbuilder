@@ -580,6 +580,11 @@ workflow APK richiede la correzione documentata nella sez. 10.
   `LOGIN_GYMBUILDER_PROVA_GYMBUILDER_EXAMPLE_COM`; usa una copia della chiave DeepSeek dell'utente. Copia di prova
   dell'app: `vite build --outDir _revisione/dist` + server-locale con `PORTA=3011 GYM_DIST=...` (dist/ vero intatto).
 - [FACT] Pubblicazione decisa dall'utente: commit locale per fase, push (APK + Vercel) a lavoro verificato.
+- [FACT] 07/12 17:35 (Claude Opus 5.5): il pulsante di riserva "Scheda automatica dell'app (senza il coach)"
+  compariva in ogni chat dopo 2 messaggi, anche dopo una semplice spiegazione, e confondeva l'utente. Ora in fondo
+  alla chat compare solo se l'ultimo messaggio e' una scheda del coach trovata sbagliata (`propostaSbagliata` in
+  `Coach.tsx`); nel menu Conversazioni resta sempre. Nuovo nome: "Fammi la scheda dall'app (senza coach)".
+  456 test ok, dist ricostruito e servito da gym.redapp.dev (index-bvFMs7N-.js).
 
 ### Handoff corrente — build APK automatica
 
