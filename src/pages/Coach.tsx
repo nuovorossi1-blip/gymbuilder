@@ -646,8 +646,9 @@ export default function Coach() {
 
   return (
     // Layout da app di messaggi: intestazione fissa, messaggi che scorrono, campo in basso sopra
-    // la barra di navigazione (72 px). Niente contenuto più largo dello schermo.
-    <main className="fixed inset-x-0 top-0 mx-auto flex h-[calc(100dvh-84px-env(safe-area-inset-bottom))] max-w-lg flex-col overflow-hidden">
+    // la barra di navigazione (72 px). Niente contenuto più largo dello schermo. Con la tastiera
+    // aperta (html[data-tastiera], 07/12/2026) la barra sparisce e il campo sta subito sopra la tastiera.
+    <main className="fixed inset-x-0 top-0 mx-auto flex h-[calc(100dvh-84px-env(safe-area-inset-bottom))] max-w-lg [html[data-tastiera]_&]:h-[100dvh] flex-col overflow-hidden">
       <header className="shrink-0 border-b border-edge bg-ink/95 px-3 pb-2 pt-[max(1rem,env(safe-area-inset-top))]">
         <div className="flex items-center gap-2">
           <button className="flex h-10 shrink-0 items-center gap-1 rounded-full border border-cyan-500/50 bg-cyan-500/15 px-3 text-sm font-bold text-cyan-100" onClick={indietro} aria-label="Indietro">← <span className="hidden min-[380px]:inline">Indietro</span></button>

@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Icona, type NomeIcona } from './Icona'
 
@@ -12,8 +13,55 @@ const VOCI: { to: string; label: string; icona: NomeIcona; attiva: (p: string) =
   { to: '/coach?c=chat', label: 'Coach', icona: 'coach', attiva: (p) => p.startsWith('/coach') },
 ]
 
+/** Si sta scrivendo in un campo di testo? */
+function campoAttivo(): boolean {
+  const el = document.activeElement
+  if (!el) return false
+  const tag = el.tagName
+  return tag === 'TEXTAREA' || (tag === 'INPUT' && !['checkbox', 'radio', 'button', 'submit', 'range'].includes((el as HTMLInputElement).type)) || (el as HTMLElement).isContentEditable
+}
+
+/**
+ * Tastiera del telefono aperta (07/12/2026): la finestra si accorcia di molto mentre si scrive in
+ * un campo. Serve a nascondere la barra in basso, che altrimenti resta sopra la tastiera e ruba
+ * spazio al campo del Coach. Segna anche <html data-tastiera> per le pagine che lo usano.
+ */
+export function useTastieraAperta(): boolean {
+  const [aperta, setAperta] = useState(false)
+  useEffect(() => {
+    let massima = window.innerHeight
+    const controlla = () => {
+      const h = window.visualViewport?.height ?? window.innerHeight
+      const scrive = campoAttivo()
+      if (!scrive) massima = Math.max(window.innerHeight, h)
+      const si = scrive && h < massima * 0.8
+      setAperta(si)
+      if (si) document.documentElement.dataset.tastiera = '1'
+      else delete document.documentElement.dataset.tastiera
+    }
+    const rotazione = () => { massima = 0; setTimeout(() => { massima = window.innerHeight; controlla() }, 300) }
+    window.addEventListener('resize', controlla)
+    window.visualViewport?.addEventListener('resize', controlla)
+    window.addEventListener('orientationchange', rotazione)
+    document.addEventListener('focusin', controlla)
+    const uscita = () => { setTimeout(controlla, 50) }
+    document.addEventListener('focusout', uscita)
+    return () => {
+      window.removeEventListener('resize', controlla)
+      window.visualViewport?.removeEventListener('resize', controlla)
+      window.removeEventListener('orientationchange', rotazione)
+      document.removeEventListener('focusin', controlla)
+      document.removeEventListener('focusout', uscita)
+      delete document.documentElement.dataset.tastiera
+    }
+  }, [])
+  return aperta
+}
+
 export default function BottomNav() {
   const { pathname } = useLocation()
+  const tastiera = useTastieraAperta()
+  if (tastiera) return null
   return (
     <nav
       className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-[#1A1A1A]/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl"

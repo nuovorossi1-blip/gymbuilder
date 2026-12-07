@@ -585,6 +585,14 @@ workflow APK richiede la correzione documentata nella sez. 10.
   alla chat compare solo se l'ultimo messaggio e' una scheda del coach trovata sbagliata (`propostaSbagliata` in
   `Coach.tsx`); nel menu Conversazioni resta sempre. Nuovo nome: "Fammi la scheda dall'app (senza coach)".
   456 test ok, dist ricostruito e servito da gym.redapp.dev (index-bvFMs7N-.js).
+- [FACT] 07/12 18:15 (Claude Opus 5.5): BUG RISOLTO "la tastiera copre la casella del Coach" (APK, Android 15+).
+  Causa: con targetSdk 35 l'app e' edge-to-edge, Android non accorcia piu' la finestra per la tastiera e il
+  listener di Capacitor (`adjustMarginsForEdgeToEdge 'auto'`) lascia spazio solo alle barre, non alla tastiera.
+  Rimedio: `MainActivity.lasciaSpazioAllaTastiera()` rifa' quel listener con margine in basso = max(barre, tastiera);
+  manifest `adjustResize` (Android < 15); viewport `interactive-widget=resizes-content` (browser); `useTastieraAperta`
+  in `BottomNav.tsx` nasconde la barra in basso mentre si scrive e segna `html[data-tastiera]`, cosi' il Coach usa
+  tutta l'altezza. Prova: emulatore API 37, campo toccato -> WebView da [63..2337] a [63..1200], pagina sopra la
+  tastiera. 456 test ok, dist ricostruito (index-MWVLuGvl.js). Serve l'APK nuovo (lo crea la CI col push).
 
 ### Handoff corrente — build APK automatica
 
