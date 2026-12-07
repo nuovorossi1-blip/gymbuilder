@@ -1,3 +1,4 @@
+import { Icona } from '../components/Icona'
 /**
  * "Modifica scheda" (26/09, punto 2 del piano con Rossi): modifiche PERMANENTI.
  *  - /modifica?s=<id>      scheda salvata (Le mie schede, sedute salvate): si aggiorna la scheda;
@@ -205,7 +206,7 @@ export default function EditScheda() {
                 <button className="rounded-md border border-edge px-2 text-sm disabled:opacity-30" aria-label="Sposta su" disabled={i === 0} onClick={() => sposta(i, -1)}>↑</button>
                 <button className="rounded-md border border-edge px-2 text-sm disabled:opacity-30" aria-label="Sposta giù" disabled={i === righe.length - 1} onClick={() => sposta(i, 1)}>↓</button>
               </div>
-              <button className="rounded-md border border-red-500/40 px-2 py-1 text-sm text-red-300" aria-label={`Togli ${r.nome}`} onClick={() => setRighe((x) => x!.filter((_, j) => j !== i))}>🗑</button>
+              <button className="rounded-md border border-red-500/40 px-2 py-1 text-sm text-red-300" aria-label={`Togli ${r.nome}`} onClick={() => setRighe((x) => x!.filter((_, j) => j !== i))}><Icona nome="cestino" className="h-4 w-4" /></button>
             </div>
             <div className="mt-2 grid grid-cols-3 gap-2">
               <label className="block"><span className="field-label">Serie</span>

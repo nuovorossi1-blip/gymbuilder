@@ -75,7 +75,7 @@ export default function BodyLog() {
           <p className="mt-1 font-data text-[12px] text-slate2">{piano.gradini.map((g) => g.kcal).join(' → ')}</p>
           <div className="mt-3 flex gap-2">
             {profile?.daily_kcal !== oggi.kcal && (
-              <button className="btn flex-1" onClick={() => { void applicaGradino() }}>Aggiorna le calorie a {oggi.kcal}</button>
+              <button className="btn-sec flex-1" onClick={() => { void applicaGradino() }}>Aggiorna le calorie a {oggi.kcal}</button>
             )}
             <button className="rounded-xl border border-edge px-3 py-2 text-xs text-slate2" onClick={() => { void saveProfile({ ladder_plan: null }) }}>Interrompi</button>
           </div>
@@ -91,7 +91,7 @@ export default function BodyLog() {
             Un gradino ogni 7 giorni. Le calorie cambiano col gradino, il volume della scheda le segue da solo
             una settimana dopo.
           </p>
-          <button className="btn mt-3" onClick={() => { void accettaScala() }}>Accetta la scala</button>
+          <button className="btn-sec mt-3" onClick={() => { void accettaScala() }}>Accetta la scala</button>
         </section>
       )}
 

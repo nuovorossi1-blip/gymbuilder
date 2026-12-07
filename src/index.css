@@ -38,9 +38,9 @@
     @apply rounded-lg border border-edge bg-steel px-3 py-2.5 text-sm font-medium
            text-slate2 transition-colors;
   }
+  /* F5 (07/12): scelta attiva a contorno oro; il gradiente pieno resta solo al pulsante principale (.btn). */
   .chip-on {
-    @apply border-transparent text-ink font-bold;
-    background-image: linear-gradient(135deg, #FFC15E 0%, #F5A623 55%, #FF6B6B 100%);
+    @apply border-gold bg-gold/10 text-gold font-bold;
   }
   .btn {
     @apply w-full rounded-xl py-3.5 font-display font-extrabold uppercase
@@ -48,6 +48,11 @@
            disabled:opacity-40;
     background-image: linear-gradient(135deg, #FFC15E 0%, #F5A623 55%, #FF6B6B 100%);
     box-shadow: 0 6px 18px rgba(245, 166, 35, 0.22);
+  }
+  /* F5 (07/12): pulsante secondario a contorno oro (un solo .btn pieno per schermata). */
+  .btn-sec {
+    @apply w-full rounded-xl border border-gold/60 bg-gold/10 py-3 font-display font-bold uppercase
+           tracking-wide text-gold transition-opacity active:opacity-70 disabled:opacity-40;
   }
   .input {
     @apply w-full rounded-xl border border-edge bg-steel px-4 py-3.5 text-base
@@ -123,10 +128,6 @@
 #avvio .nome { font-family: 'Barlow Condensed', sans-serif; font-weight: 900; font-size: 34px; letter-spacing: 3px; color: #F5A623; text-shadow: 0 0 24px rgba(245, 166, 35, 0.45); }
 #avvio .giro { width: 34px; height: 34px; border: 3px solid rgba(245, 166, 35, 0.15); border-top-color: #F5A623; border-radius: 50%; animation: giro 0.8s linear infinite; }
 @keyframes giro { to { transform: rotate(360deg); } }
-
-.glow-emerald {
-  box-shadow: 0 0 25px rgba(16, 185, 129, 0.35);
-}
 
 
 /* F4 (07/12): righe che scorrono di lato senza la barra di scorrimento (si scorre col dito). */

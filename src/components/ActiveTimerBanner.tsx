@@ -54,7 +54,7 @@ export function ActiveTimerBanner() {
         </div>
         <div>
           <div className="flex items-center gap-2 font-display text-[11px] font-extrabold uppercase tracking-wider text-amber-400">
-            <span>⏱️ {timerState.label}</span>
+            <span>{timerState.label}</span>
           </div>
           <p className="font-mono text-xl font-black text-white tabular-nums">
             {min}:{sec}
@@ -62,7 +62,7 @@ export function ActiveTimerBanner() {
         </div>
       </div>
       <button className="flex items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-1.5 font-display text-xs font-bold uppercase tracking-wider text-black shadow-lg shadow-amber-500/20 active:bg-amber-400">
-        Ritorna ▶
+        Ritorna
       </button>
     </div>
   )

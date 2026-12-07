@@ -142,10 +142,10 @@ export function LlmSettings({ userId }: { userId: string | undefined }) {
           </label>
         ))}
 
-        <button className="btn" disabled={stato === 'salvo' || !model.trim() || chiaveMancante} onClick={() => { void salva() }}>
+        <button className="btn-sec" disabled={stato === 'salvo' || !model.trim() || chiaveMancante} onClick={() => { void salva() }}>
           {stato === 'salvo' ? 'Salvataggio…' : 'Salva LLM'}
         </button>
-        <button className="w-full rounded-xl border border-edge py-2.5 text-sm" onClick={() => { void provaConnessione() }}>🔌 Prova la connessione</button>
+        <button className="w-full rounded-xl border border-edge py-2.5 text-sm" onClick={() => { void provaConnessione() }}>Prova la connessione</button>
         {prova && <p className={`text-xs ${prova.startsWith('✕') ? 'text-amber2' : 'text-emerald-300'}`} role="status">{prova}</p>}
         <p className="text-xs text-slate2" role="status">
           {stato === 'ok' ? 'Salvato.' : stato === 'errore' ? 'Non salvato: riprova.' : chiaveMancante ? `Manca la chiave ${NOME[provider]}.` : `In uso: ${NOME[provider]} · ${model}.`}

@@ -106,13 +106,13 @@ export default function History() {
                     className="rounded-xl border border-edge bg-steel py-2.5 font-data text-[11px] uppercase tracking-[0.14em] text-chalk active:bg-edge"
                     onClick={() => apri(c, false)}
                   >
-                    👁️ Vedi dettagli
+                    Vedi dettagli
                   </button>
                   <button
-                    className="rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 py-2.5 font-display text-[11px] font-bold uppercase tracking-[0.14em] text-white active:scale-[0.98]"
+                    className="rounded-xl border border-gold/60 bg-gold/10 py-2.5 font-display text-[11px] font-bold uppercase tracking-[0.14em] text-gold active:scale-[0.98]"
                     onClick={() => apri(c, true)}
                   >
-                    ▶ Ripeti
+                    Ripeti
                   </button>
                 </div>
               </div>

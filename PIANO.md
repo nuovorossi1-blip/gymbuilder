@@ -2,7 +2,7 @@
 
 Capo: Claude Opus 5.5. Analisi: Astra (Codex gpt-6-astra) e Argon (agy; Argon non piu' offerto, girato su
 Gemini 4 Neon medium). Pareri in `Remoto/consegne/2026-12-07-gymbuilder-analisi/` (parere-astra.md, parere-argon.md).
-Stato: **OK DELL'UTENTE 07/12 14:40 - IN ESECUZIONE**. Fase in corso: F5 (F1, F2, F2b, F3, F4 fatte e committate in locale). Lavori in `Remoto/consegne/2026-12-07-gymbuilder-lavori/`.
+Stato: **OK DELL'UTENTE 07/12 14:40 - IN ESECUZIONE**. Fase in corso: CHIUSURA (F1-F5 fatte e committate; push e verifiche finali). Lavori in `Remoto/consegne/2026-12-07-gymbuilder-lavori/`.
 Squadra (richiesta utente): scrittore Astra (Codex gpt-6-astra), rilettura agy Gemini 4 Neon high (Argon non e' piu'
 offerto da agy: solo come 'Orchestrator'), verifica e prove del capo.
 
@@ -122,6 +122,10 @@ F5 - Grafica
   - BottomNav vetro standard e icone pulite al posto delle emoji; via gradienti verdi/viola (un solo pulsante oro
     per schermata); `font-sans` -> Manrope; Coach piu' leggero; tabella Analizza senza scorrimento orizzontale.
   - Prova: foto 412/1366 di ogni pagina, controllo `visivo`, build e test verdi.
+  - **Esito 07/12 (capo)**: emoji -> icone `Icona.tsx`; gradienti verdi/viola tolti; secondari `.btn-sec` e
+    `.chip-on` a contorno oro; Analizza a schede per slot; Coach in Manrope. Test statico `components/grafica.test.ts`
+    (emoji, gradienti, aria-label). 456 test; foto 412/1366 di 13 pagine + anteprima, Runner, cassetto Coach;
+    nessuna pagina piu' larga dello schermo. Rilettura agy DA CORREGGERE -> 8 punti corretti.
 
 ## Rischi
 - Il coach e' un LLM: i filtri dell'app sono il vero blocco, il prompt da solo e' "regola scritta".

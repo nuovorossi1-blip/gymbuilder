@@ -190,28 +190,24 @@ function Risultato({ analisi }: { analisi: SchedaAnalysis }) {
       {analisi.confronto.length > 0 && (
         <div>
           <h2 className="field-label">Confronto slot per slot</h2>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[520px] text-left text-[13px]">
-              <thead className="text-slate2">
-                <tr>
-                  <th className="py-2 pr-2 font-normal">#</th>
-                  <th className="py-2 pr-2 font-normal">Tua</th>
-                  <th className="py-2 pr-2 font-normal">Proposta</th>
-                  <th className="py-2 font-normal">Chi vince e perché</th>
-                </tr>
-              </thead>
-              <tbody>
-                {analisi.confronto.map((row) => (
-                  <tr key={row.slot} className="border-t border-edge/60 align-top">
-                    <td className="py-2 pr-2 font-data text-slate2">{row.slot}</td>
-                    <td className={`py-2 pr-2 ${row.vincitore === 'utente' ? 'text-emerald-300' : ''}`}>{row.utente}</td>
-                    <td className={`py-2 pr-2 ${row.vincitore === 'proposta' ? 'text-emerald-300' : ''}`}>{row.proposta}</td>
-                    <td className="py-2 text-slate2">{row.vincitore === 'pari' ? 'Pari' : row.vincitore === 'utente' ? 'La tua' : 'La proposta'}{row.perche ? ` — ${row.perche}` : ''}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          {/* F5 (07/12): una scheda per slot, niente tabella larga che scorre di lato a 412 px. Verde = vince (significato invariato). */}
+          <ol className="space-y-2">
+            {analisi.confronto.map((row) => (
+              <li key={row.slot} className="rounded-xl border border-edge bg-steel p-3 text-[13px]">
+                <div className="flex items-baseline gap-2">
+                  <span className="font-display text-[15px] font-bold text-gold">{row.slot}</span>
+                  <span className="font-data text-[11px] uppercase tracking-[0.12em] text-slate2">{row.vincitore === 'pari' ? 'Pari' : row.vincitore === 'utente' ? 'Vince la tua' : 'Vince la proposta'}</span>
+                </div>
+                <dl className="mt-1.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+                  <dt className="text-slate2">Tua</dt>
+                  <dd className={`min-w-0 break-words ${row.vincitore === 'utente' ? 'text-emerald-300' : 'text-chalk'}`}>{row.utente}</dd>
+                  <dt className="text-slate2">Proposta</dt>
+                  <dd className={`min-w-0 break-words ${row.vincitore === 'proposta' ? 'text-emerald-300' : 'text-chalk'}`}>{row.proposta}</dd>
+                </dl>
+                {row.perche && <p className="mt-1.5 break-words leading-relaxed text-slate2">{row.perche}</p>}
+              </li>
+            ))}
+          </ol>
         </div>
       )}
 
@@ -306,13 +302,13 @@ function SchedaFinale({ analisi, catalog, seduta, carenze, fase, experience, use
     setStato('salvo')
     try {
       // 26/09: due schede con lo stesso nome non si distinguono: se il nome c'è già si usa
-      // "Nome (2)" e lo si dice (si può rinominare in Salvati con ✏️).
+      // "Nome (2)" e lo si dice (si può rinominare in Salvati con la matita).
       const esistenti = (await elencoSalvati(userId).catch(() => [])).map((x) => x.name)
       const libero = nomeLibero(nome, esistenti)
       setSalvataId(await salvaAllenamento(userId, costruisci(), libero))
       if (libero !== nome.trim()) setNome(libero)
       setStato('salvato')
-      setMsg(libero !== nome.trim() ? `Esisteva già una scheda "${nome.trim()}": l'ho salvata come "${libero}". Puoi rinominarla in Salvati con ✏️.` : 'Salvata: la trovi in Salvati → Le mie schede.')
+      setMsg(libero !== nome.trim() ? `Esisteva già una scheda "${nome.trim()}": l'ho salvata come "${libero}". Puoi rinominarla in Salvati con la matita.` : 'Salvata: la trovi in Salvati → Le mie schede.')
     } catch (e) {
       setStato('errore'); setMsg(e instanceof Error ? e.message : 'Non salvata.')
     }
@@ -396,8 +392,8 @@ function SchedaFinale({ analisi, catalog, seduta, carenze, fase, experience, use
       {msg && <p role="status" className={`mt-3 text-sm ${stato === 'errore' ? 'text-amber2' : 'text-slate2'}`}>{msg}</p>}
       {stato === 'salvato' && salvataId && (
         <div className="mt-3 grid grid-cols-2 gap-2">
-          <button className="rounded-xl border border-red-500/40 bg-red-500/10 py-2.5 text-xs font-bold text-red-300" onClick={() => { void eliminaSalvato(salvataId).then(() => { setSalvataId(null); setStato('idle'); setMsg('Scheda eliminata dai Salvati.') }) }}>🗑 Non mi piace, elimina</button>
-          <button className="rounded-xl border border-cyan-500/40 bg-cyan-500/10 py-2.5 text-xs font-bold text-cyan-200" onClick={() => window.location.assign('/analizza')}>✨ Nuova analisi</button>
+          <button className="rounded-xl border border-red-500/40 bg-red-500/10 py-2.5 text-xs font-bold text-red-300" onClick={() => { void eliminaSalvato(salvataId).then(() => { setSalvataId(null); setStato('idle'); setMsg('Scheda eliminata dai Salvati.') }) }}>Non mi piace, elimina</button>
+          <button className="rounded-xl border border-cyan-500/40 bg-cyan-500/10 py-2.5 text-xs font-bold text-cyan-200" onClick={() => window.location.assign('/analizza')}>Nuova analisi</button>
         </div>
       )}
     </section>

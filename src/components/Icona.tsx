@@ -1,5 +1,5 @@
 /** Icone a linea (F4/F5, 07/12/2026): al posto delle emoji, stesso tratto ovunque. */
-export type NomeIcona = 'oggi' | 'schede' | 'progressi' | 'coach' | 'profilo' | 'rapido' | 'analizza' | 'peso' | 'cartella' | 'ultimo' | 'freccia' | 'matita' | 'cestino' | 'avviso' | 'cartellaVuota'
+export type NomeIcona = 'oggi' | 'schede' | 'progressi' | 'coach' | 'profilo' | 'rapido' | 'analizza' | 'peso' | 'cartella' | 'ultimo' | 'freccia' | 'matita' | 'cestino' | 'avviso' | 'menu' | 'invia'
 
 const TRATTI: Record<NomeIcona, string[]> = {
   oggi: ['M3 10.5 12 3l9 7.5', 'M5 9.5V21h14V9.5', 'M10 21v-6h4v6'],
@@ -16,7 +16,8 @@ const TRATTI: Record<NomeIcona, string[]> = {
   matita: ['M4 20h4L19 9l-4-4L4 16z', 'M13.5 6.5l4 4'],
   cestino: ['M4 7h16', 'M9 7V4h6v3', 'M6 7l1 13h10l1-13', 'M10 11v6', 'M14 11v6'],
   avviso: ['M12 3 2 20h20z', 'M12 10v4', 'M12 17h.01'],
-  cartellaVuota: ['M3 6h7l2 2h9v12H3z'],
+  menu: ['M4 7h16', 'M4 12h16', 'M4 17h16'],
+  invia: ['M4 12 20 4l-6 16-3-7z', 'M11 13l9-9'],
 }
 
 export function Icona({ nome, className = 'h-5 w-5' }: { nome: NomeIcona; className?: string }) {

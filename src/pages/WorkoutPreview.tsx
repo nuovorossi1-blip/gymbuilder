@@ -350,7 +350,7 @@ export default function WorkoutPreview() {
                       </span>
                     )}
                     {e.note === 'fst7_finisher' && (
-                      <span className="rounded-full border border-fuchsia-400/40 bg-fuchsia-400/15 px-2 py-0.5 text-fuchsia-300">
+                      <span className="rounded-full border border-coral/40 bg-coral/15 px-2 py-0.5 text-coral">
                         FST-7 · 7 serie @ 30s
                       </span>
                     )}
@@ -437,13 +437,13 @@ export default function WorkoutPreview() {
             onClick={salva}
             disabled={stato === 'salvo' || stato === 'salvato'}
           >
-            {stato === 'salvato' ? '✓ Salvato' : '💾 Salva in Libreria'}
+            {stato === 'salvato' ? '✓ Salvato' : 'Salva in Libreria'}
           </button>
           <button
             className="rounded-xl border border-edge bg-steel py-3.5 font-data text-[11px] uppercase tracking-[0.14em] text-chalk active:bg-edge"
             onClick={() => (weeklyProgram && weeklyProgram.config.program_kind === 'program' && weeklyProgram.week.length > 1 ? naviga('/crea') : creaNuovo())}
           >
-            {weeklyProgram && weeklyProgram.config.program_kind === 'program' && weeklyProgram.week.length > 1 ? 'Torna alla settimana' : displayed.origine === 'coach' ? 'Torna al coach' : '✨ Creane un’altra'}
+            {weeklyProgram && weeklyProgram.config.program_kind === 'program' && weeklyProgram.week.length > 1 ? 'Torna alla settimana' : displayed.origine === 'coach' ? 'Torna al coach' : 'Creane un’altra'}
           </button>
         </div>
       </div>
@@ -470,10 +470,7 @@ export default function WorkoutPreview() {
       {/* Modal Gratificante di Salvataggio */}
       {stato === 'salvato' && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md p-4 animate-modal-in">
-          <div className="w-full max-w-sm rounded-2xl glass-card border border-emerald-500/50 p-6 text-center space-y-4 shadow-2xl glow-emerald">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/20 text-3xl border border-emerald-500/40">
-              🎉
-            </div>
+          <div className="w-full max-w-sm rounded-2xl glass-card border border-gold/40 p-6 text-center space-y-4 shadow-2xl">
             <div>
               <h2 className="font-display text-xl font-bold uppercase text-white">
                 Allenamento Salvato!
@@ -488,32 +485,30 @@ export default function WorkoutPreview() {
                   onClick={() => naviga('/crea')}
                   className="w-full rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 py-3.5 font-display text-sm font-bold uppercase text-white shadow-lg glow-cyan"
                 >
-                  📅 Torna alla Settimana
+                  Torna alla Settimana
                 </button>
               )}
               <div className="grid grid-cols-2 gap-2">
                 <button onClick={() => { void eliminaAppenaSalvata() }} className="rounded-xl border border-red-500/40 bg-red-500/10 py-3 text-xs font-bold uppercase text-red-300">
-                  🗑 Non mi piace, elimina
+                  Non mi piace, elimina
                 </button>
                 <button onClick={creaNuovo} className="rounded-xl border border-cyan-500/40 bg-cyan-500/10 py-3 text-xs font-bold uppercase text-cyan-200">
-                  ✨ Creane uno nuovo
+                  Creane uno nuovo
                 </button>
               </div>
               <button
                 onClick={() => naviga('/salvati')}
-                className={`w-full rounded-xl py-3.5 font-display text-sm font-bold uppercase text-white shadow-lg ${
-                  weeklyProgram && weeklyProgram.config.program_kind === 'program' && weeklyProgram.week.length > 1
-                    ? 'glass-card !text-slate-300 hover:!text-white'
-                    : 'bg-gradient-to-r from-emerald-500 to-teal-600 glow-emerald'
-                }`}
+                className={weeklyProgram && weeklyProgram.config.program_kind === 'program' && weeklyProgram.week.length > 1
+                  ? 'w-full rounded-xl glass-card py-3.5 font-display text-sm font-bold uppercase text-slate-300 hover:text-white'
+                  : 'btn text-sm'}
               >
-                📂 Vai alla Libreria Salvati
+                Vai alla Libreria Salvati
               </button>
               <button
                 onClick={() => naviga('/')}
                 className="w-full rounded-xl glass-card py-3 font-display text-xs font-bold uppercase text-slate-300 hover:text-white"
               >
-                🏠 Torna alla Home
+                Torna alla Home
               </button>
             </div>
           </div>

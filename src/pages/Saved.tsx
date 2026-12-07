@@ -1,3 +1,4 @@
+import { Icona } from '../components/Icona'
 import { schedaLungaPreesistente } from '../features/cartella/esclusioni'
 import { useCallback, useEffect, useState } from 'react'
 import { BackButton } from '../components/BackButton'
@@ -144,7 +145,7 @@ export default function Saved() {
         </div>
         <button
           onClick={() => naviga('/crea')}
-          className="rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-3.5 py-2 font-display text-xs font-bold uppercase text-white shadow-md glow-cyan"
+          className="rounded-xl border border-gold/60 bg-gold/10 px-3.5 py-2 font-display text-xs font-bold uppercase text-gold"
         >
           + Nuova Scheda
         </button>
@@ -181,7 +182,7 @@ export default function Saved() {
           {pianoCoach && (
             <div className="rounded-2xl glass-card border border-cyan-500/40 p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <button className="text-left font-display font-bold text-white" onClick={() => { const t = prompt('Nuovo nome del programma', pianoCoach.plan.titolo); if (t && t.trim()) void rinominaPiano(t).catch((e) => setErrore(e.message)) }}>{pianoCoach.plan.titolo} <span className="text-xs text-slate-400">✏️</span></button>
+                <button aria-label={`Rinomina ${pianoCoach.plan.titolo}`} className="text-left font-display font-bold text-white" onClick={() => { const t = prompt('Nuovo nome del programma', pianoCoach.plan.titolo); if (t && t.trim()) void rinominaPiano(t).catch((e) => setErrore(e.message)) }}>{pianoCoach.plan.titolo} <Icona nome="matita" className="ml-1 inline h-3.5 w-3.5 text-slate-400" /></button>
                 <span className="rounded-full bg-cyan-500/15 px-2 py-0.5 font-data text-[10px] uppercase text-cyan-300">Protocollo del coach · v{pianoCoach.version}</span>
               </div>
               <ol className="space-y-2">
@@ -189,8 +190,8 @@ export default function Saved() {
                   <li key={i} className={`flex items-center justify-between gap-2 rounded-xl border p-2.5 ${i === pianoCoach.next_index ? 'border-cyan-400/60' : 'border-edge'}`}>
                     <span className="text-sm text-white">{String.fromCharCode(65 + i)} · {sd.nome} <span className="text-[11px] text-slate-400">{sd.esercizi.length} esercizi{i === pianoCoach.next_index ? ' · prossima' : ''}</span></span>
                     <span className="flex gap-1.5">
-                      <button className="rounded-lg border border-cyan-500/40 px-2.5 py-1.5 text-xs text-cyan-200" aria-label={`Modifica ${sd.nome}`} onClick={() => naviga(`/modifica?coach=${i}`)}>✏️</button>
-                      <button className="rounded-lg bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-300" onClick={() => iniziaSedutaCoach(i)}>▶ Inizia</button>
+                      <button className="rounded-lg border border-cyan-500/40 px-2.5 py-1.5 text-xs text-cyan-200" aria-label={`Modifica ${sd.nome}`} onClick={() => naviga(`/modifica?coach=${i}`)}><Icona nome="matita" className="h-4 w-4" /></button>
+                      <button className="rounded-lg border border-gold/50 bg-gold/10 px-3 py-1.5 text-xs font-bold text-gold" onClick={() => iniziaSedutaCoach(i)}>Inizia</button>
                     </span>
                   </li>
                 ))}
@@ -203,7 +204,7 @@ export default function Saved() {
                   void eliminaPiano(pianoCoach.id).then(() => naviga('/coach')).catch(() => setErrore('Programma non eliminato. Riprova.'))
                 }}
               >
-                🗑 Elimina e creane uno nuovo
+                Elimina e creane uno nuovo
               </button>
             </div>
           )}
@@ -220,7 +221,7 @@ export default function Saved() {
               <SwipeToDeleteRow confirmLabel={`Eliminare il programma “${p.name}”?`} onDelete={() => eliminaProg(p)}>
                 <div className="rounded-2xl glass-card border border-edge p-4 space-y-2">
                   <div className="flex items-center justify-between">
-                    <button className="text-left font-display font-bold text-white" onClick={() => { void rinominaProg(p) }}>{p.name} <span className="text-xs text-slate-400">✏️</span></button>
+                    <button aria-label={`Rinomina ${p.name}`} className="text-left font-display font-bold text-white" onClick={() => { void rinominaProg(p) }}>{p.name} <Icona nome="matita" className="ml-1 inline h-3.5 w-3.5 text-slate-400" /></button>
                     <span className="rounded-full bg-steel px-2 py-0.5 font-data text-[10px] uppercase text-slate-400">
                       {index === 0 ? 'Più recente' : 'Vecchio programma'}
                     </span>
@@ -232,7 +233,7 @@ export default function Saved() {
                     <button onClick={() => apriProgramma(p)} className="rounded-xl glass-card py-2.5 font-display text-xs font-bold uppercase text-slate-300 hover:text-white">
                       Apri la settimana
                     </button>
-                    <button aria-label="Elimina definitivamente" onClick={() => { if (confirm(`Eliminare definitivamente il programma “${p.name}”?`)) void eliminaProg(p) }} className="rounded-xl border border-red-500/40 bg-red-500/10 px-3 text-sm text-red-300">🗑</button>
+                    <button aria-label="Elimina definitivamente" onClick={() => { if (confirm(`Eliminare definitivamente il programma “${p.name}”?`)) void eliminaProg(p) }} className="rounded-xl border border-red-500/40 bg-red-500/10 px-3 text-sm text-red-300"><Icona nome="cestino" className="h-4 w-4" /></button>
                   </div>
                 </div>
               </SwipeToDeleteRow>
@@ -252,7 +253,6 @@ export default function Saved() {
 
       {sezioneAttiva === 'mie' && visibili?.length === 0 && (
         <div className="rounded-2xl glass-card p-6 text-center space-y-3 border border-dashed border-edge">
-          <div className="text-3xl">📂</div>
           <h2 className="font-display text-lg font-bold text-white uppercase">
             Nessuna scheda salvata
           </h2>
@@ -280,7 +280,7 @@ export default function Saved() {
                   <div>
                     <div className="flex items-center gap-2">
                       <button className="text-left font-display font-bold text-base text-white" onClick={() => { void rinomina(s) }} aria-label={`Rinomina ${s.name}`}>
-                        {s.name} <span className="text-xs font-normal text-slate-400">✏️</span>
+                        {s.name} <Icona nome="matita" className="ml-1 inline h-3.5 w-3.5 text-slate-400" />
                       </button>
                       {doppi.has(s.name.trim().toLowerCase()) && <span className="rounded-full bg-amber-400/15 px-2 py-0.5 font-data text-[10px] uppercase text-amber-300">Nome doppio</span>}
                       {s.favorite && (
@@ -301,33 +301,33 @@ export default function Saved() {
                   </button>
                 </div>
 
-                {/* 1-Tap Action Row · elimina: pulsante 🗑 (25/09) oppure swipe sulla card */}
+                {/* 1-Tap Action Row · elimina: pulsante (25/09) oppure swipe sulla card */}
                 <div className="grid grid-cols-[1fr_1fr_auto_auto] gap-2 border-t border-edge/60 pt-3">
                   <button
                     onClick={() => apri(s, true)}
-                    className="rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 py-2.5 font-display text-xs font-bold uppercase text-white shadow-md glow-emerald active:scale-[0.98]"
+                    className="rounded-xl border border-gold/60 bg-gold/10 py-2.5 font-display text-xs font-bold uppercase text-gold active:scale-[0.98]"
                   >
-                    ▶ Inizia
+                    Inizia
                   </button>
                   <button
                     onClick={() => apri(s, false)}
                     className="rounded-xl glass-card py-2.5 font-display text-xs font-bold uppercase text-slate-300 hover:text-white"
                   >
-                    👁️ Dettagli
+                    Dettagli
                   </button>
                   <button
                     aria-label={`Modifica ${s.name}`}
                     onClick={() => naviga(`/modifica?s=${s.id}`)}
                     className="rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-3 text-sm text-cyan-200"
                   >
-                    ✏️
+                    <Icona nome="matita" className="h-4 w-4" />
                   </button>
                   <button
                     aria-label="Elimina definitivamente"
                     onClick={() => { if (confirm(`Eliminare definitivamente “${s.name}”?`)) void elimina(s) }}
                     className="rounded-xl border border-red-500/40 bg-red-500/10 px-3 text-sm text-red-300"
                   >
-                    🗑
+                    <Icona nome="cestino" className="h-4 w-4" />
                   </button>
                 </div>
               </div>

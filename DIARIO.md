@@ -5,6 +5,15 @@
 
 ## Voci per data (dalla più recente)
 
+### 2026-12-07 — F5: grafica uniforme (Claude Opus 5.5 capo, rilettura Gemini)
+- **Fatto:** emoji sostituite da icone a linea o tolte; gradienti verdi/viola/fucsia via; pulsanti secondari a
+  contorno oro (`.btn-sec`, `.chip-on`); confronto di Analizza a schede (niente scorrimento di lato); Coach in Manrope.
+- **Rotture durante il lavoro:** script Python con percorsi Windows (backslash) fallito al primo giro; nel Runner due
+  pulsanti oro pieni (Audio ON + Comincia). Rilettura agy DA CORREGGERE: emoji nel cassetto Coach, frecce ⬇⬆,
+  aria-label dei titoli rinominabili, testi lunghi in Analizza, doppi pulsanti oro, codice morto: corretti.
+- **Verifica:** 456/456 test (nuovo `grafica.test.ts`, provato anche con un file finto con emoji: fallisce come deve),
+  tsc, eslint; foto 412/1366; nessun errore JS.
+
 ### 2026-12-07 — F4: navigazione semplice Oggi / Schede / Progressi / Coach (Claude Opus 5.5 capo, rilettura Gemini)
 - **Richiesta (utente):** app semplice e intuitiva: aprire e iniziare la seduta in un tocco, schede salvate facili.
 - **Fatto:** barra in basso a 4 voci con icone disegnate; Oggi con seduta del programma, chip per cambiarla, tasto

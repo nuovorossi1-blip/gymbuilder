@@ -1,3 +1,4 @@
+import { Icona } from '../components/Icona'
 /**
  * Coach (Fasi 3-4, 25/09).
  *  - Primo colloquio in chat -> proposta di piano verificata dal codice -> Accetta.
@@ -87,8 +88,8 @@ function Sedute({ plan, prossima, onInizia }: { plan: CoachPlan; prossima?: numb
           )}
           {onInizia && (
             <div className="mt-2 grid grid-cols-[auto_1fr] gap-2">
-              <button onClick={() => vaiA(`/modifica?coach=${i}`)} className="rounded-lg border border-cyan-500/40 px-3 py-2 text-xs font-bold text-cyan-200">✏️ Modifica</button>
-              <button className="rounded-lg bg-emerald-500/15 py-2 text-xs font-bold uppercase text-emerald-300" onClick={() => onInizia(i)}>▶ Inizia {sd.nome}</button>
+              <button onClick={() => vaiA(`/modifica?coach=${i}`)} className="rounded-lg border border-cyan-500/40 px-3 py-2 text-xs font-bold text-cyan-200">Modifica</button>
+              <button className="rounded-lg border border-gold/50 bg-gold/10 py-2 text-xs font-bold uppercase text-gold" onClick={() => onInizia(i)}>Inizia {sd.nome}</button>
             </div>
           )}
         </li>
@@ -511,12 +512,12 @@ export default function Coach() {
         </p>
 
         <div className="mt-5 grid grid-cols-2 gap-2">
-          <button className="rounded-xl border border-cyan-500/40 bg-cyan-500/10 py-3 text-sm font-bold text-cyan-200" onClick={() => { void apriChat() }}>💬 Parla col coach</button>
+          <button className="rounded-xl border border-cyan-500/40 bg-cyan-500/10 py-3 text-sm font-bold text-cyan-200" onClick={() => { void apriChat() }}>Parla col coach</button>
           <button className="col-span-2 order-last rounded-xl border border-edge py-2.5 text-xs text-slate-300" onClick={() => { void nuova('chat') }}>
-            ✎ Nuova chat con il coach
+            Nuova chat con il coach
           </button>
           <button className={`rounded-xl border py-3 text-sm font-bold ${traGiorni <= 0 ? 'border-amber-400/60 bg-amber-400/10 text-amber-200' : 'border-edge text-slate-300'}`} onClick={() => { void iniziaControllo() }}>
-            📋 {traGiorni <= 0 ? 'È ora del controllo' : `Controllo tra ${traGiorni} gg`}
+            {traGiorni <= 0 ? 'È ora del controllo' : `Controllo tra ${traGiorni} gg`}
           </button>
         </div>
 
@@ -527,7 +528,7 @@ export default function Coach() {
               {storicoChat.slice(0, 5).map((c) => (
                 <li key={c.id}>
                   <button className="w-full rounded-xl border border-edge px-3 py-2 text-left" onClick={() => vai('chat', c.id)}>
-                    <span className="block truncate text-sm text-chalk">💬 {c.titolo}</span>
+                    <span className="block truncate text-sm text-chalk">{c.titolo}</span>
                     <span className="block text-[11px] text-slate2">{new Date(c.ultimo).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })}</span>
                   </button>
                 </li>
@@ -553,7 +554,7 @@ export default function Coach() {
                     {v.note && <span className="block">{v.note}</span>}
                   </span>
                   {v.id !== piano.id && (
-                    <button aria-label={`Elimina versione ${v.version}`} className="shrink-0 rounded-lg border border-edge px-2 py-1 text-[11px]" onClick={() => { if (confirm(`Eliminare definitivamente la versione ${v.version}?`)) void eliminaPiano(v.id) }}>🗑</button>
+                    <button aria-label={`Elimina versione ${v.version}`} className="shrink-0 rounded-lg border border-edge px-2 py-1 text-[11px]" onClick={() => { if (confirm(`Eliminare definitivamente la versione ${v.version}?`)) void eliminaPiano(v.id) }}><Icona nome="cestino" className="h-4 w-4" /></button>
                   )}
                 </li>
               ))}
@@ -566,7 +567,7 @@ export default function Coach() {
           <FileCartella catalog={catalogo} cartella={cartella} onCartella={async (c) => { await salvaCartella(c) }} compatto />
         </section>
         <button className="mt-8 w-full rounded-xl border border-red-500/40 bg-red-500/10 py-3 text-sm font-bold text-red-300" onClick={() => { void eliminaEPrepraNuovo() }}>
-          🗑 Non mi piace: elimina e creane uno nuovo
+          Non mi piace: elimina e creane uno nuovo
         </button>
         <button className="mt-2 w-full rounded-xl border border-edge py-3 text-sm text-slate2" onClick={() => { if (confirm('Rifare il primo colloquio da capo? Il piano attuale resta valido finché non ne accetti uno nuovo.')) { void cancellaConversazione('colloquio'); setAperta('colloquio') } }}>
           Rifai il colloquio da capo
@@ -647,9 +648,9 @@ export default function Coach() {
       <header className="shrink-0 border-b border-edge bg-ink/95 px-3 pb-2 pt-[max(1rem,env(safe-area-inset-top))]">
         <div className="flex items-center gap-2">
           <button className="flex h-10 shrink-0 items-center gap-1 rounded-full border border-cyan-500/50 bg-cyan-500/15 px-3 text-sm font-bold text-cyan-100" onClick={indietro} aria-label="Indietro">← <span className="hidden min-[380px]:inline">Indietro</span></button>
-          <h1 className="min-w-0 flex-1 truncate font-sans text-base font-semibold">{titolo}</h1>
-          <button className="shrink-0 rounded-lg border border-edge px-2.5 py-1.5 text-sm" aria-label="Nuova chat" disabled={attesa} onClick={() => { void nuova('chat') }}>✎</button>
-          <button className="shrink-0 rounded-lg border border-cyan-500/40 px-2.5 py-1.5 text-sm text-cyan-200" aria-label="Conversazioni" aria-expanded={cassetto} onClick={() => setCassetto(true)}>☰</button>
+          <h1 className="min-w-0 flex-1 truncate font-body text-base font-semibold">{titolo}</h1>
+          <button className="shrink-0 rounded-lg border border-edge px-2.5 py-1.5 text-sm" aria-label="Nuova chat" disabled={attesa} onClick={() => { void nuova('chat') }}><Icona nome="matita" className="h-4 w-4" /></button>
+          <button className="shrink-0 rounded-lg border border-cyan-500/40 px-2.5 py-1.5 text-sm text-cyan-200" aria-label="Conversazioni" aria-expanded={cassetto} onClick={() => setCassetto(true)}><Icona nome="menu" className="h-4 w-4" /></button>
         </div>
       </header>
 
@@ -663,20 +664,20 @@ export default function Coach() {
               <button className="rounded-lg px-2 py-1 text-lg text-slate2" aria-label="Chiudi" onClick={() => setCassetto(false)}>✕</button>
             </div>
             <div className="space-y-1 px-3">
-              <button className="w-full rounded-xl bg-cyan-500/15 px-3 py-2.5 text-left text-sm font-bold text-cyan-200" onClick={() => { void nuova('chat') }}>✎ Nuova chat</button>
-              {piano && <button className="w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-steel" onClick={() => { void nuova('cambio') }}>✏️ Cambia il programma</button>}
-              {piano && <button className="w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-steel" onClick={() => { void nuova('controllo') }}>📋 Fai il controllo</button>}
-              <button className="w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-steel" onClick={() => { void nuova('programma') }}>🆕 Programma nuovo</button>
-              {scheletro && <button className="w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-steel" onClick={() => { setCassetto(false); void costruisciDalloScheletro(kind) }}>🧱 Scheda automatica dell’app (senza il coach)</button>}
-              {piano && <button className="w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-steel" onClick={() => { setCassetto(false); vai(null) }}>🗓 Il mio programma</button>}
+              <button className="w-full rounded-xl bg-cyan-500/15 px-3 py-2.5 text-left text-sm font-bold text-cyan-200" onClick={() => { void nuova('chat') }}>Nuova chat</button>
+              {piano && <button className="w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-steel" onClick={() => { void nuova('cambio') }}>Cambia il programma</button>}
+              {piano && <button className="w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-steel" onClick={() => { void nuova('controllo') }}>Fai il controllo</button>}
+              <button className="w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-steel" onClick={() => { void nuova('programma') }}>Programma nuovo</button>
+              {scheletro && <button className="w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-steel" onClick={() => { setCassetto(false); void costruisciDalloScheletro(kind) }}>Scheda automatica dell’app (senza il coach)</button>}
+              {piano && <button className="w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-steel" onClick={() => { setCassetto(false); vai(null) }}>Il mio programma</button>}
             </div>
             <p className="mt-4 px-4 pb-1 text-[11px] uppercase tracking-wider text-slate2">Recenti</p>
             <ul className="flex-1 space-y-0.5 overflow-y-auto px-3 pb-6">
               {(haColloquio || !piano) && (
-                <li className="flex items-center"><button className={`min-w-0 flex-1 truncate rounded-lg px-3 py-2 text-left text-sm ${valoreMenu === 'colloquio' ? 'bg-steel text-white' : 'text-slate-300'}`} onClick={() => scegliConversazione('colloquio')}>🧑‍🏫 {conosciuto ? 'Colloquio / ripresa' : 'Primo colloquio'}</button>{haColloquio && <button className="shrink-0 px-3 py-2 text-sm text-slate2 hover:text-red-300" aria-label="Elimina il colloquio" onClick={() => { void eliminaChat('colloquio') }}>🗑</button>}</li>
+                <li className="flex items-center"><button className={`min-w-0 flex-1 truncate rounded-lg px-3 py-2 text-left text-sm ${valoreMenu === 'colloquio' ? 'bg-steel text-white' : 'text-slate-300'}`} onClick={() => scegliConversazione('colloquio')}>{conosciuto ? 'Colloquio / ripresa' : 'Primo colloquio'}</button>{haColloquio && <button className="shrink-0 px-3 py-2 text-sm text-slate2 hover:text-red-300" aria-label="Elimina il colloquio" onClick={() => { void eliminaChat('colloquio') }}><Icona nome="cestino" className="h-4 w-4" /></button>}</li>
               )}
               {haControllo && (
-                <li className="flex items-center"><button className={`min-w-0 flex-1 truncate rounded-lg px-3 py-2 text-left text-sm ${valoreMenu === 'controllo' ? 'bg-steel text-white' : 'text-slate-300'}`} onClick={() => scegliConversazione('controllo')}>📋 Ultimo controllo</button><button className="shrink-0 px-3 py-2 text-sm text-slate2 hover:text-red-300" aria-label="Elimina il controllo" onClick={() => { void eliminaChat('controllo') }}>🗑</button></li>
+                <li className="flex items-center"><button className={`min-w-0 flex-1 truncate rounded-lg px-3 py-2 text-left text-sm ${valoreMenu === 'controllo' ? 'bg-steel text-white' : 'text-slate-300'}`} onClick={() => scegliConversazione('controllo')}>Ultimo controllo</button><button className="shrink-0 px-3 py-2 text-sm text-slate2 hover:text-red-300" aria-label="Elimina il controllo" onClick={() => { void eliminaChat('controllo') }}><Icona nome="cestino" className="h-4 w-4" /></button></li>
               )}
               {storicoChat.map((c) => (
                 <li key={c.id}>
@@ -685,7 +686,7 @@ export default function Coach() {
                       <span className="block truncate">{c.titolo}</span>
                       <span className="block text-[11px] text-slate2">{new Date(c.ultimo).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })}</span>
                     </button>
-                    <button className="shrink-0 px-3 py-2 text-sm text-slate2 hover:text-red-300" aria-label={`Elimina la chat ${c.titolo}`} onClick={() => { void eliminaChat('chat', c.id) }}>🗑</button>
+                    <button className="shrink-0 px-3 py-2 text-sm text-slate2 hover:text-red-300" aria-label={`Elimina la chat ${c.titolo}`} onClick={() => { void eliminaChat('chat', c.id) }}><Icona nome="cestino" className="h-4 w-4" /></button>
                   </div>
                 </li>
               ))}
@@ -696,7 +697,7 @@ export default function Coach() {
         </div>
       )}
 
-      <div ref={listaRef} className="min-w-0 flex-1 space-y-5 overflow-y-auto overflow-x-hidden overscroll-contain px-4 py-4 font-sans text-[15px] leading-relaxed">
+      <div ref={listaRef} className="min-w-0 flex-1 space-y-5 overflow-y-auto overflow-x-hidden overscroll-contain px-4 py-4 font-body text-[15px] leading-relaxed">
         {visibili.length === 0 && <p className="text-sm text-slate2">{spiegazione}</p>}
         {kind === 'colloquio' && visibili.length === 0 && (
           <button className="btn" disabled={attesa || !catalogo.length} onClick={() => { void invia('colloquio', conosciuto ? 'Ciao, riprendiamo: hai la mia cartella.' : 'Ciao, iniziamo il colloquio.') }}>{conosciuto ? 'Riprendi con il coach' : 'Inizia il colloquio'}</button>
@@ -722,12 +723,12 @@ export default function Coach() {
         ))}
         {kind === 'colloquio' && !attesa && visibili.length >= 6 && !visibili.some((m) => (m.meta as MetaCoach | null)?.piano) && (
           <button className="w-full rounded-xl border border-amber-400/50 bg-amber-400/10 py-3 text-sm font-bold text-amber-200" onClick={() => { void invia('colloquio', 'Consegna adesso il piano completo dentro "piano", con una breve spiegazione della logica.', true) }}>
-            📋 Genera il programma adesso
+            Genera il programma adesso
           </button>
         )}
         {(kind === 'colloquio' || kind === 'chat') && !attesa && scheletro && visibili.length >= 2 && !ultimaPropostaValida && (
           <button className="w-full rounded-xl border border-cyan-500/40 bg-cyan-500/10 py-3 text-sm font-bold text-cyan-200" onClick={() => { void costruisciDalloScheletro(kind) }}>
-            🧱 Scheda automatica dell’app (senza il coach)
+            Scheda automatica dell’app (senza il coach)
           </button>
         )}
         {attesa && <p className="animate-pulse text-sm text-slate2" role="status">Sto scrivendo…</p>}
@@ -738,14 +739,14 @@ export default function Coach() {
         <div className="flex shrink-0 items-end gap-2 border-t border-edge bg-ink px-3 py-2">
           <textarea
             ref={inputRef}
-            className="input min-w-0 flex-1 resize-none rounded-2xl !py-2.5 font-sans text-base leading-snug"
+            className="input min-w-0 flex-1 resize-none rounded-2xl !py-2.5 font-body text-base leading-snug"
             rows={Math.min(4, Math.max(1, testo.split('\n').length, Math.ceil(testo.length / 34)))}
             placeholder="Scrivi un messaggio…"
             value={testo}
             onChange={(e) => setTesto(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(pointer: fine)').matches) { e.preventDefault(); inviaDalCampo() } }}
           />
-          <button className="h-11 w-11 shrink-0 rounded-xl bg-cyan-500/25 text-lg font-bold text-cyan-200 disabled:opacity-40" aria-label="Invia" disabled={attesa || !testo.trim()} onClick={inviaDalCampo}>➤</button>
+          <button className="h-11 w-11 shrink-0 rounded-xl bg-cyan-500/25 text-lg font-bold text-cyan-200 disabled:opacity-40" aria-label="Invia" disabled={attesa || !testo.trim()} onClick={inviaDalCampo}><Icona nome="invia" className="mx-auto h-5 w-5" /></button>
         </div>
       )}
     </main>
@@ -773,14 +774,14 @@ function Bolla({ m, ultimo, attesa, haPiano, onOpzione, onAccetta, onDomanda, on
   if (m.role === 'utente') return (
     <div className="ml-12 flex flex-col items-end">
       <p className={`whitespace-pre-line break-words rounded-3xl px-4 py-2.5 ${meta.accettato ? 'bg-emerald-500/15 text-emerald-200' : 'bg-steel text-chalk'}`}>{m.content}</p>
-      {onCorreggi && <button className="mt-1 text-[11px] text-slate2 underline" onClick={onCorreggi}>✏️ Modifica</button>}
+      {onCorreggi && <button className="mt-1 text-[11px] text-slate2 underline" onClick={onCorreggi}>Modifica</button>}
     </div>
   )
   const proposta = !!meta.piano || !!meta.calorie || !!meta.controllo
   const caricoCatalogo = !!meta.piano && !meta.esito
   const bloccato = caricoCatalogo || !!meta.esito?.errori.length
   const fuoriScheletro = meta.erroriScheletro ?? []
-  const etichetta = meta.piano ? (haPiano ? '✅ Mi piace, salva le modifiche' : '✅ Mi piace, salvalo') : meta.controllo ? 'Salva il controllo' : `Passa a ${meta.calorie} kcal`
+  const etichetta = meta.piano ? (haPiano ? 'Mi piace, salva le modifiche' : 'Mi piace, salvalo') : meta.controllo ? 'Salva il controllo' : `Passa a ${meta.calorie} kcal`
   return (
     <div className="min-w-0 space-y-3">
       <div className="break-words text-chalk"><Markdown testo={m.content} /></div>
@@ -795,7 +796,7 @@ function Bolla({ m, ultimo, attesa, haPiano, onOpzione, onAccetta, onDomanda, on
           )}
           {meta.piano && (
             <>
-              <p className="break-words font-display text-base font-bold uppercase text-cyan-200">📋 {haPiano ? 'Ecco il programma aggiornato' : 'Ecco il tuo programma'}: {meta.piano.titolo}</p>
+              <p className="break-words font-display text-base font-bold uppercase text-cyan-200">{haPiano ? 'Ecco il programma aggiornato' : 'Ecco il tuo programma'}: {meta.piano.titolo}</p>
               {meta.piano.note && <p className="break-words text-[12px] leading-relaxed text-slate2">{meta.piano.note}</p>}
               {/* Programma e volume ripiegati: la chat resta leggibile sul telefono. */}
               <details open={!haPiano && ultimo} className="rounded-xl border border-edge">
@@ -840,12 +841,12 @@ function Bolla({ m, ultimo, attesa, haPiano, onOpzione, onAccetta, onDomanda, on
                 const avviso = fuoriScheletro.length ? ` Non segue le tue regole in ${fuoriScheletro.length} punti.` : ''
                 if (confirm(`Salvare questa versione del programma, non l'ultima proposta?${avviso}`)) onAccetta(meta)
               }}
-            >💾 Salva questa versione</button>
+            >Salva questa versione</button>
           )}
           {ultimo && (
             <div className="grid grid-cols-2 gap-2">
-              <button className="rounded-xl border border-edge py-2.5 text-xs" onClick={onDomanda}>❓ Ho una domanda / cambio qualcosa</button>
-              {meta.piano && <button className="rounded-xl border border-edge py-2.5 text-xs" onClick={() => onScarica(meta.piano!)}>⬇ Scarica .md</button>}
+              <button className="rounded-xl border border-edge py-2.5 text-xs" onClick={onDomanda}>Ho una domanda / cambio qualcosa</button>
+              {meta.piano && <button className="rounded-xl border border-edge py-2.5 text-xs" onClick={() => onScarica(meta.piano!)}>Scarica .md</button>}
             </div>
           )}
         </div>

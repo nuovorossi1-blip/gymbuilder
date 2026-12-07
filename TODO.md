@@ -5,7 +5,7 @@
 - [x] (07/12) F2b Metodo 6-7-6 (fatta, commit locale; l'utente lo attiva dalla Cartella).
 - [x] (07/12) F3 Progressi (fatta, commit locale).
 - [x] (07/12) F4 navigazione (fatta, commit locale).
-- [ ] (07/12) F5 grafica (`PIANO.md`).
+- [x] (07/12) F5 grafica (fatta).
 - [ ] (07/12) Push finale (APK + Vercel) a lavoro verificato; poi spegnere la copia di prova sulla porta 3011.
 
 - [ ] (04/11) Rossi: riprovare in chat "dorso a 3 serie" (serie_cliente) e il campo Serie in Modifica scheda; confermare il download APK da https://gym.redapp.dev/GymBuilder.apk.

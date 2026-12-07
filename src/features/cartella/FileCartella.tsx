@@ -79,9 +79,9 @@ export function FileCartella({ catalog, cartella, onCartella, pianoProposto, com
   return (
     <div className={compatto ? '' : 'mt-5'}>
       <div className="grid grid-cols-2 gap-2">
-        <button className="rounded-xl border border-edge py-3 text-sm" onClick={scarica}>⬇ Scarica .md</button>
+        <button className="rounded-xl border border-edge py-3 text-sm" onClick={scarica}>Scarica .md</button>
         <label className="cursor-pointer rounded-xl border border-edge py-3 text-center text-sm">
-          ⬆ Carica .md
+          Carica .md
           <input type="file" accept=".md,.txt,text/markdown,text/plain" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) void carica(f); e.target.value = '' }} />
         </label>
       </div>

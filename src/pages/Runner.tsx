@@ -1,3 +1,4 @@
+import { Icona } from '../components/Icona'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../features/auth/AuthProvider'
@@ -493,7 +494,7 @@ export default function Runner() {
     return (
       <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-zinc-950/95 backdrop-blur-xl animate-fade-in text-center px-4">
         <span className="eyebrow text-amber-400 font-bold tracking-widest text-sm uppercase mb-4">
-          🔥 PREPARATI ALL'ALLENAMENTO
+          PREPARATI ALL'ALLENAMENTO
         </span>
         <div key={countdown} className="font-data text-[9rem] leading-none font-black text-amber-300 animate-pulse drop-shadow-[0_0_35px_rgba(245,158,11,0.5)]">
           {countdown === 0 ? 'VIA!' : countdown}
@@ -958,7 +959,7 @@ export default function Runner() {
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 animate-fade-in text-center">
               <div className="w-full max-w-sm rounded-2xl bg-zinc-900 border border-red-500/50 p-6 text-center space-y-4 shadow-2xl">
                 <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-500/20 text-2xl text-red-400 border border-red-500/40">
-                  ⚠️
+                  <Icona nome="avviso" className="h-6 w-6" />
                 </div>
                 <div>
                   <h2 className="font-display text-xl font-bold uppercase text-white">
@@ -1038,7 +1039,7 @@ export default function Runner() {
               <span className={`mt-3 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold uppercase tracking-wider ${
                 inLavoro ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40' : 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
               }`}>
-                {inLavoro ? '🔥 LAVORO INTENSO' : '⏸️ RECUPERO ATTIVO'}
+                {inLavoro ? 'LAVORO INTENSO' : 'RECUPERO ATTIVO'}
               </span>
             </div>
           </div>
@@ -1049,7 +1050,7 @@ export default function Runner() {
               className="w-full rounded-xl border border-edge py-3.5 font-data text-[12px] uppercase tracking-[0.14em] text-white active:bg-steel bg-steel/80 shadow-md"
               onClick={toggleMetconPause}
             >
-              {metconInPausa ? '▶ Riprendi Timer' : '⏸️ Pausa Timer'}
+              {metconInPausa ? 'Riprendi Timer' : 'Pausa Timer'}
             </button>
             <div className="grid grid-cols-2 gap-2.5">
               <button
@@ -1062,7 +1063,7 @@ export default function Runner() {
                 className="rounded-xl border border-red-500/40 bg-red-500/10 py-3.5 font-data text-[11px] font-bold uppercase tracking-[0.14em] text-red-300 active:bg-red-500/20 shadow-md"
                 onClick={interrompiAllenamento}
               >
-                🗑️ Elimina Sessione
+                Elimina Sessione
               </button>
             </div>
           </div>
@@ -1075,7 +1076,7 @@ export default function Runner() {
       <div className="px-5 pt-12 pb-8">
         <div className="flex justify-between">
           <button className="font-data text-[11px] uppercase tracking-[0.14em] text-slate2" onClick={() => setMetconFase('via')}>← Indietro</button>
-          <button className="font-data text-[11px] uppercase tracking-[0.14em] text-red-300" onClick={interrompiAllenamento}>🗑️ Elimina</button>
+          <button className="font-data text-[11px] uppercase tracking-[0.14em] text-red-300" onClick={interrompiAllenamento}>Elimina</button>
         </div>
         <p className="eyebrow mb-3 mt-6">Metcon finito</p>
         <h1 className="font-display font-extrabold uppercase leading-[0.9] tracking-tight text-[2.2rem]">
@@ -1099,7 +1100,7 @@ export default function Runner() {
             setFinito(true)
           }}
         >
-          💾 Salva e concludi
+          Salva e concludi
         </button>
       </div>
     )
@@ -1127,7 +1128,7 @@ export default function Runner() {
         {/* FST-7: 30-45s fra le 7 serie non è tempo morto — alterna posa/contrazione e
             allungamento fasciale, seguendo la serie appena completata (fase.serie). */}
         {es.note === 'fst7_finisher' && (
-          <div className={`slab mt-8 text-center ${fase.serie % 2 === 1 ? '!border-fuchsia-400/40' : '!border-cyan-400/40'}`}>
+          <div className={`slab mt-8 text-center ${fase.serie % 2 === 1 ? '!border-coral/40' : '!border-cyan-400/40'}`}>
             {fase.serie % 2 === 1 ? (
               <>
                 <p className="text-[15px] font-medium">Posa · Contrazione isometrica massimale (10s)</p>
@@ -1228,7 +1229,7 @@ export default function Runner() {
             </span>
           )}
           {es.note === 'fst7_finisher' && (
-            <span className="rounded-full border border-fuchsia-400/40 bg-fuchsia-400/15 px-2 py-0.5 text-fuchsia-300">
+            <span className="rounded-full border border-coral/40 bg-coral/15 px-2 py-0.5 text-coral">
               FST-7 · serie {fase.serie}/7
             </span>
           )}
@@ -1257,7 +1258,7 @@ export default function Runner() {
 
       {es.prestazione && (
         <label className="mt-4 block rounded-xl border border-cyan-500/40 bg-cyan-500/5 p-3">
-          <span className="eyebrow mb-1.5 block text-cyan-300">🎯 Esercizio da migliorare · ripetizioni pulite in questa serie</span>
+          <span className="eyebrow mb-1.5 block text-cyan-300">Esercizio da migliorare · ripetizioni pulite in questa serie</span>
           <input
             type="number"
             inputMode="numeric"

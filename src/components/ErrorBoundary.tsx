@@ -1,3 +1,4 @@
+import { Icona } from './Icona'
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { logJsError } from '../lib/jsErrorLog'
 
@@ -34,7 +35,7 @@ export class ErrorBoundary extends Component<Props, State> {
     return (
       <div className="min-h-dvh grid place-items-center px-6 text-center">
         <div className="max-w-sm space-y-4">
-          <div className="text-4xl">⚠️</div>
+          <Icona nome="avviso" className="mx-auto h-10 w-10 text-gold" />
           <h1 className="font-display text-xl font-bold uppercase text-white">Qualcosa si è rotto</h1>
           <p className="text-sm text-slate2 leading-relaxed">
             L’app ha incontrato un errore imprevisto. È stato registrato in Profilo → Diagnostica:

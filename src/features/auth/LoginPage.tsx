@@ -125,7 +125,7 @@ export default function LoginPage() {
         {/* 03/11: l'APK si scarica sempre da qui (non dentro l'app installata). */}
         {!Capacitor.isNativePlatform() && (
           <a className="!mt-8 block w-full rounded-xl border border-gold/40 py-3 text-center font-display text-sm font-bold uppercase tracking-wide text-gold" href={APK_URL}>
-            ⬇ Scarica l’app Android (APK)
+            Scarica l’app Android (APK)
           </a>
         )}
       </div>

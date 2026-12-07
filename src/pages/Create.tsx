@@ -665,7 +665,7 @@ function WizardBuilder({
                 active={config.program_kind === 'program'}
                 onClick={() => patch('program_kind', 'program')}
               >
-                🗓️ Programma Settimanale
+                Programma Settimanale
               </Choice>
               <Choice
                 active={config.program_kind === 'single_session'}
@@ -674,7 +674,7 @@ function WizardBuilder({
                   patch('selected_modes', [config.selected_modes[0] ?? 'bodybuilding'])
                 }}
               >
-                ⚡ Sessione Singola Oggi
+                Sessione Singola Oggi
               </Choice>
             </Grid>
           </Field>
@@ -898,7 +898,7 @@ function WizardBuilder({
             </>
           )}
           {isTabata && (
-            <Field title="⏱️ Parametri Timer Tabata / Intervalli">
+            <Field title="Parametri Timer Tabata / Intervalli">
               <div className="space-y-4 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4">
                 {/* 1. Numero di Giri */}
                 <div>
@@ -1006,7 +1006,7 @@ function WizardBuilder({
                 {/* Riepilogo Calcolato Timer */}
                 <div className="rounded-lg border border-amber-500/40 bg-zinc-900/80 p-3 text-xs">
                   <p className="font-bold text-amber-300">
-                    ⏱️ Riepilogo Timer: {config.tabata.rounds} Giri × ({config.tabata.work_sec}s Lavoro / {config.tabata.rest_sec}s Pausa)
+                    Riepilogo Timer: {config.tabata.rounds} Giri × ({config.tabata.work_sec}s Lavoro / {config.tabata.rest_sec}s Pausa)
                   </p>
                   <p className="mt-1 text-slate-300">
                     Durata Totale Timer: <span className="font-bold text-white">{Math.floor((config.tabata.rounds * (config.tabata.work_sec + config.tabata.rest_sec)) / 60)}m {((config.tabata.rounds * (config.tabata.work_sec + config.tabata.rest_sec)) % 60)}s</span>
@@ -1043,7 +1043,7 @@ function WizardBuilder({
               className="mt-3 text-xs uppercase tracking-wider text-cyan-400"
               onClick={() => setAdvanced((old) => !old)}
             >
-              {advanced ? 'Chiudi inventario' : '⚙️ Configurazione avanzata attrezzi'}
+              {advanced ? 'Chiudi inventario' : 'Configurazione avanzata attrezzi'}
             </button>
             {advanced && (
               <div className="mt-3 grid grid-cols-2 gap-2">
@@ -1110,7 +1110,7 @@ function WizardBuilder({
               className="mt-4 text-xs uppercase tracking-wider text-cyan-400"
               onClick={() => setExercisePreferences((old) => !old)}
             >
-              {exercisePreferences ? 'Chiudi avanzate' : '⚙️ Avanzate — esercizi preferiti/esclusi'}
+              {exercisePreferences ? 'Chiudi avanzate' : 'Avanzate — esercizi preferiti/esclusi'}
             </button>
             {exercisePreferences && (
               <div className="mt-3 max-h-80 space-y-2 overflow-y-auto">
@@ -1189,11 +1189,11 @@ function WizardBuilder({
               className="w-2/3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 py-4 font-display font-bold uppercase text-white shadow-lg glow-amber transition-transform active:scale-[0.98] disabled:opacity-40"
             >
               {isTabataOnly
-                ? '▶ INIZIA TABATA'
+                ? 'INIZIA TABATA'
                 : catalog.length
                 ? config.program_kind === 'program'
-                  ? '🚀 Genera Programma'
-                  : '🚀 Genera Sessione'
+                  ? 'Genera Programma'
+                  : 'Genera Sessione'
                 : 'Caricamento…'}
             </button>
           </div>
@@ -1357,7 +1357,7 @@ function WeekView({
                 Giorno {dayIndex + 1} di {program.week.length} · {DAY_LABELS[currentSession.day]}
               </span>
               <span className="text-xs text-slate-400 font-data">
-                Swipe 👈 ➡️ per scorrere i giorni
+                Scorri di lato per cambiare giorno
               </span>
             </div>
 
@@ -1370,7 +1370,7 @@ function WeekView({
                 {currentSession.priority_muscles.map((m) => (
                   <span
                     key={m}
-                    className="rounded-md bg-purple-500/20 border border-purple-500/40 px-2 py-0.5 text-[10px] font-bold text-purple-300 uppercase"
+                    className="rounded-md bg-gold/15 border border-gold/40 px-2 py-0.5 text-[10px] font-bold text-gold uppercase"
                   >
                     Target: {MUSCLE_LABELS[m]}
                   </span>
@@ -1390,13 +1390,13 @@ function WeekView({
                   onClick={() => setEditing(currentSession.id)}
                   className="rounded-xl glass-card py-3 font-display text-xs font-bold uppercase text-slate-300 hover:text-white"
                 >
-                  ✏️ Modifica Slot
+                  Modifica Slot
                 </button>
                 <button
                   onClick={() => onGenerate(currentSession)}
                   className="rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 py-3 font-display text-xs font-bold uppercase text-white shadow-md glow-cyan active:scale-[0.98]"
                 >
-                  ▶ Genera & Apri
+                  Genera & Apri
                 </button>
               </div>
             )}

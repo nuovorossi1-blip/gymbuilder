@@ -100,7 +100,7 @@ export function SwipeToDeleteRow({ children, onDelete, confirmLabel }: SwipeToDe
     <div className="relative overflow-hidden rounded-2xl">
       {dragX > 0 && (
         <div className="absolute inset-0 flex items-center justify-start rounded-2xl bg-red-500/80 pl-5 text-sm font-bold uppercase tracking-wider text-white">
-          🗑️ Elimina
+          Elimina
         </div>
       )}
       <div
