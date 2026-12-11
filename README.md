@@ -59,3 +59,7 @@ A proteggere i dati sono le regole RLS del database.
 ## Licenza
 
 MIT
+
+## Replicarlo su un PC nuovo
+Apri un assistente (Claude, Codex...) nella cartella del progetto e scrivi:
+**"Leggi REPLICA.md e rendi attivo il progetto su questo PC"**. Il file gli dice cosa fare da solo e cosa chiederti.
