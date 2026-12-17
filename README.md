@@ -63,3 +63,5 @@ MIT
 ## Replicarlo su un PC nuovo
 Apri un assistente (Claude, Codex...) nella cartella del progetto e scrivi:
 **"Leggi REPLICA.md e rendi attivo il progetto su questo PC"**. Il file gli dice cosa fare da solo e cosa chiederti.
+
+- **App Garmin (Connect IQ)**: sorgenti e risorse in [`garmin/`](./garmin/) (Forerunner 255 / 255 Music).

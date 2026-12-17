@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 11/12/2026: dentro l'app lo scorrimento da sinistra a destra apre i comandi dell'allenamento,
+         quindi si toglie il gesto di sistema "scorri per uscire" (si esce con i tasti laterali). -->
+    <style name="TemaGymBuilder" parent="@android:style/Theme.DeviceDefault">
+        <item name="android:windowSwipeToDismiss">false</item>
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
+</resources>

@@ -143,6 +143,8 @@ export interface PrescribedExercise {
   prestazione?: boolean
   /** Ripetizioni pulite fatte in ogni serie (indice = serie - 1). */
   logged_reps?: number[]
+  /** 11/12: peso di ogni serie (indice = serie - 1), dall'orologio o corretto nello storico. */
+  logged_weights_kg?: (number | null)[]
   /** Ripetizioni in riserva a fine serie (es. '2', '0-1'): presente quando la fase nutrizionale
    *  è nota — la calibra engine/programming.ts (Principio 5 del prompt di programmazione). */
   rir?: string
@@ -433,6 +435,7 @@ export interface CompletedWorkout {
   rating: string | null
   completed_at: string
   blocks: WorkoutBlock[]
+  notes?: string | null
 }
 
 // --- Etichette in italiano, tenute fuori dai componenti (sez. 87) ---

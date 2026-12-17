@@ -1,0 +1,35 @@
+{
+    "id": "prova-forza-1",
+    "titolo": "Forza Prova",
+    "riscaldamento": false,
+    "riposoTraEsercizi": false,
+    "esercizi": [
+        {
+            "id": "panca_piana",
+            "nome": "Panca piana",
+            "serie": 3,
+            "ripetizioni": "8-10",
+            "carico": "60 kg",
+            "recuperoSec": 90,
+            "lavoroSec": 0
+        },
+        {
+            "id": "rematore_manubrio",
+            "nome": "Rematore manubrio",
+            "serie": 3,
+            "ripetizioni": "10",
+            "carico": "24 kg",
+            "recuperoSec": 75,
+            "lavoroSec": 0
+        },
+        {
+            "id": "squat_manubri",
+            "nome": "Squat manubri",
+            "serie": 3,
+            "ripetizioni": "12",
+            "carico": "30 kg",
+            "recuperoSec": 60,
+            "lavoroSec": 0
+        }
+    ]
+}

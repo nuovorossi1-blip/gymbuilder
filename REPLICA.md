@@ -43,7 +43,7 @@ Node.js 22, Git, GitHub CLI; Tailscale se serve l'accesso da fuori; JDK 21 e And
 **CHIEDI** all'utente di creare i due file (da Vercel o dal PC vecchio).
 
 ## 4. Installazione (solo se l'utente lo vuole acceso)
-1. `npm ci`, poi `npm run build` (con le `VITE_` giuste: finiscono dentro `dist`).
+1. `npm ci`, poi `powershell -File scripts\build-locale.ps1` (prende le `VITE_` da `server-locale\.env`; con `npm run build` da solo l'app si apre VUOTA).
 2. `powershell -ExecutionPolicy Bypass -File server-locale\installa.ps1`: attività
    **"GymBuilder - Server locale"** (all'accesso, nascosta) e `tailscale funnel --bg --https=10000 http://127.0.0.1:3001`.
 
@@ -60,3 +60,17 @@ Prima di cambiare una pubblicazione Funnel controlla che le altre (Guacamole e l
 1. `npm test` (vitest) e `npm run lint`.
 2. `http://127.0.0.1:3001` apre l'app; da fuori l'indirizzo Funnel `:10000`; login con un account di prova.
 3. APK: vedi `android-apk-auto-update.md` (l'URL del server dentro l'APK dipende dall'indirizzo pubblico).
+
+## Google Play (privata, solo Test interno) - traccia per chi riprende (11/12/2026)
+- REGOLA DELL'UTENTE: l'app su Google Play la usa SOLO lui. Solo canale "Test interno", elenco tester "Io" con i suoi
+  due Gmail. MAI produzione, test aperto o chiuso, mai altri tester o link condiviso senza sua richiesta esplicita.
+  Prima di premere "Avvia release" chiedere sempre l'ok.
+- Play Console: account sviluppatore personale "smaugdrago" (lo ha creato e pagato l'utente), app "GymBuilder",
+  pacchetto `app.gymbuilder.mobile`, gratuita. Telefono e orologio = stesso pacchetto, due pacchetti AAB.
+- Accesso dal PC: profilo Edge dedicato `%LOCALAPPDATA%\play-console-edge`, aperto nascosto con
+  `--remote-debugging-port=9360`; l'accesso Google lo fa l'utente una volta (finestra visibile, senza porta di debug),
+  poi lo si comanda con Playwright `connectOverCDP`. Su un PC nuovo: CHIEDERE all'utente di rifare l'accesso.
+- Firma: Play App Signing (la chiave dell'app la tiene Google). Chiave di caricamento `upload.jks` fuori da git
+  (`%LOCALAPPDATA%\gymbuilder-firma\`), password nella variabile utente `GYMBUILDER_UPLOAD_PASS`. Se manca su un PC
+  nuovo: chiedere all'utente la copia; se persa, si chiede a Google di sostituirla (Play Console -> Integrita' app).
+- Dettagli e fasi: PIANO.md, "Mappa 11/12/2026 ore 21:30".

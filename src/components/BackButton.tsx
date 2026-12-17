@@ -11,7 +11,7 @@ export function BackButton({ fallback = '/', label = 'Indietro', className = '' 
   const location = useLocation()
   const haCronologia = location.key !== 'default'
   return (
-    <div className={`sticky top-[max(0.75rem,env(safe-area-inset-top))] z-30 mb-3 ${className}`}>
+    <div className={`sticky top-0 z-30 -mx-4 bg-ink px-4 pb-2.5 pt-[max(0.75rem,env(safe-area-inset-top))] mb-3 ${className}`}>
       <button
         type="button"
         className="inline-flex h-11 items-center gap-2 rounded-full border border-cyan-500/50 bg-ink/90 px-4 text-sm font-bold text-cyan-100 shadow-lg backdrop-blur active:scale-[0.97]"

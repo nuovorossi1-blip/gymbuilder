@@ -1,5 +1,5 @@
 import { supabase } from './supabase'
-import type { CompletedWorkout, Exercise, ExerciseRecord, GeneratedWorkout, SavedWorkout, WeeklyProgram, WorkoutGenerationConfig } from '../types'
+import type { CompletedWorkout, Exercise, ExerciseRecord, GeneratedWorkout, SavedWorkout, WeeklyProgram, WorkoutBlock, WorkoutGenerationConfig } from '../types'
 import { analizzaSettimana, type WeeklyTrainingState } from '../generators/weakPoints'
 import { normalizeExercise } from '../data/exercises/normalize'
 
@@ -84,8 +84,8 @@ export async function registraCompletato(
   durataSec: number,
   rating: string | null,
   note: string | null
-): Promise<void> {
-  const { error } = await supabase.from('completed_workouts').insert({
+): Promise<CompletedWorkout> {
+  const { data, error } = await supabase.from('completed_workouts').insert({
     user_id: userId,
     name: w.name,
     mode: w.mode,
@@ -93,8 +93,45 @@ export async function registraCompletato(
     duration_sec: durataSec,
     rating,
     notes: note,
-  })
-  if (error) throw new Error('Allenamento finito, ma non siamo riusciti a registrarlo.')
+  }).select('*').single()
+  if (error || !data) throw new Error('Allenamento finito, ma non siamo riusciti a registrarlo.')
+  return data as CompletedWorkout
+}
+
+/** 11/12: allenamento fatto sull'orologio (dati dei sensori nelle note, con il marcatore anti-doppioni). */
+export async function registraDaOrologio(
+  userId: string,
+  w: { name: string; mode: string; blocks: WorkoutBlock[]; durataSec: number; note: string; quando: number }
+): Promise<CompletedWorkout> {
+  const { data, error } = await supabase.from('completed_workouts').insert({
+    user_id: userId,
+    name: w.name,
+    mode: w.mode,
+    blocks: w.blocks,
+    duration_sec: Math.max(0, Math.round(w.durataSec)),
+    rating: null,
+    notes: w.note,
+    completed_at: new Date(w.quando > 0 ? w.quando : Date.now()).toISOString(),
+  }).select('*').single()
+  if (error || !data) throw new Error("Allenamento dell'orologio non salvato: " + (error?.message ?? 'risposta vuota'))
+  return data as CompletedWorkout
+}
+
+export async function leggiStoricoPerId(userId: string, id: string): Promise<CompletedWorkout | null> {
+  const { data, error } = await supabase
+    .from('completed_workouts')
+    .select('*')
+    .eq('user_id', userId)
+    .eq('id', id)
+    .maybeSingle()
+  if (error) throw new Error('Non riusciamo a leggere questo allenamento.')
+  return (data as CompletedWorkout | null) ?? null
+}
+
+/** 11/12: correzione di peso e ripetizioni di un allenamento gia' nello storico. */
+export async function aggiornaStorico(id: string, blocks: WorkoutBlock[]): Promise<void> {
+  const { error } = await supabase.from('completed_workouts').update({ blocks }).eq('id', id)
+  if (error) throw new Error('Modifica non salvata. Controlla la connessione e riprova.')
 }
 
 /** 07/12 (F3): a seduta del programma conclusa, il programma passa a quella dopo la seduta fatta

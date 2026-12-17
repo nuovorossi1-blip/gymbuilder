@@ -1,0 +1,11 @@
+project.manifest = manifest.xml
+
+# Contratto 72b: icona originale alle dimensioni native del launcher; nessuna scala implicita.
+# fr255/fr255s (anche Music) e fr955 mantengono la risorsa base 40x40.
+fr265.resourcePath = $(fr265.resourcePath);resources-launcher-60
+fr265s.resourcePath = $(fr265s.resourcePath);resources-launcher-60
+fr57042mm.resourcePath = $(fr57042mm.resourcePath);resources-launcher-54
+fr57047mm.resourcePath = $(fr57047mm.resourcePath);resources-launcher-65
+fr965.resourcePath = $(fr965.resourcePath);resources-launcher-65
+fr970.resourcePath = $(fr970.resourcePath);resources-launcher-65
+venux1.resourcePath = $(venux1.resourcePath);resources-launcher-65

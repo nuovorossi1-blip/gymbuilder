@@ -13,6 +13,7 @@
 > `DIARIO.md`; qui si aggiornano le sezioni 1-12.
 
 **Ultimi lavori (dettagli in DIARIO.md):**
+- 2026-12-11 — App per orologio Wear OS (`android/wear`, Kotlin): mappa in cima a `PIANO.md`; F0 fatta, F1 quasi (emulatore); F2 telefono-orologio da fare; solo sul PC - Claude (Opus 5.5)
 - 2026-12-07 — Piano `PIANO.md` (F1-F5 + F2b Metodo 6-7-6): F1 fatta e verificata, F2 in corso
 - 2026-11-04 — Serie chieste dal cliente e download dell'APK
 - 2026-11-02 — Grafica standard AI-OS (solo aspetto)
@@ -736,3 +737,37 @@ prese singolarmente non sarebbero verificabili.
 | 2026-08-13 | Codex | Verificato sul motore che `CrossFit Standard` genera gia un Metcon multi-movimento coerente con un WOD reale; il caso osservato con un solo esercizio e quindi da ricondurre al flusso app/dati e non al generatore puro. Riallineato `Hybrid` per evitare Metcon troppo poveri nelle sessioni brevi: ora a 30 minuti ha almeno 3 movimenti e da 45 minuti in su 4 movimenti, sempre in alternanza cardio/isolamento. Verifiche: 199 test verdi e build produzione OK. |
 | 2026-08-13 | Codex | Corretto il filtro preferenze per i motori metabolici: `corpo libero = solo finisher` non filtra piu in anticipo i movimenti del WOD in `CrossFit`, `Hybrid` e `Tabata`, evitando Metcon impoveriti o quasi vuoti. Aggiunto anche il fallback sicuro per i record legacy senza `required_equipment`. Riprodotto il caso reale dell'utente su `CrossFit Standard` 60 minuti palestra completa: dopo il fix il blocco Metcon resta multi-movimento (5 esercizi). Verifiche: 201 test verdi e build produzione OK. |
 | 2026-08-13 | Codex | Esteso il fallback del pool `Metcon`: quando mancano rower o kettlebell, i motori metabolici possono completare il WOD usando alternative monostrutturali/cardio valide dal warm-up pool come cyclette o tapis roulant. Riprodotto un caso senza `row_erg`, `kb_swing` e `kb_thruster`: `CrossFit Standard` mantiene comunque 5 movimenti nel Metcon. Verifiche: 202 test verdi e build produzione OK. |
+
+
+### 12/12/2026 ? Codex, sottoposto contratto 28 ? PARZIALE
+Menu La mia scheda/Libero/Personalizzato/Tabata/HIIT; editor persistenti con lavoro facoltativo;
+volume -/+ sempre presente; impronta settimana f2 per reinvio. Riutilizzato integralmente motore giro 27.
+Nuovo Standard.kt, esteso ConfigLibero e Archivio, JSON Allenamento ammette 50 serie per gli standard.
+Test aggiunti StandardTest e formato settimana; adeguato vecchio test recupero minimo da 15 a 0.
+Prove: tsc OK; 24 test web OK con config minima in incarichi/28-neon (comando originale EPERM,
+configLoader runner fallisce su require; native loader + pool threads risolve senza modificare dipendenze).
+Gradle bloccato: accesso negato al lock cache utente esterna al progetto. APK/JVM/foto NON verificati.
+Libero: tetto 20 esercizi x 20 serie, recupero zero, riposo tra esercizi; numeri ancora esposti dalle pagine
+esistenti (vietato modificarle nel contratto), passaggio dopo 20 serie. Da risolvere col capo.
+Nessun commit/push, riavvio, dispositivo reale o scrittura fuori progetto. Registro Desktop solo letto.
+Prossimo: verifiche Gradle e foto emulatori 454/384; completare limite grafico Libero. Vedi PIANO.md Controlli contratto 28.
+
+
+### 12/12/2026 ? Codex (GPT-6) ? Contratto 29: cardio e menu orologio
+Implementati Bicicletta/Corsa/Camminata aperto/chiuso, configurazioni per sport, obiettivi tempo/kcal/km/nessuno/intervalli.
+Riuso motore 27 e conto 3-2-1; Health Services sceglie tipo e metriche supportate, permesso GPS al VIA aperto con fallback esplicito.
+Pagina cardio con anello e obiettivo rimanente, avviso raggiunto e vibrazione unica dal servizio; niente arresto automatico.
+Risultato JSON con attivita/distanzaM; nota telefono con km e due nuovi campi dati selezionabili, pagine base invariate.
+Ritocchi: 1 scheda, sottotitoli Tabata/HIIT salvati, senzaTotali per Libero (anche ambient/riepilogo live).
+Problemi risolti durante il lavoro: avvio a esercizi vuoti perdeva metadati cardio; mantenuto JSON completo nel servizio.
+Controlli e limiti in PIANO.md e incarichi/29-codex/rapporto.md. 25 test web e tsc verdi; Kotlin/JVM verificati anche con runner locale.
+Gradle test/APK bloccato da accesso negato al lock cache utente; niente foto, dispositivo reale, commit, push o riavvio (contratto).
+Prossimo passo: capo rif? Gradle/APK e verifica UI tonda, permesso negato/concesso e obiettivo raggiunto su emulatore.
+Esito finale runner locale contratto 29: compilazione Kotlin/Compose completa riuscita, 123 test JVM verdi; vedi incarichi/29-codex/junit-check.log. Artefatti locali di compilazione rimasti nella cartella incarico: pulizia rifiutata dal controllo automatico.
+
+### 14/12/2026 ? Codex (GPT-6), sottoposto ? Contratto 74
+- Anelli Garmin/Wear a svuotamento orario dalle ore 12: recupero blu, lavoro arancione anche nel numero, avviso rosso negli ultimi 3 secondi. Timer e countdown iniziale conservati; pausa manuale congela la frazione (Wear senza coda animata).
+- File e piano: `garmin/PIANO-74.md`; aggiunti test in MotoreSequenzaTest.mc e TabataTest.kt. Controllo geometrico/statico indipendente superato su 184 campioni; Garmin richiede ridisegno ogni 500 ms nel codice, Wear emette stato ogni 250 ms.
+- Errori/limiti: primo script test fermo per cartella errata prima di scrivere, corretto; build/test Garmin bloccati da WSL E_ACCESSDENIED, Gradle bloccato su cache utente .zip.lck (Accesso negato). Verifica PARZIALE: niente compilazione riuscita, test nativi o foto/dispositivi.
+- Controlli: nessuna nuova automazione o persistenza; chiusura sessione ferma il relativo timer, servizi invariati; crash/offline/doppio uso conservano le regole del motore. Controlli degli altri LLM solo per regola scritta, nessuna sentinella nuova. Registro PC esterno letto, non modificato perch? fuori dalla cartella autorizzata.
+- Prossimo passo: capo compila tutti i prodotti manifest con -w -l 3, esegue test Garmin e :wear:testDebugUnitTest :wear:assembleDebug, verifica colori/svuotamento/pausa su display. Nessun commit, push o riavvio per divieto esplicito del contratto.

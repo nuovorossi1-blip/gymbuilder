@@ -78,6 +78,8 @@ export interface CartellaCliente {
   macro: { proteine_g: number | null; grassi_g: number | null; carboidrati_g: number | null }
   note_coach: string
   controlli: Controllo[]
+  /** Impostazioni dell'orologio salvate dal telefono (contratto 53): oggi solo `pagine`. */
+  orologio?: Record<string, unknown>
 }
 
 export const CARTELLA_VUOTA: CartellaCliente = {

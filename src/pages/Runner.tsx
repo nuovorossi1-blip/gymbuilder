@@ -631,7 +631,7 @@ export default function Runner() {
     if (!user || !workout) return
     setSalvataggio('salvo')
     try {
-      await registraCompletato(
+      const salvato = await registraCompletato(
         user.id,
         workout,
         Math.round((Date.now() - inizio.current) / 1000),
@@ -645,7 +645,7 @@ export default function Runner() {
       }
       clearActiveSession()
       setWorkout(null)
-      naviga('/')
+      naviga(`/riepilogo/${salvato.id}`, { replace: true, state: { workout: salvato } })
     } catch {
       setSalvataggio('errore')
     }

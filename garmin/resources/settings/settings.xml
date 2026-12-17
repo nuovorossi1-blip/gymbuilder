@@ -1,0 +1,8 @@
+<settings xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
+    <setting propertyKey="@Properties.avvisoSuono" title="@Strings.SettingSuonoTitle" prompt="@Strings.SettingSuonoPrompt">
+        <settingConfig type="boolean" />
+    </setting>
+    <setting propertyKey="@Properties.avvisoVibrazione" title="@Strings.SettingVibrazioneTitle" prompt="@Strings.SettingVibrazionePrompt">
+        <settingConfig type="boolean" />
+    </setting>
+</settings>

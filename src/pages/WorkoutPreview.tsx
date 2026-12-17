@@ -1,3 +1,4 @@
+import { useIniziaAllenamento } from '../features/orologio/inizia'
 import { NOTA_ANTAGONISTA } from '../engine/programming'
 import { BackButton } from '../components/BackButton'
 import { useRef, useState, type PointerEvent, type ReactNode } from 'react'
@@ -22,7 +23,8 @@ import {
 
 export default function WorkoutPreview() {
   const { user } = useAuth()
-  const { workout, setWorkout, generationConfig, setGenerationConfig, catalog, weeklyProgram, setWeeklyProgram, startWorkoutSession, rejectedExerciseIds, rejectExercise } = useWorkout()
+  const { workout, setWorkout, generationConfig, setGenerationConfig, catalog, weeklyProgram, setWeeklyProgram, rejectedExerciseIds, rejectExercise } = useWorkout()
+  const { inizia, avvioInCorso, suAndroid } = useIniziaAllenamento()
   const naviga = useNavigate()
   const [stato, setStato] = useState<'fermo' | 'salvo' | 'salvato' | 'errore'>('fermo')
   const [messaggio, setMessaggio] = useState<string | null>(null)
@@ -428,9 +430,19 @@ export default function WorkoutPreview() {
 
       {/* Azioni */}
       <div className="mt-8 space-y-2.5">
-        <button className="btn !py-4 text-lg" onClick={() => { startWorkoutSession(displayed, generationConfig); naviga('/avvia') }}>
-          Inizia
+        <button className="btn !py-4 text-lg" disabled={avvioInCorso} onClick={() => void inizia(displayed, generationConfig)}>
+          {avvioInCorso ? 'Avvio…' : 'Inizia'}
         </button>
+        {suAndroid && (
+          <button
+            type="button"
+            disabled={avvioInCorso}
+            onClick={() => void inizia(displayed, generationConfig, { soloTelefono: true })}
+            className="w-full py-1.5 text-center font-data text-[12px] text-slate2 underline underline-offset-2 disabled:opacity-40"
+          >
+            Solo sul telefono
+          </button>
+        )}
         <div className="grid grid-cols-2 gap-2.5">
           <button
             className="rounded-xl border border-cyan-500/40 bg-cyan-500/20 py-3.5 font-display text-[12px] font-bold uppercase tracking-[0.14em] text-cyan-300 active:bg-cyan-500/30 disabled:opacity-40"

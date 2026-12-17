@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Il telefono cerca questa "capacita'" per sapere se sull'orologio c'e' l'app GymBuilder. -->
+    <string-array name="android_wear_capabilities" translatable="false">
+        <item>gymbuilder_orologio</item>
+    </string-array>
+</resources>

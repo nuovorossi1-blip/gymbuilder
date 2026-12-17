@@ -3,7 +3,7 @@ const MAX_ENTRIES = 30
 
 export interface JsErrorEntry {
   at: string
-  source: 'window.onerror' | 'unhandledrejection' | 'react' | 'genera' | 'runner'
+  source: 'window.onerror' | 'unhandledrejection' | 'react' | 'genera' | 'runner' | 'orologio' | 'updater'
   message: string
   stack?: string
 }

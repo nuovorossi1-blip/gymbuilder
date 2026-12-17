@@ -10,12 +10,14 @@ import { useCoach } from '../features/coach/useCoach'
 import { useCartella } from '../features/cartella/useCartella'
 import { sedutaDelProgramma } from '../features/coach/plan'
 import { SPLIT_LABELS, type Goal, type Mode, type SavedWorkout, type Split } from '../types'
+import { useIniziaAllenamento } from '../features/orologio/inizia'
 import { SwipeContainer } from '../components/SwipeContainer'
 import { SwipeToDeleteRow } from '../components/SwipeToDeleteRow'
 
 export default function Saved() {
   const { user } = useAuth()
-  const { catalog, setCatalog, setWorkout, setGenerationConfig, startWorkoutSession, setWeeklyProgram } = useWorkout()
+  const { catalog, setCatalog, setWorkout, setGenerationConfig, setWeeklyProgram } = useWorkout()
+  const { inizia, avvioInCorso } = useIniziaAllenamento()
   // 26/09 (Rossi: "coach, singole, dal piano, programmi: troppa confusione"): tre sezioni.
   //  - Programma del coach: il programma attivo e le sue sedute salvate;
   //  - Le mie schede: tutto quello che hai salvato tu (Analizza, allenamento rapido);
@@ -116,8 +118,11 @@ export default function Saved() {
     }
     setGenerationConfig(s.generation_config ?? null)
     setWorkout(nextWorkout)
-    if (startImmediate) startWorkoutSession(nextWorkout, s.generation_config ?? null)
-    naviga(startImmediate ? '/avvia' : '/allenamento')
+    if (startImmediate) {
+      void inizia(nextWorkout, s.generation_config ?? null)
+    } else {
+      naviga('/allenamento')
+    }
   }
 
   async function elimina(s: SavedWorkout) {
@@ -304,8 +309,9 @@ export default function Saved() {
                 {/* 1-Tap Action Row · elimina: pulsante (25/09) oppure swipe sulla card */}
                 <div className="grid grid-cols-[1fr_1fr_auto_auto] gap-2 border-t border-edge/60 pt-3">
                   <button
+                    disabled={avvioInCorso}
                     onClick={() => apri(s, true)}
-                    className="rounded-xl border border-gold/60 bg-gold/10 py-2.5 font-display text-xs font-bold uppercase text-gold active:scale-[0.98]"
+                    className="rounded-xl border border-gold/60 bg-gold/10 py-2.5 font-display text-xs font-bold uppercase text-gold active:scale-[0.98] disabled:opacity-40"
                   >
                     Inizia
                   </button>

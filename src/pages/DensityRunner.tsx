@@ -143,10 +143,10 @@ export default function DensityRunner() {
     setSalvataggio('salvo')
     try {
       const sec = Math.floor((Date.now() - inizioRef.current) / 1000)
-      await registraCompletato(user.id, densityEdtComeGeneratedWorkout(workout, sec), sec, null, null)
+      const salvato = await registraCompletato(user.id, densityEdtComeGeneratedWorkout(workout, sec), sec, null, null)
       resetBackgroundTimer(true)
       void notifyTimerEvent('TIMER_COMPLETED', 'Allenamento completato')
-      naviga('/ultimo')
+      naviga(`/riepilogo/${salvato.id}`, { replace: true, state: { workout: salvato } })
     } catch {
       setSalvataggio('errore')
     }
@@ -200,6 +200,7 @@ export default function DensityRunner() {
           ))}
         </ol>
         <button className="btn mt-8" onClick={() => { void requestTimerNotifications(); inizioRef.current = Date.now(); avvia({ tipo: 'zona', i: 0 }) }}>Inizia la Zona 1</button>
+        <p className="mt-2.5 text-center font-data text-[12px] text-slate2">Density 3-6-9 si usa sul telefono</p>
       </main>
     )
   }

@@ -86,3 +86,9 @@
 - [x] Density Tri-Set 3-6-9: punto d'ingresso fatto e poi rifatto — prima card su Home + pagina a parte (21/08 pomeriggio), poi rimossi entrambi la sera stessa perché ridondanti: ora la scelta vive nel wizard come gli altri protocolli (Sessione Singola: step Protocollo; settimana: per-giorno in Modifica Slot). Le 4 regole operative spostate in un pannello pieghevole dentro DensityRunner.tsx.
 - [ ] Density Tri-Set 3-6-9 — URGENTE da verificare su telefono Android vero prima di fidarsene: timer in background con schermo bloccato durante un riposo lungo (180s), stesso tipo di area che ha già causato un crash reale in passato (vedi AIOS_STATE.md, sez. "Density 3-6-9 Fase 2"). Non verificabile da nessuna sessione AI, solo da un dispositivo vero.
 - [ ] Density Tri-Set 3-6-9: `ActiveTimerState.href` in `backgroundTimer.ts` punta sempre a `/avvia` — toccando la notifica di sistema durante una sessione Density in background si torna al Runner normale invece che a `/density-369`. Il timer stesso funziona, solo la notifica riporta al posto sbagliato. Da generalizzare se vale la pena, tocca codice condiviso con Runner.tsx.
+
+- [ ] Contratto 28 orologio: eseguire JVM/APK e foto 454/384 (cache Gradle inaccessibile al sottoposto); tetti Libero nascosti dal contratto 29 (da verificare visivamente). Vedi PIANO.md.
+
+- [ ] Contratto 29: capo esegue Gradle test/APK e foto emulatore; verifica aperto/chiuso, permesso GPS negato/concesso, pausa/obiettivi e coda risultato con km. Codice e test pronti, vedi incarichi/29-codex/rapporto.md.
+
+- [ ] Contratto 74 (14/12/2026): capo verifica anello tempo Garmin/Wear: build -w -l 3 fr255m/fr255/fr255s/fr255sm + test Garmin e :wear:testDebugUnitTest :wear:assembleDebug; foto/sul polso svuotamento orario, lavoro arancione, recupero blu, ultimi 3 s rossi e pausa ferma. Implementato, controlli statici/geometrici OK; WSL/Gradle bloccati da permessi. Vedi garmin/PIANO-74.md.

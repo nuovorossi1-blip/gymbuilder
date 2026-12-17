@@ -1,3 +1,6 @@
+import { useIniziaAllenamento } from '../features/orologio/inizia'
+import { orologioDisponibile } from '../native/orologio'
+import { useInviaSettimana } from '../features/orologio/settimana'
 import { schedaLungaPreesistente } from '../features/cartella/esclusioni'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -13,6 +16,8 @@ import { sedutaDelProgramma } from '../features/coach/plan'
 import { indiceSedutaOggi, recuperoLeggibile } from '../features/coach/oggi'
 import { Icona, type NomeIcona } from '../components/Icona'
 import type { CompletedWorkout, Goal, Mode, SavedWorkout, Split } from '../types'
+import { Fiammella } from '../components/Fiammella'
+import { calcolaKcalOggi } from '../features/orologio/kcalOggi'
 
 export default function HomeDashboard() {
   const navigate = useNavigate()
@@ -28,8 +33,9 @@ export default function HomeDashboard() {
       : null
   const {
     activeSession, resumeActiveSession, setWorkout, setGenerationConfig,
-    weeklyProgram, setWeeklyProgram, clearRejectedExercises, catalog, setCatalog, startWorkoutSession,
+    weeklyProgram, setWeeklyProgram, clearRejectedExercises, catalog, setCatalog,
   } = useWorkout()
+  const { inizia, avvioInCorso, suAndroid } = useIniziaAllenamento()
   const { cartella } = useCartella(user?.id)
   // F4: cambio rapido della seduta di oggi (A/B/C); di base la prossima del programma.
   const [scelta, setScelta] = useState<number | null>(null)
@@ -42,6 +48,8 @@ export default function HomeDashboard() {
   )
   const [erroreCatalogo, setErroreCatalogo] = useState(false)
   const [tentativoCatalogo, setTentativoCatalogo] = useState(0)
+  // Settimana del Coach sull'orologio: si aggiorna da sola quando cambia la prossima seduta o il piano.
+  useInviaSettimana(user?.id, pianoCoach, catalog, cartella)
   const eserciziOggi = sedutaOggi?.blocks.filter((b) => b.kind === 'main').flatMap((b) => b.exercises) ?? []
 
   useEffect(() => {
@@ -50,11 +58,10 @@ export default function HomeDashboard() {
     void caricaCatalogo().then(setCatalog).catch(() => setErroreCatalogo(true))
   }, [catalog.length, setCatalog, tentativoCatalogo])
 
-  /** Un tocco: la seduta parte subito (il programma avanza solo quando la concludi). */
-  const iniziaOggi = () => {
-    if (!sedutaOggi) return
-    startWorkoutSession(sedutaOggi, null)
-    navigate('/avvia')
+  /** Un tocco: la seduta parte subito (sull'orologio se vicino, altrimenti sul telefono). */
+  const iniziaOggi = (soloTelefono = false) => {
+    if (!sedutaOggi || avvioInCorso) return
+    void inizia(sedutaOggi, null, { soloTelefono })
   }
   const anteprimaOggi = () => {
     if (!sedutaOggi) return
@@ -64,6 +71,7 @@ export default function HomeDashboard() {
   }
   const [savedList, setSavedList] = useState<SavedWorkout[]>([])
   const [lastCompleted, setLastCompleted] = useState<CompletedWorkout | null>(null)
+  const [kcalOggi, setKcalOggi] = useState<number | null>(null)
   const [loadingSaved, setLoadingSaved] = useState(false)
 
   useEffect(() => {
@@ -79,6 +87,7 @@ export default function HomeDashboard() {
         if (active) {
           if (saved) setSavedList(saved.slice(0, 10))
           if (history && history.length > 0) setLastCompleted(history[0])
+          setKcalOggi(calcolaKcalOggi(history ?? []).totale)
         }
       })
       .finally(() => {
@@ -154,10 +163,19 @@ export default function HomeDashboard() {
         <div>
           <p className="eyebrow">{new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
           <h1 className="font-display text-[2.4rem] font-extrabold uppercase leading-none tracking-tight text-chalk">Oggi</h1>
+          {kcalOggi !== null && (
+            <p className="mt-2 flex items-center gap-1.5 text-sm text-slate2" aria-label={`Calorie totali degli allenamenti di oggi: ${kcalOggi}`}>
+              <Fiammella className="h-4 w-3.5" />
+              <span className="font-display text-lg font-bold text-chalk">{kcalOggi}</span> kcal negli allenamenti
+            </p>
+          )}
         </div>
-        <button onClick={() => navigate('/profilo')} className="flex h-11 w-11 items-center justify-center rounded-xl border border-edge bg-steel text-slate2 hover:text-chalk" aria-label="Profilo">
-          <Icona nome="profilo" />
-        </button>
+        <div className="flex gap-2">
+          {orologioDisponibile() && <button onClick={() => navigate('/orologio')} className="flex h-11 w-11 items-center justify-center rounded-xl border border-edge bg-steel text-slate2 hover:text-chalk" aria-label="Orologio"><Icona nome="orologio" /></button>}
+          <button onClick={() => navigate('/profilo')} className="flex h-11 w-11 items-center justify-center rounded-xl border border-edge bg-steel text-slate2 hover:text-chalk" aria-label="Profilo">
+            <Icona nome="profilo" />
+          </button>
+        </div>
       </header>
 
       <section className="rounded-2xl border border-white/10 bg-steel/80 p-5 backdrop-blur" aria-label="Seduta di oggi">
@@ -189,7 +207,21 @@ export default function HomeDashboard() {
                 <button className="btn !py-3" onClick={() => setTentativoCatalogo((t) => t + 1)}>Riprova</button>
               </div>
             ) : (
-              <button onClick={iniziaOggi} disabled={!sedutaOggi} className="btn mt-4 !py-4 text-lg">{sedutaOggi ? 'Inizia' : 'Carico gli esercizi...'}</button>
+              <>
+                <button onClick={() => iniziaOggi(false)} disabled={!sedutaOggi || avvioInCorso} className="btn mt-4 !py-4 text-lg">
+                  {avvioInCorso ? 'Avvio…' : sedutaOggi ? 'Inizia' : 'Carico gli esercizi...'}
+                </button>
+                {suAndroid && sedutaOggi && (
+                  <button
+                    type="button"
+                    disabled={avvioInCorso}
+                    onClick={() => iniziaOggi(true)}
+                    className="mt-2 w-full py-1.5 text-center font-data text-[12px] text-slate2 underline underline-offset-2 disabled:opacity-40"
+                  >
+                    Solo sul telefono
+                  </button>
+                )}
+              </>
             )}
             <ol className="mt-3 divide-y divide-edge/70">
               {eserciziOggi.map((e, i) => (

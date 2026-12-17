@@ -23,3 +23,10 @@ _revisione/
 
 __pycache__/
 *.pyc
+dist-play/
+
+# copie locali e rapporti dei sottoposti
+android/bin-prima-111/
+rapporto-*.md
+android/app/rapporto-*.md
+garmin/rapporto-*.md

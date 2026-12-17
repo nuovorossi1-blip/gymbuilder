@@ -1,4 +1,6 @@
 apply plugin: 'com.android.application'
+// 15/12/2026 (contratto 111): Kotlin solo per SaluteConnect.kt (Health Connect ha API suspend). I file Java restano Java.
+apply plugin: 'org.jetbrains.kotlin.android'
 
 android {
     namespace "app.gymbuilder.mobile"
@@ -9,6 +11,11 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
         versionName "1.0.0"
+        // Versione Google Play (scripts/play-bundle.ps1): numero passato da fuori, la CI di GitHub non cambia.
+        if (project.hasProperty('playVersionCode')) {
+            versionCode project.property('playVersionCode').toString().toInteger()
+            versionName "play-" + project.property('playVersionCode')
+        }
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -62,13 +69,30 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
+    // 11/12/2026: collegamento con l'app GymBuilder sull'orologio Wear OS (Data Layer)
+    implementation 'com.google.android.gms:play-services-wearable:18.2.0'
+    // Apre l'app sull'orologio da "Avvia sull'orologio" (G6, 11/12/2026).
+    implementation 'androidx.wear:wear-remote-interactions:1.1.0'
+    // 12/12/2026: aggiornamenti automatici Google Play (solo versione Play, installer com.android.vending).
+    implementation 'com.google.android.play:app-update:2.1.0'
+    // 15/12/2026 (contratto 111): allenamento dell'orologio scritto in Health Connect (Samsung Health lo legge).
+    implementation 'androidx.health.connect:connect-client:1.1.0-beta01'
+    // connect-client sostituisce listenablefuture con la versione vuota: serve per startRemoteActivity().get() (OrologioPlugin).
+    implementation 'com.google.guava:guava:33.3.1-android'
     testImplementation "junit:junit:$junitVersion"
+    // org.json vero nei test JVM (quello di android.jar e' solo uno stub).
+    testImplementation 'org.json:json:20240303'
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
     implementation project(':capacitor-cordova-android-plugins')
 }
 
 apply from: 'capacitor.build.gradle'
+
+// Kotlin con lo stesso bytecode di Java (capacitor.build.gradle: Java 21), altrimenti errore "Inconsistent JVM-target".
+tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile).configureEach {
+    compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
+}
 
 try {
     def servicesJSON = file('google-services.json')

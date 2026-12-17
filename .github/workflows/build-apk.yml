@@ -102,7 +102,7 @@ jobs:
 
       - name: Build debug APK
         working-directory: android
-        run: bash gradlew assembleDebug --no-daemon 2>&1 | tee /tmp/step-gradle.log; exit ${PIPESTATUS[0]}
+        run: bash gradlew :app:assembleDebug --no-daemon 2>&1 | tee /tmp/step-gradle.log; exit ${PIPESTATUS[0]}
 
       - name: Prepare release files
         run: |

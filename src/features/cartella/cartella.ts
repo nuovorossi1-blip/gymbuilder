@@ -117,6 +117,10 @@ export function normalizzaCartella(raw: unknown, catalog?: Exercise[]): Cartella
       carichi: arr(k.carichi).map((x) => ({ esercizio: str(x.esercizio, 120), carico: str(x.carico, 40), reps: str(x.reps, 40) })),
       decisioni: str(k.decisioni, 3000) || undefined,
     })).filter((k) => k.data),
+    // Contratto 53: pagine dell'orologio (scritte da Orologio.tsx, lette dal Garmin via api/garmin.js).
+    // Si conserva cosi' com'e' perche' Cartella/Coach risalvano tutta la cartella e non devono cancellarle.
+    ...(c.orologio && typeof c.orologio === 'object' && !Array.isArray(c.orologio)
+      ? { orologio: c.orologio as Record<string, unknown> } : {}),
   }
 }
 

@@ -5,7 +5,11 @@ import { useAuth } from '../features/auth/AuthProvider'
 import { useWorkout } from '../features/workout/WorkoutContext'
 import { caricaCatalogo, elencoStorico, eliminaStorico } from '../lib/api'
 import type { CompletedWorkout } from '../types'
+import { useIniziaAllenamento } from '../features/orologio/inizia'
+import { notaLeggibile } from '../lib/orologio'
+import { formattaDataOraStorico, provenienzaStorico, riepilogoSerieStorico } from '../lib/riepilogo'
 import { SwipeToDeleteRow } from '../components/SwipeToDeleteRow'
+import { CorreggiSerie } from '../components/CorreggiSerie'
 
 const VALUTAZIONI: Record<string, string> = {
   facile: 'Facile', giusto: 'Giusto', duro: 'Duro', troppo_duro: 'Troppo duro',
@@ -13,10 +17,12 @@ const VALUTAZIONI: Record<string, string> = {
 
 export default function History() {
   const { user } = useAuth()
-  const { catalog, setCatalog, setWorkout, setGenerationConfig, startWorkoutSession } = useWorkout()
+  const { catalog, setCatalog, setWorkout, setGenerationConfig } = useWorkout()
+  const { inizia, avvioInCorso } = useIniziaAllenamento()
   const naviga = useNavigate()
   const [lista, setLista] = useState<CompletedWorkout[] | null>(null)
   const [errore, setErrore] = useState<string | null>(null)
+  const [correggo, setCorreggo] = useState<string | null>(null)
 
   useEffect(() => {
     if (!user) return
@@ -57,8 +63,11 @@ export default function History() {
     }
     setGenerationConfig(null)
     setWorkout(nextWorkout)
-    if (startImmediate) startWorkoutSession(nextWorkout, null)
-    naviga(startImmediate ? '/avvia' : '/allenamento')
+    if (startImmediate) {
+      void inizia(nextWorkout, null)
+    } else {
+      naviga('/allenamento')
+    }
   }
 
   async function elimina(c: CompletedWorkout) {
@@ -73,7 +82,7 @@ export default function History() {
   return (
     <div className="px-5 pt-8 pb-4">
       <BackButton />
-      <h1 className="mt-2 font-display font-extrabold uppercase text-[2.4rem] leading-none tracking-tight">Ultimo allenamento</h1>
+      <h1 className="mt-2 font-display font-extrabold uppercase text-[2.4rem] leading-none tracking-tight">Storico</h1>
 
       {errore && <p className="mt-6 text-sm text-amber2" role="alert">{errore}</p>}
       {lista === null && !errore && <div className="mt-8 h-24 animate-pulse rounded-xl bg-steel" aria-hidden />}
@@ -87,7 +96,7 @@ export default function History() {
       )}
 
       <ul className="mt-7 space-y-2.5">
-        {lista?.slice(0, 1).map((c) => (
+        {lista?.slice(0, 30).map((c) => (
           <li key={c.id}>
             <SwipeToDeleteRow confirmLabel={`Eliminare “${c.name}” dallo storico?`} onDelete={() => elimina(c)}>
               <div className="slab space-y-3">
@@ -98,18 +107,36 @@ export default function History() {
                   </span>
                 </div>
                 <p className="font-data text-[11px] uppercase tracking-[0.12em] text-slate2">
-                  {new Date(c.completed_at).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })}
+                  {formattaDataOraStorico(c)}
+                  {provenienzaStorico(c.notes) && ` · ${provenienzaStorico(c.notes)}`}
                   {c.rating && ` · ${VALUTAZIONI[c.rating] ?? c.rating}`}
                 </p>
-                <div className="grid grid-cols-2 gap-2 border-t border-edge/60 pt-3">
+                {c.notes?.startsWith('Orologio:') && (
+                  <p className="text-[13px] text-chalk">{notaLeggibile(c.notes)}</p>
+                )}
+                {riepilogoSerieStorico(c) && <p className="font-data text-[12px] text-slate2 leading-relaxed">{riepilogoSerieStorico(c)}</p>}
+                {correggo === c.id ? (
+                  <CorreggiSerie c={c} onChiudi={() => setCorreggo(null)}
+                    onSalvato={(x) => { setLista((l) => l?.map((y) => (y.id === x.id ? x : y)) ?? null); setCorreggo(null) }} />
+                ) : (
+                  <button className="text-[13px] text-gold underline underline-offset-2" onClick={() => setCorreggo(c.id)}>Correggi peso e ripetizioni</button>
+                )}
+                <div className="grid grid-cols-3 gap-2 border-t border-edge/60 pt-3">
                   <button
-                    className="rounded-xl border border-edge bg-steel py-2.5 font-data text-[11px] uppercase tracking-[0.14em] text-chalk active:bg-edge"
-                    onClick={() => apri(c, false)}
+                    className="rounded-xl border border-edge bg-steel py-2.5 font-data text-[11px] uppercase tracking-[0.12em] text-chalk active:bg-edge"
+                    onClick={() => naviga(`/riepilogo/${c.id}`, { state: { workout: c } })}
                   >
-                    Vedi dettagli
+                    Statistiche
                   </button>
                   <button
-                    className="rounded-xl border border-gold/60 bg-gold/10 py-2.5 font-display text-[11px] font-bold uppercase tracking-[0.14em] text-gold active:scale-[0.98]"
+                    className="rounded-xl border border-edge bg-steel py-2.5 font-data text-[11px] uppercase tracking-[0.12em] text-chalk active:bg-edge"
+                    onClick={() => apri(c, false)}
+                  >
+                    Dettagli
+                  </button>
+                  <button
+                    disabled={avvioInCorso}
+                    className="rounded-xl border border-gold/60 bg-gold/10 py-2.5 font-display text-[11px] font-bold uppercase tracking-[0.12em] text-gold active:scale-[0.98] disabled:opacity-40"
                     onClick={() => apri(c, true)}
                   >
                     Ripeti

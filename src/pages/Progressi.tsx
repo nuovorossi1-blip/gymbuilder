@@ -5,13 +5,26 @@
  * avanzare il programma (lo fa solo una seduta del programma conclusa, vedi Runner).
  */
 import { useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { BackButton } from '../components/BackButton'
 import { useAuth } from '../features/auth/AuthProvider'
 import { elencoStorico } from '../lib/api'
+import { estraiDatiOrologio, notaLeggibile } from '../lib/orologio'
 import { dettaglioPunto, partenzaAttuale, rigaEsercizio, storicoPerEsercizio, type StoricoEsercizio } from '../engine/progressi'
-import type { CompletedWorkout } from '../types'
+import type { CompletedWorkout, PrescribedExercise } from '../types'
 
 const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })
+const ora = (iso: string) => new Date(iso).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
+
+function rigaSedutaEsercizio(e: PrescribedExercise): string {
+  if (typeof e.logged_weight_kg === 'number' || (e.logged_reps && e.logged_reps.some((x) => x > 0))) {
+    return rigaEsercizio(e.name, e.logged_weight_kg, e.logged_reps, e.peso_precompilato)
+  }
+  if (e.sets > 0 && e.reps?.trim()) {
+    return `${e.name} · ${e.sets} × ${e.reps.trim()}`
+  }
+  return e.name
+}
 
 const numero = (n: number) => n.toLocaleString('it-IT', { maximumFractionDigits: 1 })
 
@@ -70,22 +83,40 @@ function Esercizio({ v }: { v: StoricoEsercizio }) {
   )
 }
 
-function Seduta({ c }: { c: CompletedWorkout }) {
-  const [aperta, setAperta] = useState(false)
+export function Seduta({ c, inizialmenteAperta = false }: { c: CompletedWorkout; inizialmenteAperta?: boolean }) {
+  const [aperta, setAperta] = useState(inizialmenteAperta)
+  const naviga = useNavigate()
   const esercizi = c.blocks.filter((b) => b.kind !== 'warmup').flatMap((b) => b.exercises)
+  const dati = estraiDatiOrologio(c.notes)
+  const dataRif = dati?.inizioMs && dati.inizioMs > 0 ? new Date(dati.inizioMs).toISOString() : c.completed_at
+  const provenienza = dati?.provenienza ?? (c.notes?.startsWith('Orologio:') ? 'Orologio' : null)
   return (
     <li className="slab !p-0">
       <button className="flex w-full items-baseline justify-between gap-3 p-4 text-left" onClick={() => setAperta(!aperta)} aria-expanded={aperta}>
         <span className="min-w-0">
           <span className="block truncate font-display text-[17px] font-bold uppercase tracking-wide">{c.name}</span>
-          <span className="font-data text-[12px] text-slate2">{data(c.completed_at)} · {Math.round(c.duration_sec / 60)} min · {esercizi.length} esercizi</span>
+          <span className="font-data text-[12px] text-slate2">
+            {data(dataRif)} · {ora(dataRif)} · {Math.round(c.duration_sec / 60)} min · {esercizi.length} esercizi
+            {provenienza ? ` · ${provenienza}` : ''}
+          </span>
         </span>
         <span className="font-data text-[11px] uppercase tracking-[0.14em] text-gold">{aperta ? 'Chiudi' : 'Vedi'}</span>
       </button>
       {aperta && (
-        <ul className="space-y-1.5 border-t border-edge px-4 py-3">
-          {esercizi.map((e, i) => <li key={i} className="font-data text-[13px] text-chalk">{rigaEsercizio(e.name, e.logged_weight_kg, e.logged_reps, e.peso_precompilato)}</li>)}
-        </ul>
+        <div className="space-y-3 border-t border-edge px-4 py-3">
+          {c.notes?.startsWith('Orologio:') && (
+            <p className="font-data text-[12px] text-slate2">{notaLeggibile(c.notes)}</p>
+          )}
+          <ul className="space-y-1.5">
+            {esercizi.map((e, i) => <li key={i} className="font-data text-[13px] text-chalk">{rigaSedutaEsercizio(e)}</li>)}
+          </ul>
+          <button
+            className="rounded-xl border border-gold/60 bg-gold/10 px-3.5 py-2 font-data text-[11px] uppercase tracking-[0.14em] text-gold"
+            onClick={() => naviga(`/riepilogo/${c.id}`, { state: { workout: c } })}
+          >
+            Statistiche
+          </button>
+        </div>
       )}
     </li>
   )

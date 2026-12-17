@@ -1,7 +1,8 @@
 /** Icone a linea (F4/F5, 07/12/2026): al posto delle emoji, stesso tratto ovunque. */
-export type NomeIcona = 'oggi' | 'schede' | 'progressi' | 'coach' | 'profilo' | 'rapido' | 'analizza' | 'peso' | 'cartella' | 'ultimo' | 'freccia' | 'matita' | 'cestino' | 'avviso' | 'menu' | 'invia'
+export type NomeIcona = 'oggi' | 'schede' | 'progressi' | 'coach' | 'profilo' | 'rapido' | 'analizza' | 'peso' | 'cartella' | 'ultimo' | 'freccia' | 'matita' | 'cestino' | 'avviso' | 'menu' | 'invia' | 'orologio'
 
 const TRATTI: Record<NomeIcona, string[]> = {
+  orologio: ['M8 6h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z', 'M9 6l.6-3h4.8l.6 3', 'M9 18l.6 3h4.8l.6-3', 'M12 9.5V12l1.5 1.5'],
   oggi: ['M3 10.5 12 3l9 7.5', 'M5 9.5V21h14V9.5', 'M10 21v-6h4v6'],
   schede: ['M6 3h9l4 4v14H6z', 'M15 3v4h4', 'M9 12h7', 'M9 16h7'],
   progressi: ['M4 20h16', 'M6 16l4-5 3 3 5-7', 'M15 7h3v3'],
