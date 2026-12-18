@@ -1,6 +1,7 @@
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.System;
+import Toybox.WatchUi;
 
 //! Layout nativo rettangolare: coordinate in percentuale, nessuna corda/circonferenza.
 //! Font vettoriali/di sistema del dispositivo, nessuna bitmap allocata per pagina.
@@ -171,29 +172,157 @@ module VenuX1 {
         }
         if (campi.size() == 0) { return; }
         var righe = PagineOrologio.righe(campi.size(), campi[campi.size() - 1].equals("BATTITO"));
-        var alt = py(dc, 78) / righe.size();
+        var celle = [] as Array<CampoDisegno>;
         for (var r = 0; r < righe.size(); r++) {
             var row = righe[r];
-            var col = px(dc, 92) / row.size();
             for (var c = 0; c < row.size(); c++) {
                 var v = AllenamentoView.valoreCampo(campi[row[c]], s, ora);
                 if (AllenamentoView.contieneRipetizioni(campi)) { v.dettaglio = null; }
-                campo(dc, v, px(dc, 6) + c * col, py(dc, 13) + r * alt, col - px(dc, 4), alt - py(dc, 2));
+                celle.add(v);
             }
         }
+        griglia(dc, celle, righe);
     }
 
     function calorie(dc as Dc, s as SessioneAllenamento) as Void {
-        campo(dc, new CampoDisegno("ATTIVE", numero(s.getCalorieAttive()), Graphics.COLOR_WHITE, false).conIcona(Grafica.ICONA_FIAMMA),
-            px(dc, 6), py(dc, 13), px(dc, 42), py(dc, 33));
-        campo(dc, new CampoDisegno("TOTALI", numero(s.getCalorie()), Graphics.COLOR_WHITE, false).conIcona(Grafica.ICONA_FIAMMA_TOTALI),
-            px(dc, 52), py(dc, 13), px(dc, 42), py(dc, 33));
-        campo(dc, new CampoDisegno("BATTITO", numero(s.getBattitoAttuale()), Graphics.COLOR_WHITE, false).conIcona(Grafica.ICONA_CUORE),
-            px(dc, 6), py(dc, 49), px(dc, 88), py(dc, 24));
-        campo(dc, new CampoDisegno("MED", numero(s.getBattitoMedio()), Graphics.COLOR_WHITE, false),
-            px(dc, 6), py(dc, 76), px(dc, 42), py(dc, 16));
-        campo(dc, new CampoDisegno("MAX", numero(s.getBattitoMax()), Graphics.COLOR_WHITE, false),
-            px(dc, 52), py(dc, 76), px(dc, 42), py(dc, 16));
+        var celle = [
+            new CampoDisegno("ATTIVE", numero(s.getCalorieAttive()), Graphics.COLOR_WHITE, false).conIcona(Grafica.ICONA_FIAMMA),
+            new CampoDisegno("TOTALI", numero(s.getCalorie()), Graphics.COLOR_WHITE, false).conIcona(Grafica.ICONA_FIAMMA_TOTALI),
+            new CampoDisegno("BATTITO", numero(s.getBattitoAttuale()), Graphics.COLOR_WHITE, false).conIcona(Grafica.ICONA_CUORE),
+            new CampoDisegno("MED", numero(s.getBattitoMedio()), Graphics.COLOR_WHITE, false),
+            new CampoDisegno("MAX", numero(s.getBattitoMax()), Graphics.COLOR_WHITE, false)
+        ] as Array<CampoDisegno>;
+        griglia(dc, celle, [[0, 1], [2], [3, 4]] as Array<Array<Number> >);
+    }
+
+    // ---- Pagine dati in stile nativo: fondo nero, divisori oro sfumati, valori tutti alti uguale ----
+    var _icone as Array<WatchUi.BitmapResource>? = null;
+
+    //! Indice bitmap: cuore 0-1, fiamma 2-3, fiamma totali 4-5 (40 px poi 28 px).
+    function bitmapIcona(icona as Number, grande as Boolean) as WatchUi.BitmapResource? {
+        if (icona == Grafica.ICONA_NESSUNA) { return null; }
+        if (_icone == null) {
+            _icone = [
+                WatchUi.loadResource(Rez.Drawables.v_cuore_40) as WatchUi.BitmapResource,
+                WatchUi.loadResource(Rez.Drawables.v_cuore_28) as WatchUi.BitmapResource,
+                WatchUi.loadResource(Rez.Drawables.v_fiamma_40) as WatchUi.BitmapResource,
+                WatchUi.loadResource(Rez.Drawables.v_fiamma_28) as WatchUi.BitmapResource,
+                WatchUi.loadResource(Rez.Drawables.v_fiamma_tot_40) as WatchUi.BitmapResource,
+                WatchUi.loadResource(Rez.Drawables.v_fiamma_tot_28) as WatchUi.BitmapResource
+            ] as Array<WatchUi.BitmapResource>;
+        }
+        var lista = _icone as Array<WatchUi.BitmapResource>;
+        var base = (icona == Grafica.ICONA_CUORE) ? 0 : ((icona == Grafica.ICONA_FIAMMA) ? 2 : 4);
+        return lista[base + (grande ? 0 : 1)];
+    }
+
+    //! Valore disegnabile con il font vettoriale numerico (solo cifre e simboli numerici).
+    function valoreNumerico(t as String) as Boolean {
+        if (t.length() == 0) { return false; }
+        var ok = "0123456789:-.,";
+        for (var i = 0; i < t.length(); i++) {
+            var ch = t.substring(i, i + 1);
+            if (ch == null || ok.find(ch) == null) { return false; }
+        }
+        return true;
+    }
+
+    //! Scala massima del font numerico che fa entrare valore + icona in wMax e hMax.
+    function scalaMassima(dc as Dc, v as CampoDisegno, wMax as Number, hMax as Number) as Float {
+        var scala = hMax.toFloat() / dc.getFontHeight(Graphics.FONT_NUMBER_HOT);
+        var vf = Graphics.getVectorFont({:font => Graphics.FONT_NUMBER_HOT, :scale => scala});
+        if (vf == null) { return scala; }
+        var fh = dc.getFontHeight(vf);
+        var bmp = bitmapIcona(v.icona, fh >= 60);
+        var spazio = (bmp != null) ? (bmp.getWidth() + 8) : 0;
+        var tw = dc.getTextWidthInPixels(v.valore, vf) + spazio;
+        var fattore = 1.0f;
+        if (tw > wMax) { fattore = wMax.toFloat() / tw; }
+        if (fh * fattore > hMax) { fattore = hMax.toFloat() / fh; }
+        return scala * fattore * 0.97f;
+    }
+
+    function lineaOro(dc as Dc, x as Number, y as Number, w as Number) as Void {
+        var lat = w * 15 / 100;
+        dc.setColor(0x7A5310, Graphics.COLOR_TRANSPARENT);
+        dc.fillRectangle(x, y, lat, 2);
+        dc.fillRectangle(x + w - lat, y, lat, 2);
+        dc.setColor(ZoneCardio.COLORE_ORO, Graphics.COLOR_TRANSPARENT);
+        dc.fillRectangle(x + lat, y, w - 2 * lat, 2);
+    }
+
+    function etichettaCella(dc as Dc, v as CampoDisegno, x as Number, y as Number, w as Number) as Void {
+        var maxW = w - 12;
+        var t = v.etichetta;
+        if (dc.getTextWidthInPixels(t, Graphics.FONT_XTINY) > maxW) {
+            var c = v.etichettaCorta;
+            if (c != null) { t = c; }
+        }
+        if (dc.getTextWidthInPixels(t, Graphics.FONT_XTINY) > maxW) {
+            var lay = Grafica.calcolaRigaAdattata(dc, t, maxW, Graphics.FONT_XTINY);
+            t = lay.righe[0];
+        }
+        dc.setColor(0x9FC5FF, Graphics.COLOR_TRANSPARENT);
+        Grafica.scrivi(dc, x + w / 2, y, Graphics.FONT_XTINY, t, Grafica.ALLINEA_CENTRO);
+    }
+
+    function griglia(dc as Dc, celle as Array<CampoDisegno>, righe as Array<Array<Number> >) as Void {
+        var x0 = px(dc, 6);
+        var wTot = px(dc, 88);
+        var y0 = py(dc, 13);
+        var alt = py(dc, 78) / righe.size();
+        var hEt = dc.getFontHeight(Graphics.FONT_XTINY);
+        var vettore = Graphics has :getVectorFont;
+        // Prima passata: scala minima comune a tutti i valori numerici.
+        var scalaMin = 100.0f;
+        var trovata = false;
+        var k = 0;
+        for (var r = 0; r < righe.size(); r++) {
+            var n = righe[r].size();
+            for (var c = 0; c < n; c++) {
+                var v = celle[k];
+                k++;
+                if (vettore && !v.testuale && valoreNumerico(v.valore)) {
+                    var sc = scalaMassima(dc, v, wTot / n - 16, alt - hEt - 8);
+                    if (sc < scalaMin) { scalaMin = sc; }
+                    trovata = true;
+                }
+            }
+        }
+        var vf = trovata ? Graphics.getVectorFont({:font => Graphics.FONT_NUMBER_HOT, :scale => scalaMin}) : null;
+        // Seconda passata: divisori, etichette, valori.
+        k = 0;
+        for (var r = 0; r < righe.size(); r++) {
+            var n = righe[r].size();
+            var cw = wTot / n;
+            var y = y0 + r * alt;
+            if (r > 0) { lineaOro(dc, x0, y, wTot); }
+            for (var c = 0; c < n; c++) {
+                var v = celle[k];
+                k++;
+                var x = x0 + c * cw;
+                if (c > 0) {
+                    dc.setColor(ZoneCardio.COLORE_ORO, Graphics.COLOR_TRANSPARENT);
+                    dc.fillRectangle(x - 1, y + alt / 10, 2, alt * 8 / 10);
+                }
+                etichettaCella(dc, v, x, y + hEt / 2 + 2, cw);
+                var yVal = y + hEt + 4;
+                var hVal = alt - hEt - 8;
+                if (v.testuale || vf == null || !valoreNumerico(v.valore)) {
+                    testo(dc, v.valore, x + 8, yVal, cw - 16, hVal, v.colore);
+                } else {
+                    var fh = dc.getFontHeight(vf);
+                    var bmp = bitmapIcona(v.icona, fh >= 60);
+                    var iw = (bmp != null) ? (bmp.getWidth() + 8) : 0;
+                    var tw = dc.getTextWidthInPixels(v.valore, vf);
+                    var xs = x + cw / 2 - (iw + tw) / 2;
+                    var yc = yVal + hVal / 2;
+                    if (bmp != null) { dc.drawBitmap(xs, yc - bmp.getHeight() / 2, bmp); }
+                    dc.setColor(v.colore, Graphics.COLOR_TRANSPARENT);
+                    Grafica.scrivi(dc, xs + iw, yc, vf, v.valore, Grafica.ALLINEA_SX);
+                }
+            }
+        }
     }
 
     function recupero(dc as Dc, s as SessioneAllenamento, ora as Long) as Void {
