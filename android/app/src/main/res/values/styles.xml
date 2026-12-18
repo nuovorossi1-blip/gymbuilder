@@ -25,7 +25,7 @@
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
         <!-- 04/11: avvio di Android 12+ grafite con il manubrio oro, come la schermata dell'app. -->
-        <item name="windowSplashScreenBackground">#1A1A1A</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground_gb</item>
+        <item name="windowSplashScreenBackground">#17181A</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
     </style>
 </resources>
