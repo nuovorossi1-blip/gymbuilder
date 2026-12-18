@@ -160,6 +160,7 @@ export default function HomeDashboard() {
   return (
     <div className="space-y-7 px-4 pt-6 pb-28">
       <header className="flex items-center justify-between">
+        <div className="flex items-center gap-3"><img src="/logo-app.png" alt="" className="h-10 w-auto shrink-0" />
         <div>
           <p className="eyebrow">{new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
           <h1 className="font-display text-[2.4rem] font-extrabold uppercase leading-none tracking-tight text-chalk">Oggi</h1>
@@ -169,6 +170,7 @@ export default function HomeDashboard() {
               <span className="font-display text-lg font-bold text-chalk">{kcalOggi}</span> kcal negli allenamenti
             </p>
           )}
+        </div>
         </div>
         <div className="flex gap-2">
           {orologioDisponibile() && <button onClick={() => navigate('/orologio')} className="flex h-11 w-11 items-center justify-center rounded-xl border border-edge bg-steel text-slate2 hover:text-chalk" aria-label="Orologio"><Icona nome="orologio" /></button>}

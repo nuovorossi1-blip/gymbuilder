@@ -40,6 +40,7 @@ export default function LoginPage() {
   return (
     <main className="min-h-dvh flex flex-col justify-between px-6 pt-16 pb-10">
       <div>
+        <img src="/logo-app.png" alt="" className="mb-4 h-14 w-auto" />
         <p className="eyebrow mb-3">Allenamenti su misura</p>
         <h1 className="font-display font-extrabold text-[3.25rem] leading-[0.9] uppercase tracking-tight">
           Gym
