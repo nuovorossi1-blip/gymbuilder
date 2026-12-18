@@ -11,11 +11,8 @@ module VenuX1 {
     function numero(n as Number?) as String { return n != null ? n.toString() : "--"; }
 
     //! Rettangolo esterno del contenuto; 6% su entrambi i lati, angoli del vetro liberi.
+    //! Stile nuovo (18/12): nessun riquadro pieno, i blocchi si separano con lineaOro. Funzione lasciata vuota apposta.
     function pannello(dc as Dc, x as Number, y as Number, w as Number, h as Number) as Void {
-        dc.setColor(0x242424, Graphics.COLOR_TRANSPARENT);
-        dc.fillRoundedRectangle(x, y, w, h, 12);
-        dc.setColor(0x383838, Graphics.COLOR_TRANSPARENT);
-        dc.drawRoundedRectangle(x, y, w, h, 12);
     }
 
     //! Font massimo che entra davvero sia in larghezza sia in altezza.
@@ -91,6 +88,16 @@ module VenuX1 {
             pausa ? "PAUSA" : Grafica.oraRealeTesto(), Grafica.ALLINEA_DX);
     }
 
+    //! Intestazione per le pagine con corniceTempo: titolo e ora dentro la cornice (>= 6 px dal tratto).
+    function intestazioneInterna(dc as Dc, titolo as String, pausa as Boolean) as Void {
+        var yc = 9 + 8 + dc.getFontHeight(Graphics.FONT_XTINY) / 2;
+        dc.setColor(ZoneCardio.COLORE_ORO, Graphics.COLOR_TRANSPARENT);
+        Grafica.scrivi(dc, px(dc, 11), yc, Graphics.FONT_XTINY, titolo, Grafica.ALLINEA_SX);
+        dc.setColor(pausa ? Graphics.COLOR_ORANGE : Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+        Grafica.scrivi(dc, px(dc, 89), yc, Graphics.FONT_XTINY,
+            pausa ? "PAUSA" : Grafica.oraRealeTesto(), Grafica.ALLINEA_DX);
+    }
+
     function fondo(dc as Dc, pagina as Number, totale as Number) as Void {
         var step = px(dc, 3);
         var x = dc.getWidth() / 2 - (totale - 1) * step / 2;
@@ -101,22 +108,42 @@ module VenuX1 {
     }
 
     function campo(dc as Dc, v as CampoDisegno, x as Number, y as Number, w as Number, h as Number) as Void {
-        pannello(dc, x, y, w, h);
-        dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-        var fEt = fontAdatto(dc, v.etichetta, w - 24, h / 4, false);
-        Grafica.scrivi(dc, x + w / 2, y + h / 6, fEt, v.etichetta, Grafica.ALLINEA_CENTRO);
+        var hEt = dc.getFontHeight(Graphics.FONT_XTINY);
+        etichettaCella(dc, v, x, y + hEt / 2 + 2, w);
+        var yVal = y + hEt + 4;
+        var hVal = h - hEt - 8;
         var dettaglio = v.dettaglio;
-        var alt = dettaglio != null ? h * 42 / 100 : h * 64 / 100;
-        if (v.testuale) {
-            testo(dc, v.valore, x + 12, y + h / 4, w - 24, alt, v.colore);
-        } else {
-            var spazio = v.icona == Grafica.ICONA_NESSUNA ? 0 : Grafica.larghezzaIcona(dc);
-            var f = fontAdatto(dc, v.valore, w - 24 - spazio, alt, AllenamentoView.soloCifre(v.valore));
-            Grafica.disegnaNumeroConIcona(dc, x + w / 2, y + h / 4 + alt / 2, f, v.valore, v.icona, v.colore);
-        }
         if (dettaglio != null) {
-            testo(dc, dettaglio, x + 12, y + h * 72 / 100, w - 24, h / 4, Graphics.COLOR_WHITE);
+            hVal = hVal * 60 / 100;
+            testo(dc, dettaglio, x + 8, yVal + hVal, w - 16, h - hEt - 8 - hVal, Graphics.COLOR_WHITE);
         }
+        if (v.testuale) {
+            testo(dc, v.valore, x + 8, yVal, w - 16, hVal, v.colore);
+        } else if ((Graphics has :getVectorFont) && valoreNumerico(v.valore)) {
+            var sc = scalaMassima(dc, v, w - 16, hVal);
+            var vf = Graphics.getVectorFont({:font => Graphics.FONT_NUMBER_HOT, :scale => sc});
+            if (vf != null) {
+                numeroConBitmap(dc, x + w / 2, yVal + hVal / 2, vf, v.valore, v.icona, v.colore);
+                return;
+            }
+        }
+        if (!v.testuale) {
+            var spazio = v.icona == Grafica.ICONA_NESSUNA ? 0 : 40;
+            var f = fontAdatto(dc, v.valore, w - 16 - spazio, hVal, AllenamentoView.soloCifre(v.valore));
+            numeroConBitmap(dc, x + w / 2, yVal + hVal / 2, f, v.valore, v.icona, v.colore);
+        }
+    }
+
+    //! Numero con icona bitmap a sinistra (8 px), gruppo centrato su cx e su cy.
+    function numeroConBitmap(dc as Dc, cx as Number, cy as Number, font as Graphics.FontType, testo as String,
+            icona as Number, colore as Number) as Void {
+        var bmp = bitmapIcona(icona, dc.getFontHeight(font) >= 60);
+        var iw = (bmp != null) ? (bmp.getWidth() + 8) : 0;
+        var tw = dc.getTextWidthInPixels(testo, font);
+        var xs = cx - (iw + tw) / 2;
+        if (bmp != null) { dc.drawBitmap(xs, cy - bmp.getHeight() / 2, bmp); }
+        dc.setColor(colore, Graphics.COLOR_TRANSPARENT);
+        Grafica.scrivi(dc, xs + iw, cy, font, testo, Grafica.ALLINEA_SX);
     }
 
     public function disegna(dc as Dc, s as SessioneAllenamento, ora as Long) as Void {
@@ -151,12 +178,13 @@ module VenuX1 {
     function riscaldamento(dc as Dc, s as SessioneAllenamento, ora as Long) as Void {
         var m = s.getMotore();
         intestazione(dc, "RISCALDAMENTO", m.isInPausa());
-        campo(dc, new CampoDisegno("TEMPO", Grafica.formattaTempo(m.durataAttivaSec(ora)), Graphics.COLOR_WHITE, false),
-            px(dc, 6), py(dc, 13), px(dc, 88), py(dc, 34));
-        campo(dc, new CampoDisegno("BPM", numero(s.getBattitoAttuale()), Graphics.COLOR_WHITE, false).conIcona(Grafica.ICONA_CUORE),
-            px(dc, 6), py(dc, 50), px(dc, 42), py(dc, 20));
-        campo(dc, new CampoDisegno("ATTIVE", numero(s.getCalorieAttive()), Graphics.COLOR_WHITE, false).conIcona(Grafica.ICONA_FIAMMA),
-            px(dc, 52), py(dc, 50), px(dc, 42), py(dc, 20));
+        var celle = [
+            new CampoDisegno("TEMPO", Grafica.formattaTempo(m.durataAttivaSec(ora)), Graphics.COLOR_WHITE, false),
+            new CampoDisegno("BPM", numero(s.getBattitoAttuale()), Graphics.COLOR_WHITE, false).conIcona(Grafica.ICONA_CUORE),
+            new CampoDisegno("ATTIVE", numero(s.getCalorieAttive()), Graphics.COLOR_WHITE, false).conIcona(Grafica.ICONA_FIAMMA)
+        ] as Array<CampoDisegno>;
+        griglia(dc, celle, [[0], [1, 2]] as Array<Array<Number> >, py(dc, 13), py(dc, 56));
+        lineaOro(dc, px(dc, 6), py(dc, 70), px(dc, 88));
         var prox = AllenamentoView.testoProssimo(m.getEsercizio());
         if (prox != null) { testo(dc, prox, px(dc, 6), py(dc, 73), px(dc, 88), py(dc, 12), Graphics.COLOR_WHITE); }
         testo(dc, "BACK / doppio tocco: inizia", px(dc, 6), py(dc, 86), px(dc, 88), py(dc, 6), ZoneCardio.COLORE_ORO);
@@ -181,7 +209,7 @@ module VenuX1 {
                 celle.add(v);
             }
         }
-        griglia(dc, celle, righe);
+        griglia(dc, celle, righe, py(dc, 13), py(dc, 78));
     }
 
     function calorie(dc as Dc, s as SessioneAllenamento) as Void {
@@ -192,7 +220,7 @@ module VenuX1 {
             new CampoDisegno("MED", numero(s.getBattitoMedio()), Graphics.COLOR_WHITE, false),
             new CampoDisegno("MAX", numero(s.getBattitoMax()), Graphics.COLOR_WHITE, false)
         ] as Array<CampoDisegno>;
-        griglia(dc, celle, [[0, 1], [2], [3, 4]] as Array<Array<Number> >);
+        griglia(dc, celle, [[0, 1], [2], [3, 4]] as Array<Array<Number> >, py(dc, 13), py(dc, 78));
     }
 
     // ---- Pagine dati in stile nativo: fondo nero, divisori oro sfumati, valori tutti alti uguale ----
@@ -266,11 +294,10 @@ module VenuX1 {
         Grafica.scrivi(dc, x + w / 2, y, Graphics.FONT_XTINY, t, Grafica.ALLINEA_CENTRO);
     }
 
-    function griglia(dc as Dc, celle as Array<CampoDisegno>, righe as Array<Array<Number> >) as Void {
+    function griglia(dc as Dc, celle as Array<CampoDisegno>, righe as Array<Array<Number> >, y0 as Number, hTot as Number) as Void {
         var x0 = px(dc, 6);
         var wTot = px(dc, 88);
-        var y0 = py(dc, 13);
-        var alt = py(dc, 78) / righe.size();
+        var alt = hTot / righe.size();
         var hEt = dc.getFontHeight(Graphics.FONT_XTINY);
         var vettore = Graphics has :getVectorFont;
         // Prima passata: scala minima comune a tutti i valori numerici.
@@ -311,15 +338,7 @@ module VenuX1 {
                 if (v.testuale || vf == null || !valoreNumerico(v.valore)) {
                     testo(dc, v.valore, x + 8, yVal, cw - 16, hVal, v.colore);
                 } else {
-                    var fh = dc.getFontHeight(vf);
-                    var bmp = bitmapIcona(v.icona, fh >= 60);
-                    var iw = (bmp != null) ? (bmp.getWidth() + 8) : 0;
-                    var tw = dc.getTextWidthInPixels(v.valore, vf);
-                    var xs = x + cw / 2 - (iw + tw) / 2;
-                    var yc = yVal + hVal / 2;
-                    if (bmp != null) { dc.drawBitmap(xs, yc - bmp.getHeight() / 2, bmp); }
-                    dc.setColor(v.colore, Graphics.COLOR_TRANSPARENT);
-                    Grafica.scrivi(dc, xs + iw, yc, vf, v.valore, Grafica.ALLINEA_SX);
+                    numeroConBitmap(dc, x + cw / 2, yVal + hVal / 2, vf, v.valore, v.icona, v.colore);
                 }
             }
         }
@@ -347,10 +366,11 @@ module VenuX1 {
             sec = m.riposoSec(ora);
             fraz = 1.0f;
         }
-        intestazione(dc, titolo, m.isInPausa());
+        intestazioneInterna(dc, titolo, m.isInPausa());
         var valore = sec >= 60 ? Grafica.formattaTempo(sec) : sec.toString();
         campo(dc, new CampoDisegno(titolo, valore, colNum, false),
-            px(dc, 6), py(dc, 13), px(dc, 88), py(dc, 36));
+            px(dc, 6), py(dc, 15), px(dc, 88), py(dc, 35));
+        lineaOro(dc, px(dc, 6), py(dc, 52), px(dc, 88));
         corniceTempo(dc, fraz, col);
         var ex = m.getEsercizio();
         var prescrizione = AllenamentoView.testoSerieRecupero(m);
@@ -360,19 +380,22 @@ module VenuX1 {
         } else {
             testo(dc, m.testoProssimo(), px(dc, 6), py(dc, 56), px(dc, 88), py(dc, 24), Graphics.COLOR_WHITE);
         }
-        Grafica.disegnaNumeroConIcona(dc, px(dc, 27), py(dc, 87), Graphics.FONT_SMALL, numero(s.getBattitoAttuale()), Grafica.ICONA_CUORE, Graphics.COLOR_WHITE);
-        Grafica.disegnaNumeroConIcona(dc, px(dc, 73), py(dc, 87), Graphics.FONT_SMALL, numero(s.getCalorieAttive()), Grafica.ICONA_FIAMMA, Graphics.COLOR_WHITE);
+        lineaOro(dc, px(dc, 6), py(dc, 82), px(dc, 88));
+        numeroConBitmap(dc, px(dc, 27), py(dc, 88), Graphics.FONT_SMALL, numero(s.getBattitoAttuale()), Grafica.ICONA_CUORE, Graphics.COLOR_WHITE);
+        numeroConBitmap(dc, px(dc, 73), py(dc, 88), Graphics.FONT_SMALL, numero(s.getCalorieAttive()), Grafica.ICONA_FIAMMA, Graphics.COLOR_WHITE);
     }
 
     //! Cartello del nuovo esercizio (17/12), come sugli schermi tondi: 3 s, "ESERCIZIO N DI M",
     //! nome grande in oro, prima serie e carico. Il tocco lo chiude senza segnare serie (gestito dal delegato).
     function cartello(dc as Dc, m as MotoreSequenza) as Void {
         intestazione(dc, "NUOVO ESERCIZIO", false);
-        dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-        Grafica.scrivi(dc, dc.getWidth() / 2, py(dc, 24), Graphics.FONT_SMALL,
+        dc.setColor(0x9FC5FF, Graphics.COLOR_TRANSPARENT);
+        Grafica.scrivi(dc, dc.getWidth() / 2, py(dc, 24), Graphics.FONT_XTINY,
             "ESERCIZIO " + (m.getIndice() + 1).toString() + " DI " + m.getTotaleEsercizi().toString(), Grafica.ALLINEA_CENTRO);
+        lineaOro(dc, px(dc, 6), py(dc, 29), px(dc, 88));
         var e = m.getEsercizio();
         if (e == null) { return; }
+        lineaOro(dc, px(dc, 6), py(dc, 68), px(dc, 88));
         testoCon(dc, e.nome.toUpper(), px(dc, 6), py(dc, 32), px(dc, 88), py(dc, 34), ZoneCardio.COLORE_ORO,
             [Graphics.FONT_LARGE, Graphics.FONT_MEDIUM, Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY] as Array<Graphics.FontType>);
         testo(dc, AllenamentoView.testoSerieCarico(m), px(dc, 6), py(dc, 70), px(dc, 88), py(dc, 12), Graphics.COLOR_WHITE);
@@ -386,7 +409,8 @@ module VenuX1 {
         campo(dc, new CampoDisegno("RIPOSO", Grafica.formattaTempo(m.riposoSec(ora)), Graphics.COLOR_WHITE, false),
             px(dc, 6), py(dc, 13), px(dc, 88), py(dc, 30));
         var cx = dc.getWidth() / 2;
-        dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+        lineaOro(dc, px(dc, 6), py(dc, 44), px(dc, 88));
+        dc.setColor(0x9FC5FF, Graphics.COLOR_TRANSPARENT);
         Grafica.scrivi(dc, cx, py(dc, 48), Graphics.FONT_XTINY, "PROSSIMO", Grafica.ALLINEA_CENTRO);
         var e = m.getEsercizio();
         if (e != null) {
@@ -394,6 +418,7 @@ module VenuX1 {
                 [Graphics.FONT_LARGE, Graphics.FONT_MEDIUM, Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY] as Array<Graphics.FontType>);
             testo(dc, AllenamentoView.testoSerieCarico(m), px(dc, 6), py(dc, 67), px(dc, 88), py(dc, 7), Graphics.COLOR_WHITE);
         }
+        lineaOro(dc, px(dc, 6), py(dc, 76), px(dc, 88));
         var fS = Graphics.FONT_SMALL;
         var durStr = Grafica.formattaTempo(m.durataAttivaSec(ora)) + " · ";
         var calStr = numero(s.getCalorieAttive()) + " kcal";
@@ -403,7 +428,7 @@ module VenuX1 {
         Grafica.scrivi(dc, x0, py(dc, 81), fS, durStr, Grafica.ALLINEA_SX);
         dc.setColor(Graphics.COLOR_YELLOW, Graphics.COLOR_TRANSPARENT);
         Grafica.scrivi(dc, x0 + wD, py(dc, 81), fS, calStr, Grafica.ALLINEA_SX);
-        Grafica.disegnaNumeroConIcona(dc, cx, py(dc, 90), fS, numero(s.getBattitoAttuale()), Grafica.ICONA_CUORE, Graphics.COLOR_RED);
+        numeroConBitmap(dc, cx, py(dc, 90), fS, numero(s.getBattitoAttuale()), Grafica.ICONA_CUORE, Graphics.COLOR_RED);
     }
 
     //! Cornice sul bordo del vetro: si svuota in senso orario dalle ore 12.
@@ -487,7 +512,7 @@ module VenuX1 {
 
     function zone(dc as Dc, s as SessioneAllenamento) as Void {
         intestazione(dc, "ZONE CARDIACHE", s.getMotore().isInPausa());
-        Grafica.disegnaNumeroConIcona(dc, px(dc, 50), py(dc, 13), Graphics.FONT_SMALL, numero(s.getBattitoAttuale()), Grafica.ICONA_CUORE, Graphics.COLOR_WHITE);
+        numeroConBitmap(dc, px(dc, 50), py(dc, 13), Graphics.FONT_SMALL, numero(s.getBattitoAttuale()), Grafica.ICONA_CUORE, Graphics.COLOR_WHITE);
         var righe = AllenamentoView.righeZone(s);
         var yStart = py(dc, 19);
         var yEnd = py(dc, 93);
@@ -501,9 +526,13 @@ module VenuX1 {
         for (var i = 0; i < 5; i++) {
             var y = yStart + i * slot;
             var col = ZoneCardio.coloreZona(5 - i);
-            pannello(dc, xPan, y, wPan, h);
+            if (i > 0) { lineaOro(dc, xPan, y - 3, wPan); }
             dc.setColor(col, Graphics.COLOR_TRANSPARENT);
-            if (s.getZonaAttuale() == 5 - i) { dc.drawRoundedRectangle(xPan, y, wPan, h, 12); }
+            if (s.getZonaAttuale() == 5 - i) {
+                dc.setPenWidth(2);
+                dc.drawRoundedRectangle(xPan, y, wPan, h, 12);
+                dc.setPenWidth(1);
+            }
             dc.fillRectangle(px(dc, 8), y + 8, 5, h - 16);
 
             // Tempo a destra, centrato verticalmente nel pannello
@@ -526,7 +555,7 @@ module VenuX1 {
             var yBpm = y + (h * 72) / 100;
             dc.setColor(col, Graphics.COLOR_TRANSPARENT);
             Grafica.scrivi(dc, xNome, yNome, fNome, nomeStr, Grafica.ALLINEA_SX);
-            dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(0x9FC5FF, Graphics.COLOR_TRANSPARENT);
             Grafica.scrivi(dc, xNome, yBpm, fBpm, bpmStr, Grafica.ALLINEA_SX);
         }
     }
@@ -624,13 +653,10 @@ module VenuX1 {
             var hR = altezze[j];
             var padVj = (vj.stato == VOCE_IN_CORSO) ? 10 : 7;
             if (vj.stato == VOCE_IN_CORSO) {
-                pannello(dc, xPan, y, wPan, hR);
                 dc.setColor(ZoneCardio.COLORE_ORO, Graphics.COLOR_TRANSPARENT);
                 dc.setPenWidth(2);
                 dc.drawRoundedRectangle(xPan, y, wPan, hR, 12);
                 dc.setPenWidth(1);
-            } else if (vj.stato == VOCE_DA_FARE) {
-                pannello(dc, xPan, y, wPan, hR);
             }
 
             var lnJ = layNomi[j];
@@ -655,7 +681,7 @@ module VenuX1 {
             if (ldJ != null) {
                 var evD = Grafica.estensioneVerticale(dc, ldJ.font);
                 var yDett = y + padVj + Grafica.altezzaRigaAdattata(dc, lnJ) + 4 + evD[0];
-                dc.setColor((vj.stato == VOCE_IN_CORSO) ? Graphics.COLOR_WHITE : Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+                dc.setColor((vj.stato == VOCE_IN_CORSO) ? Graphics.COLOR_WHITE : 0x9FC5FF, Graphics.COLOR_TRANSPARENT);
                 for (var rd = 0; rd < ldJ.righe.size(); rd++) {
                     Grafica.scrivi(dc, xText, yDett + ldJ.ys[rd], ldJ.font, ldJ.righe[rd], Grafica.ALLINEA_SX);
                 }
@@ -684,25 +710,26 @@ module VenuX1 {
             m.isSenzaTotali() ? m.getSerieFatte().toString() : m.getSerieFatte().toString() + "/" + m.getTotaleSerie().toString(),
             numero(s.getCalorie()), numero(s.getBattitoMedio()), numero(s.getBattitoMax())] as Array<String>;
         for (var i = 0; i < 5; i++) {
-            rigaRiepilogo(dc, nomi[i], valori[i], 14 + i * 15,
+            rigaRiepilogo(dc, nomi[i], valori[i], 14 + i * 15, i > 0,
                 i == 2 ? Grafica.ICONA_FIAMMA_TOTALI : (i >= 3 ? Grafica.ICONA_CUORE : Grafica.ICONA_NESSUNA));
         }
     }
 
-    function rigaRiepilogo(dc as Dc, nome as String, valore as String, y as Number, icona as Number) as Void {
-        pannello(dc, px(dc, 6), py(dc, y), px(dc, 88), py(dc, 13));
-        testo(dc, nome, px(dc, 9), py(dc, y), px(dc, 35), py(dc, 13), Graphics.COLOR_LT_GRAY);
-        var f = fontAdatto(dc, valore, px(dc, 43) - Grafica.larghezzaIcona(dc), py(dc, 11), AllenamentoView.soloCifre(valore));
-        Grafica.disegnaNumeroConIcona(dc, px(dc, 69), py(dc, y) + py(dc, 13) / 2, f, valore, icona, Graphics.COLOR_WHITE);
+    function rigaRiepilogo(dc as Dc, nome as String, valore as String, y as Number, linea as Boolean, icona as Number) as Void {
+        if (linea) { lineaOro(dc, px(dc, 6), py(dc, y) - 2, px(dc, 88)); }
+        dc.setColor(0x9FC5FF, Graphics.COLOR_TRANSPARENT);
+        Grafica.scrivi(dc, px(dc, 9), py(dc, y) + py(dc, 13) / 2, Graphics.FONT_XTINY, nome, Grafica.ALLINEA_SX);
+        var f = fontAdatto(dc, valore, px(dc, 43) - 40, py(dc, 11), AllenamentoView.soloCifre(valore));
+        numeroConBitmap(dc, px(dc, 69), py(dc, y) + py(dc, 13) / 2, f, valore, icona, Graphics.COLOR_WHITE);
     }
 
     public function riepilogoFinale(dc as Dc, ris as RisultatoSeduta) as Void {
         intestazione(dc, "RIEPILOGO", false);
         testo(dc, ris.titolo, px(dc, 6), py(dc, 12), px(dc, 88), py(dc, 12), ZoneCardio.COLORE_ORO);
-        rigaRiepilogo(dc, "Durata", Grafica.formattaTempo(ris.durataSec), 27, Grafica.ICONA_NESSUNA);
-        rigaRiepilogo(dc, "Serie", ris.serieFatte.toString() + "/" + ris.serieTotali.toString(), 42, Grafica.ICONA_NESSUNA);
-        rigaRiepilogo(dc, "FC med/max", numero(ris.battitoMedio) + "/" + numero(ris.battitoMax), 57, Grafica.ICONA_CUORE);
-        rigaRiepilogo(dc, "Calorie", numero(ris.calorie), 72, Grafica.ICONA_FIAMMA_TOTALI);
+        rigaRiepilogo(dc, "Durata", Grafica.formattaTempo(ris.durataSec), 27, false, Grafica.ICONA_NESSUNA);
+        rigaRiepilogo(dc, "Serie", ris.serieFatte.toString() + "/" + ris.serieTotali.toString(), 42, true, Grafica.ICONA_NESSUNA);
+        rigaRiepilogo(dc, "FC med/max", numero(ris.battitoMedio) + "/" + numero(ris.battitoMax), 57, true, Grafica.ICONA_CUORE);
+        rigaRiepilogo(dc, "Calorie", numero(ris.calorie), 72, true, Grafica.ICONA_FIAMMA_TOTALI);
         var coda = Archivio.contaCodaRisultati();
         var stato = coda == 0 ? "Inviato a GymBuilder" : (Sincro.isInCorso() ? "Invio a GymBuilder..." : "Salvato · coda " + coda.toString());
         testo(dc, stato, px(dc, 6), py(dc, 87), px(dc, 88), py(dc, 7), ZoneCardio.COLORE_ORO);
