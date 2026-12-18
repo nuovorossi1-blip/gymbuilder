@@ -1,5 +1,6 @@
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.Math;
 import Toybox.System;
 import Toybox.WatchUi;
 
@@ -270,13 +271,31 @@ module VenuX1 {
         return scala * fattore * 0.97f;
     }
 
+    function coloreSfumato(t as Float) as Number {
+        var s = Math.pow(Math.sin(Math.PI * t), 1.6);
+        var c = ZoneCardio.COLORE_ORO;
+        var r = (((c >> 16) & 0xFF) * s + 0.5).toNumber();
+        var g = (((c >> 8) & 0xFF) * s + 0.5).toNumber();
+        var b = ((c & 0xFF) * s + 0.5).toNumber();
+        return (r << 16) | (g << 8) | b;
+    }
+
     function lineaOro(dc as Dc, x as Number, y as Number, w as Number) as Void {
-        var lat = w * 15 / 100;
-        dc.setColor(0x7A5310, Graphics.COLOR_TRANSPARENT);
-        dc.fillRectangle(x, y, lat, 2);
-        dc.fillRectangle(x + w - lat, y, lat, 2);
-        dc.setColor(ZoneCardio.COLORE_ORO, Graphics.COLOR_TRANSPARENT);
-        dc.fillRectangle(x + lat, y, w - 2 * lat, 2);
+        for (var j = 0; j < 40; j++) {
+            var x0 = x + w * j / 40;
+            var x1 = x + w * (j + 1) / 40;
+            dc.setColor(coloreSfumato((j + 0.5f) / 40.0f), Graphics.COLOR_TRANSPARENT);
+            dc.fillRectangle(x0, y, x1 - x0, 2);
+        }
+    }
+
+    function lineaOroVerticale(dc as Dc, x as Number, y as Number, h as Number) as Void {
+        for (var j = 0; j < 40; j++) {
+            var y0 = y + h * j / 40;
+            var y1 = y + h * (j + 1) / 40;
+            dc.setColor(coloreSfumato((j + 0.5f) / 40.0f), Graphics.COLOR_TRANSPARENT);
+            dc.fillRectangle(x, y0, 2, y1 - y0);
+        }
     }
 
     function etichettaCella(dc as Dc, v as CampoDisegno, x as Number, y as Number, w as Number) as Void {
@@ -329,8 +348,7 @@ module VenuX1 {
                 k++;
                 var x = x0 + c * cw;
                 if (c > 0) {
-                    dc.setColor(ZoneCardio.COLORE_ORO, Graphics.COLOR_TRANSPARENT);
-                    dc.fillRectangle(x - 1, y + alt / 10, 2, alt * 8 / 10);
+                    lineaOroVerticale(dc, x - 1, y + alt / 10, alt * 8 / 10);
                 }
                 etichettaCella(dc, v, x, y + hEt / 2 + 2, cw);
                 var yVal = y + hEt + 4;
