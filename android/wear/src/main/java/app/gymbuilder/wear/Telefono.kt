@@ -100,8 +100,8 @@ class TelefonoListener : WearableListenerService() {
                     Sessione.schede.value = Schede.daJson(json)
                 }
                 ev.type == DataEvent.TYPE_CHANGED && path == Versione.PERCORSO_TELEFONO -> {
-                    val tel = DataMapItem.fromDataItem(ev.dataItem).dataMap.getLong("telefono")
-                    Versione.ricevuta(this, tel)
+                    val protocollo = DataMapItem.fromDataItem(ev.dataItem).dataMap.getLong("protocollo")
+                    Versione.ricevuta(this, protocollo)
                     Sessione.fondo.launch { Versione.controlla(this@TelefonoListener) }
                 }
                 ev.type == DataEvent.TYPE_DELETED && path.startsWith(Telefono.PERCORSO_RISULTATO) -> {

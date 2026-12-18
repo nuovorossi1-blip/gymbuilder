@@ -6,46 +6,35 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VersioneTest {
-    @Test fun orologioAllineato() {
-        // Play: telefono pari, orologio = telefono + 1.
-        assertFalse(Versione.indietro(59901221, 59901220))
-        // Debug: telefono 1, orologio 2.
-        assertFalse(Versione.indietro(2, 1))
+    @Test fun stessoProtocolloNonBlocca() = assertFalse(Versione.indietro(1, 1))
+
+    @Test fun telefonoVecchioSenzaProtocolloNonBlocca() = assertFalse(Versione.indietro(1, 0))
+
+    @Test fun protocolloTelefonoPiuAltoBlocca() = assertTrue(Versione.indietro(1, 2))
+
+    @Test fun orologioPiuNuovoNonBlocca() = assertFalse(Versione.indietro(2, 1))
+
+    @Test fun versionCodeDiversiNonContano() {
+        assertFalse(Versione.deveBloccare(protocolloTelefono = 1, allenamentoInCorso = false))
+        assertTrue(Versione.puoAvviare(protocolloTelefono = 1, allenamentoInCorso = false))
     }
 
-    @Test fun orologioIndietro() = assertTrue(Versione.indietro(59901115, 59901220))
-
-    @Test fun orologioPiuNuovoNonChiede() = assertFalse(Versione.indietro(59901301, 59901220))
-
-    @Test fun versioneSconosciutaNonChiede() {
-        assertFalse(Versione.indietro(59901115, 0))
-        assertFalse(Versione.indietro(0, 59901220))
+    @Test fun protocolloPiuAltoBloccaSenzaAllenamento() {
+        assertTrue(Versione.deveBloccare(protocolloTelefono = Versione.PROTOCOLLO + 1, allenamentoInCorso = false))
+        assertFalse(Versione.puoAvviare(protocolloTelefono = Versione.PROTOCOLLO + 1, allenamentoInCorso = false))
     }
 
-    @Test fun bloccaHomeQuandoOrologioIndietroSenzaAllenamento() {
-        assertTrue(Versione.deveBloccare(mia = 59901115, telefono = 59901220, allenamentoInCorso = false))
-        assertFalse(Versione.puoAvviare(mia = 59901115, telefono = 59901220, allenamentoInCorso = false))
-    }
-
-    @Test fun nonBloccaDuranteAllenamentoInCorsoEBloccaDopoFine() {
-        // Eccezione: allenamento gia' in corso continua normalmente.
-        assertFalse(Versione.deveBloccare(mia = 59901115, telefono = 59901220, allenamentoInCorso = true))
-        assertFalse(Versione.puoAvviare(mia = 59901115, telefono = 59901220, allenamentoInCorso = true))
-        // A fine allenamento (stato null) appare la schermata obbligatoria.
-        assertTrue(Versione.deveBloccare(mia = 59901115, telefono = 59901220, allenamentoInCorso = false))
-    }
-
-    @Test fun avvioConsentitoQuandoAllineatoENessunAllenamento() {
-        assertFalse(Versione.deveBloccare(mia = 59901221, telefono = 59901220, allenamentoInCorso = false))
-        assertTrue(Versione.puoAvviare(mia = 59901221, telefono = 59901220, allenamentoInCorso = false))
-        assertFalse(Versione.puoAvviare(mia = 59901221, telefono = 59901220, allenamentoInCorso = true))
+    @Test fun nonBloccaDuranteAllenamentoInCorso() {
+        assertFalse(Versione.deveBloccare(protocolloTelefono = Versione.PROTOCOLLO + 1, allenamentoInCorso = true))
+        assertFalse(Versione.puoAvviare(protocolloTelefono = Versione.PROTOCOLLO + 1, allenamentoInCorso = true))
     }
 
     @Test fun minimaOrologioServerBloccaSeIndietro() {
-        assertTrue(Versione.deveBloccare(mia = 59901221, telefono = 59901220, allenamentoInCorso = false, minimaOrologio = 59901301))
-        assertFalse(Versione.puoAvviare(mia = 59901221, telefono = 59901220, allenamentoInCorso = false, minimaOrologio = 59901301))
-        assertFalse(Versione.deveBloccare(mia = 59901221, telefono = 59901220, allenamentoInCorso = true, minimaOrologio = 59901301))
-        assertFalse(Versione.deveBloccare(mia = 59901301, telefono = 59901220, allenamentoInCorso = false, minimaOrologio = 59901301))
+        assertTrue(Versione.deveBloccare(1, false, mia = 59901221, minimaOrologio = 59901301))
+        assertFalse(Versione.puoAvviare(1, false, mia = 59901221, minimaOrologio = 59901301))
+        assertFalse(Versione.deveBloccare(1, true, mia = 59901221, minimaOrologio = 59901301))
+        assertFalse(Versione.deveBloccare(1, false, mia = 59901301, minimaOrologio = 59901301))
+        assertFalse(Versione.deveBloccare(1, false, mia = 0, minimaOrologio = 59901301))
     }
 
     @Test fun pacchettoPlayStoreCorretto() {

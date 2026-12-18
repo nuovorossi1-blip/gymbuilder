@@ -23,15 +23,21 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Orologio rimasto indietro con la versione (12/12/2026).
- * Il telefono scrive "/gymbuilder/versione" (long "telefono"); l'orologio scrive "/gymbuilder/versione-orologio"
- * (long "orologio"). Regola dei numeri: orologio = telefono + 1 (scripts/play-bundle.ps1).
- * Se l'orologio e' indietro (o non ha ancora detto la sua versione: le versioni prima di questa non lo facevano),
+ * Orologio rimasto indietro: conta il PROTOCOLLO, non il versionCode (18/12/2026).
+ * Il telefono scrive "/gymbuilder/versione" (long "protocollo"); l'orologio scrive "/gymbuilder/versione-orologio"
+ * (long "protocollo"). L'orologio e' indietro solo se il suo protocollo e' piu' basso di quello del telefono;
+ * i versionCode diversi non contano.
+ * Se l'orologio e' indietro (o non ha ancora detto il suo protocollo: le versioni prima di questa non lo facevano),
  * il telefono apre UNA volta per versione la pagina di GymBuilder nel Play Store dell'orologio: resta un tocco su
  * "Aggiorna", perche' Android non permette di installare senza. Solo per l'app installata da Play, mai durante
  * un allenamento sull'orologio.
  */
 final class VersioneOrologio {
+    /**
+     * Alzare SOLO quando cambia il formato dei dati scambiati col telefono; stesso numero in
+     * wear/.../Versione.PROTOCOLLO.
+     */
+    static final long PROTOCOLLO = 1;
     static final String PERCORSO_TELEFONO = "/gymbuilder/versione";
     static final String PERCORSO_OROLOGIO = "/gymbuilder/versione-orologio";
     private static final String PREF = "versione_orologio";
@@ -58,9 +64,9 @@ final class VersioneOrologio {
         } catch (Exception e) { return false; }
     }
 
-    /** Orologio indietro: versione nota e minore di telefono+1, oppure sconosciuta (0). */
-    static boolean indietro(long orologio, long telefono) {
-        return telefono > 0 && orologio < telefono + 1;
+    /** Orologio indietro: protocollo minore del mio; 0 = orologio vecchio che non lo dice (si apre il Play una volta). */
+    static boolean indietro(long protocolloOrologio) {
+        return protocolloOrologio < PROTOCOLLO;
     }
 
     /** All'apertura dell'app (OrologioPlugin.load) e quando l'orologio dice la sua versione. */
@@ -71,21 +77,22 @@ final class VersioneOrologio {
                 long tel = mia(app);
                 PutDataMapRequest req = PutDataMapRequest.create(PERCORSO_TELEFONO);
                 req.getDataMap().putLong("telefono", tel);
+                req.getDataMap().putLong("protocollo", PROTOCOLLO);
                 Tasks.await(Wearable.getDataClient(app).putDataItem(req.asPutDataRequest()), 8, TimeUnit.SECONDS);
                 if (!daPlay(app)) return;
                 SharedPreferences sp = app.getSharedPreferences(PREF, Context.MODE_PRIVATE);
                 if (sp.getLong(CHIAVE, 0) == tel) return; // gia' aperto per questa versione
-                long orologio = 0;
+                long protocolloOrologio = 0;
                 boolean allenamento = false;
                 DataItemBuffer items = Tasks.await(Wearable.getDataClient(app).getDataItems(), 8, TimeUnit.SECONDS);
                 try {
                     for (DataItem it : items) {
                         String p = it.getUri().getPath();
-                        if (PERCORSO_OROLOGIO.equals(p)) orologio = Math.max(orologio, DataMapItem.fromDataItem(it).getDataMap().getLong("orologio"));
+                        if (PERCORSO_OROLOGIO.equals(p)) protocolloOrologio = Math.max(protocolloOrologio, DataMapItem.fromDataItem(it).getDataMap().getLong("protocollo"));
                         if (OrologioListener.PERCORSO_ATTIVO.equals(p)) allenamento = true;
                     }
                 } finally { items.release(); }
-                if (allenamento || !indietro(orologio, tel)) return;
+                if (allenamento || !indietro(protocolloOrologio)) return;
                 Set<Node> nodi = Tasks.await(Wearable.getCapabilityClient(app)
                     .getCapability("gymbuilder_orologio", CapabilityClient.FILTER_REACHABLE), 8, TimeUnit.SECONDS).getNodes();
                 boolean aperto = false;

@@ -240,8 +240,7 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             Versione.controlla(this@MainActivity)
             if (!Versione.puoAvviare(
-                    mia = Versione.mia(this@MainActivity),
-                    telefono = Versione.telefonoSalvato(this@MainActivity),
+                    protocolloTelefono = Versione.telefonoSalvato(this@MainActivity),
                     allenamentoInCorso = Sessione.stato.value != null,
                 ) || Versione.daAggiornare.value
             ) {
