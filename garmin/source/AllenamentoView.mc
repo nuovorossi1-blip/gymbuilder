@@ -1648,6 +1648,7 @@ class AllenamentoView extends WatchUi.View {
 //! Mappa tasti in allenamento (FR255M):
 //! - BACK/LAP : serie fatta / salta recupero / inizia (MAI esce dall'app)
 //! - TOUCH: doppio tocco entro 500 ms e 60 px = BACK/LAP; singolo ignorato, swipe azzera
+//! - Swipe destro: mai serie segnata (KEY_ESC entro 1 s da un trascinamento ignorato, FiltroIndietro)
 //! - START: pausa + menu (Riprendi, +15 s, Termina e salva, Annulla)
 //! - SU/GIU (pressione breve): cambio pagina (pagine scelte sul telefono, poi "Dove sono")
 //! - SU lungo: menu rapido
@@ -1656,7 +1657,7 @@ class AllenamentoView extends WatchUi.View {
 class AllenamentoDelegate extends WatchUi.BehaviorDelegate {
     private var _sessione as SessioneAllenamento;
     private var _rettangolare as Boolean;
-    private var _backFisicoMs as Long = -1l;
+    private var _filtroIndietro as FiltroIndietro = new FiltroIndietro();
     private var _doppioTocco as DoppioTocco = new DoppioTocco();
 
     public function initialize(sessione as SessioneAllenamento) {
@@ -1679,16 +1680,13 @@ class AllenamentoDelegate extends WatchUi.BehaviorDelegate {
         var codice = keyEvent.getKey();
         logTasto(codice);
         if (codice == WatchUi.KEY_ESC) {
-            // Alcuni firmware trasformano swipe destro in KEY_ESC, senza pressione fisica.
-            var intervallo = SessioneAllenamento.oraCorrenteMs() - _backFisicoMs;
-            var fisico = _backFisicoMs >= 0l && intervallo >= 0l && intervallo < 1500l;
-            _backFisicoMs = -1l;
-            if (!_rettangolare || fisico) { _sessione.azioneLap(); }
+            // Swipe destro -> KEY_ESC sintetico: ignorato se il dito si e' appena mosso.
+            if (_filtroIndietro.escValido(SessioneAllenamento.oraCorrenteMs(), _rettangolare)) { _sessione.azioneLap(); }
             return true;
         }
         if (WatchUi has :EXTENDED_KEYS) {
             if (codice == WatchUi.KEY_LAP) {
-                _backFisicoMs = -1l;
+                _filtroIndietro.azzeraPressione();
                 _sessione.azioneLap();
                 return true;
             }
@@ -1699,8 +1697,8 @@ class AllenamentoDelegate extends WatchUi.BehaviorDelegate {
     }
 
     public function onKeyPressed(keyEvent as WatchUi.KeyEvent) as Boolean {
-        if (_rettangolare && keyEvent.getKey() == WatchUi.KEY_ESC) {
-            _backFisicoMs = SessioneAllenamento.oraCorrenteMs();
+        if (keyEvent.getKey() == WatchUi.KEY_ESC) {
+            _filtroIndietro.pressioneFisica(SessioneAllenamento.oraCorrenteMs());
         }
         return false; // Non consuma tasti lunghi: torcia/musica restano al sistema.
     }
@@ -1719,13 +1717,19 @@ class AllenamentoDelegate extends WatchUi.BehaviorDelegate {
 
     public function onSwipe(swipeEvent as WatchUi.SwipeEvent) as Boolean {
         _doppioTocco.azzera();
-        _backFisicoMs = -1l;
+        _filtroIndietro.trascinamento(SessioneAllenamento.oraCorrenteMs());
         var dir = swipeEvent.getDirection();
         if (dir == WatchUi.SWIPE_LEFT) { return false; }
         if (dir == WatchUi.SWIPE_RIGHT) { return true; }
         if (dir == WatchUi.SWIPE_UP) { _sessione.paginaSuccessiva(); return true; }
         if (dir == WatchUi.SWIPE_DOWN) { _sessione.paginaPrecedente(); return true; }
         return false;
+    }
+
+    //! Ogni movimento del dito invalida un KEY_ESC sintetico in arrivo (swipe destro).
+    public function onDrag(dragEvent as WatchUi.DragEvent) as Boolean {
+        _filtroIndietro.trascinamento(SessioneAllenamento.oraCorrenteMs());
+        return false; // Non consuma: lo swipe deve ancora essere riconosciuto.
     }
 
     public function onBack() as Boolean {
