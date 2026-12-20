@@ -1,5 +1,6 @@
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.System;
 import Toybox.WatchUi;
 
 enum TipoConfig {
@@ -15,6 +16,8 @@ class ConfigView extends WatchUi.View {
     private var _tabata as ConfigTabata;
     private var _sel as Number;
     private var _inModifica as Boolean;
+    private var _scorri as Scorrimento = new Scorrimento();
+    private var _soloModifica as Boolean = false;
 
     public function initialize(tipo as TipoConfig) {
         View.initialize();
@@ -27,6 +30,14 @@ class ConfigView extends WatchUi.View {
 
     public function getTipo() as TipoConfig { return _tipo; }
     public function isInModifica() as Boolean { return _inModifica; }
+    public function isSoloModifica() as Boolean { return _soloModifica; }
+    public function etichetta(i as Number) as String { return etichettaVoce(i); }
+    public function valore(i as Number) as String { return valoreVoce(i); }
+    public function apriSoloModifica(i as Number) as Void {
+        impostaSelezione(i);
+        _soloModifica = true;
+        _inModifica = true;
+    }
 
     public function numVoci() as Number {
         return (_tipo == CONFIG_PERSONALIZZATO) ? 6 : 5;
@@ -161,11 +172,113 @@ class ConfigView extends WatchUi.View {
         return "";
     }
 
+    public function onHide() as Void {
+        _scorri.ferma();
+        if (_soloModifica) {
+            salva();
+            MenuVenu.aggiornaConfig();
+        }
+    }
+
+    public function scorrimento() as Scorrimento {
+        return _scorri;
+    }
+
+    public function impostaSelezione(i as Number) as Void {
+        if (i >= 0 && i < numVoci()) { _sel = i; }
+    }
+
+    //! Venu: voce sotto la coordinata y dello schermo (-1 se nessuna).
+    public function voceA(y as Number) as Number {
+        var h = System.getDeviceSettings().screenHeight;
+        if (y >= h * 88 / 100) { return -1; }
+        return Scorrimento.indiceVoce(y, h * 14 / 100, h * 16 / 100, _scorri.posizione, numVoci());
+    }
+
+    //! Venu: voce sotto il centro dell'area lista (per il tasto START).
+    public function voceAlCentro() as Number {
+        var h = System.getDeviceSettings().screenHeight;
+        var i = voceA((h * 14 / 100 + h * 88 / 100) / 2);
+        if (i < 0) {
+            i = (_scorri.posizione > 0.0f) ? (numVoci() - 1) : 0;
+        }
+        return i;
+    }
+
+    //! Venu: lista scorrevole delle regolazioni, oppure schermata di modifica del valore.
+    private function disegnaVenu(dc as Dc) as Void {
+        var w = dc.getWidth();
+        var cx = w / 2;
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
+        dc.clear();
+
+        if (_inModifica) {
+            dc.setColor(ZoneCardio.COLORE_ORO, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(cx, VenuX1.py(dc, 7), Graphics.FONT_XTINY, etichettaVoce(_sel), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            VenuX1.lineaOro(dc, VenuX1.px(dc, 6), VenuX1.py(dc, 12), VenuX1.px(dc, 88));
+            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(cx, VenuX1.py(dc, 42), Graphics.FONT_NUMBER_MEDIUM, valoreVoce(_sel), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            var r = VenuX1.px(dc, 13);
+            var xs = [VenuX1.px(dc, 24), VenuX1.px(dc, 76)] as Array<Number>;
+            var segni = ["-", "+"] as Array<String>;
+            for (var k = 0; k < 2; k++) {
+                dc.setColor(ZoneCardio.COLORE_ORO, Graphics.COLOR_TRANSPARENT);
+                dc.setPenWidth(2);
+                dc.drawCircle(xs[k], VenuX1.py(dc, 70), r);
+                dc.setPenWidth(1);
+                dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+                dc.drawText(xs[k], VenuX1.py(dc, 70), Graphics.FONT_LARGE, segni[k], Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            }
+            dc.setColor(ZoneCardio.COLORE_ORO, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(cx, VenuX1.py(dc, 90), Graphics.FONT_SMALL, "OK", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            return;
+        }
+
+        var titolo = (_tipo == CONFIG_PERSONALIZZATO) ? "PERSONALIZZATO" : "TABATA";
+        dc.setColor(ZoneCardio.COLORE_ORO, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx, VenuX1.py(dc, 7), Graphics.FONT_XTINY, titolo, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        VenuX1.lineaOro(dc, VenuX1.px(dc, 6), VenuX1.py(dc, 12), VenuX1.px(dc, 88));
+
+        var n = numVoci();
+        var yLista = VenuX1.py(dc, 14);
+        var yFine = VenuX1.py(dc, 88);
+        var altVoce = VenuX1.py(dc, 16);
+        _scorri.impostaLimiti(n * altVoce, yFine - yLista);
+        var pos = _scorri.posizione.toNumber();
+
+        dc.setClip(0, yLista, w, yFine - yLista);
+        for (var i = 0; i < n; i++) {
+            var y0 = yLista + i * altVoce - pos;
+            if (y0 + altVoce < yLista || y0 > yFine) { continue; }
+            var yc = y0 + altVoce / 2;
+            if (i == n - 1) {
+                var btnW = VenuX1.px(dc, 80);
+                var btnH = altVoce * 70 / 100;
+                dc.setColor(ZoneCardio.COLORE_ORO, Graphics.COLOR_TRANSPARENT);
+                dc.fillRoundedRectangle(cx - btnW / 2, yc - btnH / 2, btnW, btnH, 10);
+                dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+                dc.drawText(cx, yc, Graphics.FONT_SMALL, "AVVIA", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+                continue;
+            }
+            dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(VenuX1.px(dc, 8), yc, Graphics.FONT_SMALL, etichettaVoce(i), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(VenuX1.px(dc, 92), yc, Graphics.FONT_MEDIUM, valoreVoce(i), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+            VenuX1.lineaOro(dc, VenuX1.px(dc, 6), y0 + altVoce, VenuX1.px(dc, 88));
+        }
+        dc.clearClip();
+    }
+
     public function onUpdate(dc as Dc) as Void {
         if (Grafica.oscuraInRiposo(dc)) { return; }
         var w = dc.getWidth();
         var h = dc.getHeight();
         var cx = w / 2;
+
+        if (Grafica.rettangolare(w, h)) {
+            disegnaVenu(dc);
+            return;
+        }
 
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
         dc.clear();
@@ -241,16 +354,76 @@ class ConfigView extends WatchUi.View {
     }
 }
 
-//! Tasti per schermate Personalizzato / Tabata.
+//! Tasti per schermate Personalizzato / Tabata. Sul Venu: lista a dito, tocco su voce, modifica con -/+.
 class ConfigDelegate extends WatchUi.BehaviorDelegate {
     private var _view as ConfigView;
+    private var _rett as Boolean;
 
     public function initialize(view as ConfigView) {
         BehaviorDelegate.initialize();
         _view = view;
+        var ds = System.getDeviceSettings();
+        _rett = Grafica.rettangolare(ds.screenWidth, ds.screenHeight);
+    }
+
+    public function onDrag(e as WatchUi.DragEvent) as Boolean {
+        if (!_rett) { return BehaviorDelegate.onDrag(e); }
+        if (!_view.isInModifica()) {
+            _view.scorrimento().trascina(e);
+        }
+        return true;
+    }
+
+    public function onTap(e as WatchUi.ClickEvent) as Boolean {
+        if (!_rett) { return BehaviorDelegate.onTap(e); }
+        var xy = e.getCoordinates();
+        var ds = System.getDeviceSettings();
+        var w = ds.screenWidth;
+        var h = ds.screenHeight;
+        if (_view.isInModifica()) {
+            var r = w * 13 / 100;
+            var cy = h * 70 / 100;
+            var dy = xy[1] - cy;
+            var dxm = xy[0] - w * 24 / 100;
+            var dxp = xy[0] - w * 76 / 100;
+            if (dxm * dxm + dy * dy <= r * r) {
+                _view.regolaValore(-1);
+            } else if (dxp * dxp + dy * dy <= r * r) {
+                _view.regolaValore(1);
+            } else if (xy[1] >= h * 84 / 100) {
+                _view.impostaModifica(false);
+                if (_view.isSoloModifica()) {
+                    WatchUi.popView(WatchUi.SLIDE_RIGHT);
+                }
+            }
+            return true;
+        }
+        if (_view.scorrimento().eraTrascinamento()) { return true; }
+        var i = _view.voceA(xy[1]);
+        if (i >= 0) {
+            _view.impostaSelezione(i);
+            if (_view.isVoceAvvia()) {
+                avvia();
+            } else {
+                _view.impostaModifica(true);
+            }
+        }
+        return true;
+    }
+
+    public function onSwipe(e as WatchUi.SwipeEvent) as Boolean {
+        if (!_rett) { return BehaviorDelegate.onSwipe(e); }
+        var dir = e.getDirection();
+        if (dir == WatchUi.SWIPE_RIGHT) { return false; }
+        if (_view.isInModifica()) {
+            if (dir == WatchUi.SWIPE_UP) { _view.regolaValore(1); }
+            else if (dir == WatchUi.SWIPE_DOWN) { _view.regolaValore(-1); }
+        }
+        return true;
     }
 
     public function onPreviousPage() as Boolean {
+        if (_rett) { return true; }
         if (_view.isInModifica()) {
             _view.regolaValore(1);
         } else {
@@ -260,6 +433,7 @@ class ConfigDelegate extends WatchUi.BehaviorDelegate {
     }
 
     public function onNextPage() as Boolean {
+        if (_rett) { return true; }
         if (_view.isInModifica()) {
             _view.regolaValore(-1);
         } else {
@@ -268,24 +442,55 @@ class ConfigDelegate extends WatchUi.BehaviorDelegate {
         return true;
     }
 
-    public function onSelect() as Boolean {
-        if (_view.isVoceAvvia()) {
-            var scheda = _view.costruisciScheda();
-            var sessione = new SessioneAllenamento(scheda);
-            getApp().setSessioneAttiva(sessione);
-            sessione.avvia();
-            WatchUi.switchToView(
-                new AllenamentoView(sessione),
-                new AllenamentoDelegate(sessione),
-                WatchUi.SLIDE_LEFT
-            );
+    //! Venu: il tocco arriva prima come onSelect (poi onTap se non gestito); START fisico = KEY_ENTER in onKey.
+    public function onKey(e as WatchUi.KeyEvent) as Boolean {
+        if (_rett && e.getKey() == WatchUi.KEY_ENTER) {
+            if (_view.isSoloModifica()) {
+                _view.impostaModifica(false);
+                WatchUi.popView(WatchUi.SLIDE_RIGHT);
+                return true;
+            }
+            if (!_view.isInModifica()) {
+                _view.impostaSelezione(_view.voceAlCentro());
+            }
+            premiStart();
             return true;
         }
+        return false;
+    }
+
+    private function premiStart() as Void {
+        if (_view.isVoceAvvia()) {
+            avvia();
+            return;
+        }
         _view.impostaModifica(!_view.isInModifica());
+    }
+
+    public function onSelect() as Boolean {
+        if (_rett) { return false; }
+        premiStart();
         return true;
     }
 
+    private function avvia() as Void {
+        var scheda = _view.costruisciScheda();
+        var sessione = new SessioneAllenamento(scheda);
+        getApp().setSessioneAttiva(sessione);
+        sessione.avvia();
+        WatchUi.switchToView(
+            new AllenamentoView(sessione),
+            new AllenamentoDelegate(sessione),
+            WatchUi.SLIDE_LEFT
+        );
+    }
+
     public function onBack() as Boolean {
+        if (_view.isSoloModifica()) {
+            _view.salva();
+            WatchUi.popView(WatchUi.SLIDE_RIGHT);
+            return true;
+        }
         if (_view.isInModifica()) {
             _view.impostaModifica(false);
             return true;

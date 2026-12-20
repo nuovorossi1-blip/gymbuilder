@@ -50,6 +50,7 @@ class CollegaView extends WatchUi.View {
 
     public function onHide() as Void {
         fermaTimer();
+        MenuVenu.aggiornaHome();
     }
 
     public function getStato() as StatoCollega {

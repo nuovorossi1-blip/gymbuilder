@@ -1,5 +1,6 @@
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.System;
 import Toybox.WatchUi;
 
 //! Menu iniziale GymBuilder: La mia scheda, Libero, Personalizzato, Tabata, Collega, Impostazioni.
@@ -26,6 +27,7 @@ class HomeMenuView extends WatchUi.View {
     private var _subCollega as String;
     private var _subImpostazioni as String;
     private var _codaCount as Number;
+    private var _scorri as Scorrimento = new Scorrimento();
 
     public function initialize() {
         View.initialize();
@@ -88,6 +90,89 @@ class HomeMenuView extends WatchUi.View {
         _codaCount = Archivio.contaCodaRisultati();
     }
 
+    public function onHide() as Void {
+        _scorri.ferma();
+    }
+
+    public function scorrimento() as Scorrimento {
+        return _scorri;
+    }
+
+    //! Venu: voce sotto la coordinata y dello schermo (-1 se nessuna).
+    public function voceA(y as Number) as Number {
+        var h = System.getDeviceSettings().screenHeight;
+        if (y >= h * 88 / 100) { return -1; }
+        return Scorrimento.indiceVoce(y, h * 14 / 100, h * 17 / 100, _scorri.posizione, NUM_VOCI);
+    }
+
+    //! Venu: voce sotto il centro dell'area lista (per il tasto START).
+    public function voceAlCentro() as Number {
+        var h = System.getDeviceSettings().screenHeight;
+        var yLista = h * 14 / 100;
+        var yFine = h * 88 / 100;
+        var i = voceA((yLista + yFine) / 2);
+        if (i < 0) {
+            i = (_scorri.posizione > 0.0f) ? (NUM_VOCI - 1) : 0;
+        }
+        return i;
+    }
+
+    //! Disegno Venu: lista scorrevole a 6 voci con intestazione e piede fissi.
+    private function disegnaVenu(dc as Dc) as Void {
+        var w = dc.getWidth();
+        var cx = w / 2;
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
+        dc.clear();
+
+        dc.setColor(ZoneCardio.COLORE_ORO, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(cx, VenuX1.py(dc, 7), Graphics.FONT_XTINY, "GYMBUILDER", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        VenuX1.lineaOro(dc, VenuX1.px(dc, 6), VenuX1.py(dc, 12), VenuX1.px(dc, 88));
+
+        var yLista = VenuX1.py(dc, 14);
+        var yFine = VenuX1.py(dc, 88);
+        var altVoce = VenuX1.py(dc, 17);
+        var maxW = VenuX1.px(dc, 88);
+        _scorri.impostaLimiti(NUM_VOCI * altVoce, yFine - yLista);
+        var pos = _scorri.posizione.toNumber();
+        var sub = [_subScheda, SUB_LIBERO, _subPers, _subTabata, _subCollega, _subImpostazioni] as Array<String>;
+
+        dc.setClip(0, yLista, w, yFine - yLista);
+        for (var i = 0; i < NUM_VOCI; i++) {
+            var y0 = yLista + i * altVoce - pos;
+            if (y0 + altVoce < yLista || y0 > yFine) { continue; }
+            var tit = Grafica.troncaTesto(dc, HomeMenuView.titoloVoce(i), Graphics.FONT_SMALL, maxW);
+            var tsub = Grafica.troncaTesto(dc, sub[i], Graphics.FONT_XTINY, maxW);
+            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(cx, y0 + altVoce * 32 / 100, Graphics.FONT_SMALL, tit, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            var colSub = ZoneCardio.COLORE_ORO;
+            if (i == VOCE_COLLEGA && Archivio.isCollegato()) {
+                colSub = ZoneCardio.COLORE_Z3;
+            }
+            dc.setColor(colSub, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(cx, y0 + altVoce * 78 / 100, Graphics.FONT_XTINY, tsub, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            if (i < NUM_VOCI - 1) {
+                VenuX1.lineaOro(dc, VenuX1.px(dc, 6), y0 + altVoce, VenuX1.px(dc, 88));
+            }
+        }
+        dc.clearClip();
+
+        var footer = "";
+        if (Sincro.isInCorso()) {
+            footer = "Sincronizzo...";
+        } else if (_codaCount > 0) {
+            footer = "Coda: " + _codaCount.toString() + " da inviare";
+        }
+        if (footer.length() > 0) {
+            dc.setColor(ZoneCardio.COLORE_ORO, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(cx, VenuX1.py(dc, 94), Graphics.FONT_XTINY, footer, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        }
+    }
+
+    public function sottotitolo(i as Number) as String {
+        var sub = [_subScheda, SUB_LIBERO, _subPers, _subTabata, _subCollega, _subImpostazioni] as Array<String>;
+        return (i >= 0 && i < sub.size()) ? sub[i] : "";
+    }
+
     public function getSelezione() as Number {
         return _sel;
     }
@@ -103,6 +188,11 @@ class HomeMenuView extends WatchUi.View {
         var w = dc.getWidth();
         var h = dc.getHeight();
         var cx = w / 2;
+
+        if (Grafica.rettangolare(w, h)) {
+            disegnaVenu(dc);
+            return;
+        }
 
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
         dc.clear();
@@ -169,48 +259,107 @@ class HomeMenuView extends WatchUi.View {
 }
 
 //! Gestione tasti del menu iniziale: SU/GIU naviga, START sceglie, BACK esce dall'app.
+//! Sul Venu X1 (rettangolare) la lista scorre col dito e il tocco apre la voce.
 class HomeMenuDelegate extends WatchUi.BehaviorDelegate {
     private var _view as HomeMenuView;
+    private var _rett as Boolean;
 
     public function initialize(view as HomeMenuView) {
         BehaviorDelegate.initialize();
         _view = view;
+        var ds = System.getDeviceSettings();
+        _rett = Grafica.rettangolare(ds.screenWidth, ds.screenHeight);
+    }
+
+    public function onDrag(e as WatchUi.DragEvent) as Boolean {
+        if (!_rett) { return BehaviorDelegate.onDrag(e); }
+        _view.scorrimento().trascina(e);
+        return true;
+    }
+
+    public function onTap(e as WatchUi.ClickEvent) as Boolean {
+        if (!_rett) { return BehaviorDelegate.onTap(e); }
+        if (_view.scorrimento().eraTrascinamento()) { return true; }
+        var i = _view.voceA(e.getCoordinates()[1]);
+        if (i >= 0) { apriVoce(i); }
+        return true;
+    }
+
+    public function onSwipe(e as WatchUi.SwipeEvent) as Boolean {
+        if (!_rett) { return BehaviorDelegate.onSwipe(e); }
+        var dir = e.getDirection();
+        if (dir == WatchUi.SWIPE_RIGHT) { return false; }
+        return true;
     }
 
     public function onPreviousPage() as Boolean {
+        if (_rett) { return true; }
         _view.sposta(-1);
         return true;
     }
 
     public function onNextPage() as Boolean {
+        if (_rett) { return true; }
         _view.sposta(1);
         return true;
     }
 
+    //! Venu: il tocco arriva prima come onSelect (poi onTap se non gestito); START fisico = KEY_ENTER in onKey.
+    public function onKey(e as WatchUi.KeyEvent) as Boolean {
+        if (_rett && e.getKey() == WatchUi.KEY_ENTER) {
+            premiStart();
+            return true;
+        }
+        return false;
+    }
+
+    private function premiStart() as Void {
+        apriVoce(_view.voceAlCentro());
+    }
+
     public function onSelect() as Boolean {
-        var sel = _view.getSelezione();
+        if (_rett) { return false; }
+        apriVoce(_view.getSelezione());
+        return true;
+    }
+
+    public static function apriVoce(sel as Number) as Void {
+        var ds = System.getDeviceSettings();
+        var rett = Grafica.rettangolare(ds.screenWidth, ds.screenHeight);
         if (sel == HomeMenuView.VOCE_SCHEDA) {
             apriLaMiaScheda();
         } else if (sel == HomeMenuView.VOCE_LIBERO) {
             // Come Galaxy Watch: parte subito (3-2-1, riscaldamento, poi serie al proprio ritmo)
             avviaScheda(Scheda.libero());
         } else if (sel == HomeMenuView.VOCE_PERSONALIZZATO) {
+            if (rett) {
+                WatchUi.pushView(MenuVenu.config(CONFIG_PERSONALIZZATO), new ConfigMenu2Delegate(CONFIG_PERSONALIZZATO), WatchUi.SLIDE_LEFT);
+                return;
+            }
             var cfgView = new ConfigView(CONFIG_PERSONALIZZATO);
             WatchUi.pushView(cfgView, new ConfigDelegate(cfgView), WatchUi.SLIDE_LEFT);
         } else if (sel == HomeMenuView.VOCE_TABATA) {
+            if (rett) {
+                WatchUi.pushView(MenuVenu.config(CONFIG_TABATA), new ConfigMenu2Delegate(CONFIG_TABATA), WatchUi.SLIDE_LEFT);
+                return;
+            }
             var tabView = new ConfigView(CONFIG_TABATA);
             WatchUi.pushView(tabView, new ConfigDelegate(tabView), WatchUi.SLIDE_LEFT);
         } else if (sel == HomeMenuView.VOCE_COLLEGA) {
             var colView = new CollegaView();
             WatchUi.pushView(colView, new CollegaDelegate(colView), WatchUi.SLIDE_LEFT);
         } else {
+            if (rett) {
+                WatchUi.pushView(MenuVenu.impostazioni(), new ImpostazioniMenu2Delegate(), WatchUi.SLIDE_LEFT);
+                return;
+            }
             var impView = new ImpostazioniView();
             WatchUi.pushView(impView, new ImpostazioniDelegate(impView), WatchUi.SLIDE_LEFT);
         }
-        return true;
+
     }
 
-    private function apriLaMiaScheda() as Void {
+    private static function apriLaMiaScheda() as Void {
         var idx = Archivio.leggiIndiceSedute();
         if (idx.size() > 0) {
             var menu = new WatchUi.Menu2({:title => "La mia scheda"});

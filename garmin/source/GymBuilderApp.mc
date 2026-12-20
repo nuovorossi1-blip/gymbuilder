@@ -1,5 +1,6 @@
 import Toybox.Application;
 import Toybox.Lang;
+import Toybox.System;
 import Toybox.WatchUi;
 
 //! Entrypoint watch-app GymBuilder per Garmin Forerunner 255 / 255 Music.
@@ -40,6 +41,11 @@ class GymBuilderApp extends Application.AppBase {
     }
 
     public function getInitialView() as [Views] or [Views, InputDelegates] {
+        var ds = System.getDeviceSettings();
+        if (Grafica.rettangolare(ds.screenWidth, ds.screenHeight)) {
+            Sincro.sincronizzaSeServe();
+            return [MenuVenu.home(), new HomeMenu2Delegate()];
+        }
         var view = new HomeMenuView();
         return [view, new HomeMenuDelegate(view)];
     }
