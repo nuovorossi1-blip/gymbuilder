@@ -95,7 +95,7 @@ class ConfigPersonalizzato {
     public var esercizi as Number;
     public var serie as Number;
     public var ripetizioni as Number; // 0 = "max", 1..30 = numero fisso
-    public var recuperoSec as Number; // 0..300 passo 15
+    public var recuperoSec as Number; // 0..300 passo 5
     public var lavoroSec as Number;   // 0 = libero (a ripetizioni), 5..600 = a tempo
 
     public function initialize(

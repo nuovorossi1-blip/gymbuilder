@@ -79,7 +79,7 @@ class ConfigView extends WatchUi.View {
         } else if (_sel == 2) {
             _pers.ripetizioni = ConfigPersonalizzato.clampNum(_pers.ripetizioni + delta, 0, 30);
         } else if (_sel == 3) {
-            _pers.recuperoSec = ConfigPersonalizzato.clampNum(_pers.recuperoSec + delta * 15, 0, 300);
+            _pers.recuperoSec = ConfigPersonalizzato.clampNum(_pers.recuperoSec + delta * 5, 0, 300);
         } else if (_sel == 4) {
             _pers.lavoroSec = passoLavoro(_pers.lavoroSec, delta, true);
         }
@@ -100,27 +100,20 @@ class ConfigView extends WatchUi.View {
     private function passoLavoro(attuale as Number, delta as Number, consentiZero as Boolean) as Number {
         if (delta > 0) {
             if (attuale == 0) { return 5; }
-            if (attuale < 60) { return attuale + 5; }
-            var next = attuale + 15;
+            var next = attuale + 5;
             return (next > 600) ? 600 : next;
         } else {
             if (attuale <= 5) { return consentiZero ? 0 : 5; }
-            if (attuale <= 60) { return attuale - 5; }
-            var prev = attuale - 15;
-            return (prev < 60) ? 60 : prev;
+            return attuale - 5;
         }
     }
 
     private function passoRecuperoTabata(attuale as Number, delta as Number) as Number {
         if (delta > 0) {
-            if (attuale < 60) { return attuale + 5; }
-            var next = attuale + 15;
+            var next = attuale + 5;
             return (next > 300) ? 300 : next;
         } else {
-            if (attuale <= 0) { return 0; }
-            if (attuale <= 60) { return attuale - 5; }
-            var prev = attuale - 15;
-            return (prev < 60) ? 60 : prev;
+            return (attuale <= 5) ? 0 : attuale - 5;
         }
     }
 

@@ -178,13 +178,16 @@ module VenuX1 {
 
     function riscaldamento(dc as Dc, s as SessioneAllenamento, ora as Long) as Void {
         var m = s.getMotore();
-        intestazione(dc, "RISCALDAMENTO", m.isInPausa());
+        intestazione(dc, "", m.isInPausa());          // resta solo l'ora (o PAUSA) a destra
+        // Titolo grande oro: fase di riscaldamento prima della prima serie (richiesta utente 20/12/2026).
+        testoCon(dc, "RISCALDAMENTO", px(dc, 6), py(dc, 11), px(dc, 88), py(dc, 13), ZoneCardio.COLORE_ORO,
+            [Graphics.FONT_LARGE, Graphics.FONT_MEDIUM, Graphics.FONT_SMALL] as Array<Graphics.FontType>);
         var celle = [
             new CampoDisegno("TEMPO", Grafica.formattaTempo(m.durataAttivaSec(ora)), Graphics.COLOR_WHITE, false),
             new CampoDisegno("BPM", numero(s.getBattitoAttuale()), Graphics.COLOR_WHITE, false).conIcona(Grafica.ICONA_CUORE),
             new CampoDisegno("ATTIVE", numero(s.getCalorieAttive()), Graphics.COLOR_WHITE, false).conIcona(Grafica.ICONA_FIAMMA)
         ] as Array<CampoDisegno>;
-        griglia(dc, celle, [[0], [1, 2]] as Array<Array<Number> >, py(dc, 13), py(dc, 56));
+        griglia(dc, celle, [[0], [1, 2]] as Array<Array<Number> >, py(dc, 25), py(dc, 44));
         lineaOro(dc, px(dc, 6), py(dc, 70), px(dc, 88));
         var prox = AllenamentoView.testoProssimo(m.getEsercizio());
         if (prox != null) { testo(dc, prox, px(dc, 6), py(dc, 73), px(dc, 88), py(dc, 12), Graphics.COLOR_WHITE); }
