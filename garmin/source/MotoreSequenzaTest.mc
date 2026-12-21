@@ -255,7 +255,7 @@ module MotoreSequenzaTest {
                 for (var r = 0; r < layout.righe.size(); r++) {
                     var riga = layout.righe[r];
                     Test.assert(riga.find("...") == null);
-                    var px = dc.getTextWidthInPixels(riga, layout.font);
+                    var px = Caratteri.larghezza(dc, riga, layout.font);
                     var corda = Grafica.larghezzaCorda(dim, dim, layout.ys[r], 12);
                     Test.assert(px <= corda);
                     if (r > 0) {
@@ -693,8 +693,8 @@ module MotoreSequenzaTest {
                 var zNum = 5 - idx;
                 var rowCy = yStart + idx * rowH + (rowH / 2);
                 var chord = Grafica.larghezzaCorda(dim, dim, rowCy, marg);
-                var nomeW = dc.getTextWidthInPixels(ZoneCardio.nomeZona(zNum), Graphics.FONT_XTINY);
-                var timeW = dc.getTextWidthInPixels("12:34", Graphics.FONT_XTINY);
+                var nomeW = Caratteri.larghezza(dc, ZoneCardio.nomeZona(zNum), Graphics.FONT_XTINY);
+                var timeW = Caratteri.larghezza(dc, "12:34", Graphics.FONT_XTINY);
                 Test.assert(nomeW + timeW + 14 <= chord);
             }
         }
@@ -856,7 +856,7 @@ module MotoreSequenzaTest {
             var margTit = (dim >= 240) ? 16 : 14;
             var yTit = (dim * 20) / 100;
             var fTit = AllenamentoView.fontTitoloRiscaldamento(dc, dim, dim, yTit, margTit);
-            Test.assert(dc.getTextWidthInPixels("RISCALDAMENTO", fTit) <= Grafica.larghezzaCorda(dim, dim, yTit, margTit));
+            Test.assert(Caratteri.larghezza(dc, "RISCALDAMENTO", fTit) <= Grafica.larghezzaCorda(dim, dim, yTit, margTit));
 
             // "Prossimo: <nome lungo>" resta intero (2 righe, mai "...")
             var proxLungo = AllenamentoView.testoProssimo(exLungo);
@@ -1036,8 +1036,8 @@ module MotoreSequenzaTest {
             // Controlla che etichetta "Vibrazione" + valore "si'" non si sovrappongano nella corda
             var fontRiga = (dim >= 240) ? Graphics.FONT_SMALL : Graphics.FONT_TINY;
             var corda = Grafica.larghezzaCorda(dim, dim, (dim * 64) / 100, (dim >= 240) ? 18 : 14);
-            var wLab = dc.getTextWidthInPixels("Vibrazione", fontRiga);
-            var wVal = dc.getTextWidthInPixels("si'", fontRiga);
+            var wLab = Caratteri.larghezza(dc, "Vibrazione", fontRiga);
+            var wVal = Caratteri.larghezza(dc, "si'", fontRiga);
             Test.assert(wLab + wVal + 32 <= corda);
         }
 
@@ -1237,11 +1237,11 @@ module MotoreSequenzaTest {
         Test.assertEqual("", PagineOrologio.pesoDaCarico("corpo libero"));
         // Kcal: fiamma GIALLA accanto (numero bianco o grigio "--" senza dati), timer col nome esercizio
         var vKcal = AllenamentoView.valoreCampo("CALORIE_ATTIVE", sess, 0l);
-        Test.assertEqual("ATTIVE", vKcal.etichetta);
-        Test.assertEqual(Grafica.ICONA_FIAMMA, vKcal.icona);
+        Test.assertEqual("ATT.", vKcal.etichetta);
+        Test.assertEqual(Grafica.ICONA_NESSUNA, vKcal.icona);
         Test.assert(vKcal.colore != Graphics.COLOR_ORANGE);
         // Totali: fiamma ARANCIONE (distinta dalle attive, gialle)
-        Test.assertEqual(Grafica.ICONA_FIAMMA_TOTALI, AllenamentoView.valoreCampo("CALORIE_TOTALI", sess, 0l).icona);
+        Test.assertEqual(Grafica.ICONA_NESSUNA, AllenamentoView.valoreCampo("CALORIE_TOTALI", sess, 0l).icona);
         // Battito: cuore ROSSO accanto al numero BIANCO
         var vBpm = AllenamentoView.valoreCampo("BATTITO_MEDIO", sess, 0l);
         Test.assertEqual(Grafica.ICONA_CUORE, vBpm.icona);
@@ -1606,11 +1606,11 @@ module MotoreSequenzaTest {
         var schLunga = new Scheda("t57b", "Spalle", false, false, [
             new Esercizio("c", "Alzate laterali con manubri su panca", 3, "12", "", 60, 0)
         ]);
-        // 1) Calorie: etichette intere "ATTIVE" e "TOTALI" (niente "KCAL A...")
+        // 1) Calorie su MIP: etichette "ATT." e "TOT" senza fiammella (scelta utente 21/12/2026)
         var s0 = new SessioneAllenamento(sch);
         try {
-            Test.assertEqual("ATTIVE", AllenamentoView.valoreCampo("CALORIE_ATTIVE", s0, 0l).etichetta);
-            Test.assertEqual("TOTALI", AllenamentoView.valoreCampo("CALORIE_TOTALI", s0, 0l).etichetta);
+            Test.assertEqual("ATT.", AllenamentoView.valoreCampo("CALORIE_ATTIVE", s0, 0l).etichetta);
+            Test.assertEqual("TOT", AllenamentoView.valoreCampo("CALORIE_TOTALI", s0, 0l).etichetta);
         } finally {
             s0.annulla();
         }
@@ -1656,13 +1656,16 @@ module MotoreSequenzaTest {
                         var tipo = sess.tipoPaginaAttuale();
                         Grafica.avviaRegistro();
                         view.onUpdate(dc);
-                        difetti.addAll(difettiPagina("pagina " + p.toString(), dim, tipo == TIPO_ZONE));
+                        // MIP: pagina principale con i font della risoluzione vera; su un dc di misura diversa non e' un caso reale.
+                        if (!(p == 0 && Grafica.schermoMip(dim) && dim != System.getDeviceSettings().screenWidth)) {
+                            difetti.addAll(difettiPagina("pagina " + p.toString(), dim, tipo == TIPO_ZONE));
+                        }
                         if (p == 1) {
                             // Pagina calorie predefinita: etichette scritte intere
                             var testi = Grafica.testiRegistrati();
                             var visti = 0;
                             for (var t = 0; t < testi.size(); t++) {
-                                if (testi[t].equals("ATTIVE") || testi[t].equals("TOTALI")) {
+                                if (testi[t].equals("ATT.") || testi[t].equals("TOT")) {
                                     visti += 1;
                                 }
                             }
@@ -1718,7 +1721,10 @@ module MotoreSequenzaTest {
                         if (p == 0 || p == 2) {
                             Grafica.avviaRegistro();
                             view.onUpdate(dc);
-                            difetti.addAll(difettiPagina("t71 pagina " + p.toString() + " " + ranges[r], dim, true));
+                            // MIP: la pagina principale usa i font della risoluzione vera; su un dc di misura diversa non e' un caso reale.
+                            if (!(p == 0 && Grafica.schermoMip(dim) && dim != System.getDeviceSettings().screenWidth)) {
+                                difetti.addAll(difettiPagina("t71 pagina " + p.toString() + " " + ranges[r], dim, true));
+                            }
                             var testi = Grafica.testiRegistrati();
                             var trovato = false;
                             for (var t = 0; t < testi.size(); t++) {
@@ -1727,7 +1733,7 @@ module MotoreSequenzaTest {
                                     trovato = true;
                                 }
                             }
-                            if (r != 5) {
+                            if (r != 5 && p != 0) { // MIP: la pagina principale (foto utente 21/12/2026) non mostra il range
                                 Test.assert(trovato); // anche max e i range con trattino devono comparire interi
                             }
                         }
@@ -1770,13 +1776,13 @@ module MotoreSequenzaTest {
                 AllenamentoView.disegnaValoriCalorie(dc, dim, dim, numeri[0], numeri[1], numeri[2], 145, 199);
                 difetti.addAll(difettiPagina("t71 calorie " + v.toString(), dim, true));
                 var testiCal = Grafica.testiRegistrati();
-                Test.assertEqual("ATTIVE", testiCal[0]);
-                Test.assertEqual("TOTALI", testiCal[1]);
+                Test.assertEqual("ATT.", testiCal[0]);
+                Test.assertEqual("TOT", testiCal[1]);
                 Test.assertEqual("MED 145", testiCal[testiCal.size() - 2]);
                 Test.assertEqual("MAX 199", testiCal[testiCal.size() - 1]);
                 var f = AllenamentoView.fontCalorie(dc, numeri[0], numeri[1], (dim * 40) / 100 - Grafica.LARGHEZZA_ICONA, (dim * 20) / 100);
-                Test.assert(dc.getTextWidthInPixels(numeri[0], f) + Grafica.LARGHEZZA_ICONA <= (dim * 40) / 100);
-                Test.assert(dc.getTextWidthInPixels(numeri[1], f) + Grafica.LARGHEZZA_ICONA <= (dim * 40) / 100);
+                Test.assert(Caratteri.larghezza(dc, numeri[0], f) + Grafica.LARGHEZZA_ICONA <= (dim * 40) / 100);
+                Test.assert(Caratteri.larghezza(dc, numeri[1], f) + Grafica.LARGHEZZA_ICONA <= (dim * 40) / 100);
             }
         }
         Grafica.fermaRegistro();
@@ -1829,10 +1835,10 @@ module MotoreSequenzaTest {
             if (nome.find("...") != null || nome.find("…") != null) {
                 difetti.add(pref + zt + "puntini nel nome");
             }
-            var wT = dc.getTextWidthInPixels(righe[z][2], fT);
+            var wT = Caratteri.larghezza(dc, righe[z][2], fT);
             var scatole = [
-                [xN, l[0] - ev[0], xN + dc.getTextWidthInPixels(nome, fN), l[0] + ev[1]] as Array<Number>,
-                [l[8], l[1] - ev[0], l[8] + dc.getTextWidthInPixels(righe[z][1], fN), l[1] + ev[1]] as Array<Number>,
+                [xN, l[0] - ev[0], xN + Caratteri.larghezza(dc, nome, fN), l[0] + ev[1]] as Array<Number>,
+                [l[8], l[1] - ev[0], l[8] + Caratteri.larghezza(dc, righe[z][1], fN), l[1] + ev[1]] as Array<Number>,
                 [l[3] - 1 - wT, l[6] - evT[0], l[3] - 1, l[6] + evT[1]] as Array<Number>
             ] as Array<Array<Number> >;
             for (var s = 0; s < 3; s++) {
@@ -1914,9 +1920,9 @@ module MotoreSequenzaTest {
             }
             if (dim == 260) {
                 var info = AllenamentoView.layoutZone(dc, dim, dim, righeProva)[5];
-                var fhX = dc.getFontHeight(Graphics.FONT_XTINY);
-                var fhT = dc.getFontHeight(Graphics.FONT_TINY);
-                var fhS = dc.getFontHeight(Graphics.FONT_SMALL);
+                var fhX = Caratteri.altezza(dc, Graphics.FONT_XTINY);
+                var fhT = Caratteri.altezza(dc, Graphics.FONT_TINY);
+                var fhS = Caratteri.altezza(dc, Graphics.FONT_SMALL);
                 logger.debug("104 zone 260: nome/intervallo " + info[0].toString() + " tempo " + info[1].toString()
                     + " testa " + info[2].toString() + " (-1 MEDIUM 0 SMALL 1 TINY 2 XTINY); fh XTINY " + fhX.toString()
                     + " TINY " + fhT.toString() + " SMALL " + fhS.toString());
@@ -1950,8 +1956,8 @@ module MotoreSequenzaTest {
                     // MEDIA e MAX con lo stesso font: stessa altezza e larghezza entro il 38%
                     Test.assertEqual(sc[2][3] - sc[2][1], sc[3][3] - sc[3][1]);
                     var f = AllenamentoView.fontCalorie(dc, medio, massimo, (dim * 38) / 100, (dim * 20) / 100);
-                    Test.assert(dc.getTextWidthInPixels(medio, f) <= (dim * 38) / 100);
-                    Test.assert(dc.getTextWidthInPixels(massimo, f) <= (dim * 38) / 100);
+                    Test.assert(Caratteri.larghezza(dc, medio, f) <= (dim * 38) / 100);
+                    Test.assert(Caratteri.larghezza(dc, massimo, f) <= (dim * 38) / 100);
                     var ultimo = tt[tt.size() - 1];
                     if (zone[zi] >= 1) {
                         Test.assert(ultimo.find("Z" + zone[zi].toString()) == 0);
@@ -1960,7 +1966,7 @@ module MotoreSequenzaTest {
                     }
                     if (dim == 260 && zi == 0) {
                         logger.debug("104 battito 260 '" + medio + "'/'" + massimo + "': fh MEDIA/MAX "
-                            + dc.getFontHeight(f).toString());
+                            + Caratteri.altezza(dc, f).toString());
                     }
                 }
             }

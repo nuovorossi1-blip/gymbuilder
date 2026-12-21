@@ -51,7 +51,7 @@ class ImpostazioniView extends WatchUi.View {
         dc.clear();
 
         dc.setColor(ZoneCardio.COLORE_ORO, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, VenuX1.py(dc, 7), Graphics.FONT_XTINY, "IMPOSTAZIONI", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        Caratteri.testo(dc, cx, VenuX1.py(dc, 7), Graphics.FONT_XTINY, "IMPOSTAZIONI", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         VenuX1.lineaOro(dc, VenuX1.px(dc, 6), VenuX1.py(dc, 12), VenuX1.px(dc, 88));
 
         var yLista = VenuX1.py(dc, 14);
@@ -68,9 +68,9 @@ class ImpostazioniView extends WatchUi.View {
             if (y0 + altVoce < yLista || y0 > yFine) { continue; }
             var yc = y0 + altVoce / 2;
             dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(VenuX1.px(dc, 8), yc, Graphics.FONT_SMALL, nomi[i], Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+            Caratteri.testo(dc, VenuX1.px(dc, 8), yc, Graphics.FONT_SMALL, nomi[i], Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
             dc.setColor(stati[i] ? ZoneCardio.COLORE_Z3 : Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(VenuX1.px(dc, 92), yc, Graphics.FONT_SMALL, stati[i] ? "SI'" : "NO", Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+            Caratteri.testo(dc, VenuX1.px(dc, 92), yc, Graphics.FONT_SMALL, stati[i] ? "SI'" : "NO", Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
             if (i < NUM_VOCI - 1) {
                 VenuX1.lineaOro(dc, VenuX1.px(dc, 6), y0 + altVoce, VenuX1.px(dc, 88));
             }
@@ -123,7 +123,7 @@ class ImpostazioniView extends WatchUi.View {
 
         // Intestazione
         dc.setColor(ZoneCardio.COLORE_ORO, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 13) / 100, Graphics.FONT_XTINY, "IMPOSTAZIONI", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        Caratteri.testo(dc, cx, (h * 13) / 100, Graphics.FONT_XTINY, "IMPOSTAZIONI", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.drawLine((w * 24) / 100, (h * 20) / 100, (w * 76) / 100, (h * 20) / 100);
 
         var suono = Archivio.leggiSuonoAttivo();
@@ -157,14 +157,14 @@ class ImpostazioniView extends WatchUi.View {
             var valStr = attivo ? "si'" : "no";
             var colVal = attivo ? ZoneCardio.COLORE_Z3 : Graphics.COLOR_LT_GRAY;
             dc.setColor(sel ? Graphics.COLOR_WHITE : Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(bx + 12, y, fontRiga, nomi[i], Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+            Caratteri.testo(dc, bx + 12, y, fontRiga, nomi[i], Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
             dc.setColor(colVal, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(bx + maxW - 12, y, fontRiga, valStr, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+            Caratteri.testo(dc, bx + maxW - 12, y, fontRiga, valStr, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
         }
 
         // Pie' di pagina
         dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 88) / 100, Graphics.FONT_XTINY, "START cambia", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        Caratteri.testo(dc, cx, (h * 88) / 100, Graphics.FONT_XTINY, "START cambia", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 }
 

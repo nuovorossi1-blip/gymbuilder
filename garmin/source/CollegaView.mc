@@ -206,7 +206,7 @@ class CollegaView extends WatchUi.View {
         dc.clear();
 
         dc.setColor(ZoneCardio.COLORE_ORO, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 12) / 100, Graphics.FONT_XTINY, "COLLEGA", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        Caratteri.testo(dc, cx, (h * 12) / 100, Graphics.FONT_XTINY, "COLLEGA", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.drawLine((w * 26) / 100, (h * 19) / 100, (w * 74) / 100, (h * 19) / 100);
 
         if (_stato == COL_CODICE) {
@@ -214,15 +214,15 @@ class CollegaView extends WatchUi.View {
             Grafica.disegnaTestoAdattato(dc, "GymBuilder -> Orologio", w, h, (h * 28) / 100, 18, Graphics.FONT_XTINY, (h * 11) / 100);
 
             dc.setColor(ZoneCardio.COLORE_ORO, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, (h * 50) / 100, Graphics.FONT_NUMBER_HOT, formattaCodice(_codice), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            Caratteri.testo(dc, cx, (h * 50) / 100, Graphics.FONT_NUMBER_HOT, formattaCodice(_codice), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
             var rem = _scadeEpochSec - Time.now().value();
             if (rem < 0) { rem = 0; }
             dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, (h * 73) / 100, Graphics.FONT_TINY, "Valido " + Grafica.formattaTempo(rem), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            Caratteri.testo(dc, cx, (h * 73) / 100, Graphics.FONT_TINY, "Valido " + Grafica.formattaTempo(rem), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
             dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, (h * 88) / 100, Graphics.FONT_XTINY, "Attesa conferma...", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            Caratteri.testo(dc, cx, (h * 88) / 100, Graphics.FONT_XTINY, "Attesa conferma...", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
             return;
         }
 
@@ -230,26 +230,26 @@ class CollegaView extends WatchUi.View {
             dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
             Grafica.disegnaTestoAdattato(dc, "Richiesta codice...", w, h, (h * 50) / 100, 18, Graphics.FONT_SMALL, (h * 18) / 100);
             dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, (h * 86) / 100, Graphics.FONT_XTINY, "BACK annulla", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            Caratteri.testo(dc, cx, (h * 86) / 100, Graphics.FONT_XTINY, "BACK annulla", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
             return;
         }
 
         if (_stato == COL_COMPLETATO) {
             dc.setColor(ZoneCardio.COLORE_Z3, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, (h * 40) / 100, Graphics.FONT_MEDIUM, "COLLEGATO", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            Caratteri.testo(dc, cx, (h * 40) / 100, Graphics.FONT_MEDIUM, "COLLEGATO", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
             var sub = Sincro.isInCorso() ? "Scarico sedute..." : (Archivio.leggiIndiceSedute().size().toString() + " sedute pronte");
             dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
             Grafica.disegnaTestoAdattato(dc, sub, w, h, (h * 60) / 100, 18, Graphics.FONT_TINY, (h * 14) / 100);
 
             dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, (h * 86) / 100, Graphics.FONT_XTINY, "START chiudi", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            Caratteri.testo(dc, cx, (h * 86) / 100, Graphics.FONT_XTINY, "START chiudi", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
             return;
         }
 
         if (_stato == COL_COLLEGATO) {
             dc.setColor(ZoneCardio.COLORE_Z3, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, (h * 32) / 100, Graphics.FONT_SMALL, "COLLEGATO", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            Caratteri.testo(dc, cx, (h * 32) / 100, Graphics.FONT_SMALL, "COLLEGATO", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
             var nSed = Archivio.leggiIndiceSedute().size();
             var nCoda = Archivio.contaCodaRisultati();
@@ -262,21 +262,21 @@ class CollegaView extends WatchUi.View {
                 st = Sincro.reteDisponibile() ? "Pronto" : "Offline";
             }
             dc.setColor(ZoneCardio.COLORE_ORO, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, (h * 65) / 100, Graphics.FONT_XTINY, st, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            Caratteri.testo(dc, cx, (h * 65) / 100, Graphics.FONT_XTINY, st, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
             dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, (h * 80) / 100, Graphics.FONT_XTINY, "START aggiorna", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-            dc.drawText(cx, (h * 90) / 100, Graphics.FONT_XTINY, "MENU opzioni", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            Caratteri.testo(dc, cx, (h * 80) / 100, Graphics.FONT_XTINY, "START aggiorna", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            Caratteri.testo(dc, cx, (h * 90) / 100, Graphics.FONT_XTINY, "MENU opzioni", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
             return;
         }
 
         // COL_ERRORE
         dc.setColor(ZoneCardio.COLORE_ARANCIO, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 34) / 100, Graphics.FONT_SMALL, "NON RIUSCITO", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        Caratteri.testo(dc, cx, (h * 34) / 100, Graphics.FONT_SMALL, "NON RIUSCITO", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         Grafica.disegnaTestoAdattato(dc, _messaggio, w, h, (h * 56) / 100, 18, Graphics.FONT_TINY, (h * 22) / 100);
         dc.setColor(ZoneCardio.COLORE_ORO, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 86) / 100, Graphics.FONT_XTINY, "START riprova", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        Caratteri.testo(dc, cx, (h * 86) / 100, Graphics.FONT_XTINY, "START riprova", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 }
 

@@ -1,0 +1,5 @@
+<drawables xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
+    <bitmap id="mip_cuore" filename="mip_cuore.png" dithering="none" />
+    <bitmap id="mip_fiamma" filename="mip_fiamma.png" dithering="none" />
+    <bitmap id="mip_fiamma_tot" filename="mip_fiamma_tot.png" dithering="none" />
+</drawables>

@@ -207,10 +207,10 @@ class ConfigView extends WatchUi.View {
 
         if (_inModifica) {
             dc.setColor(ZoneCardio.COLORE_ORO, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, VenuX1.py(dc, 7), Graphics.FONT_XTINY, etichettaVoce(_sel), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            Caratteri.testo(dc, cx, VenuX1.py(dc, 7), Graphics.FONT_XTINY, etichettaVoce(_sel), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
             VenuX1.lineaOro(dc, VenuX1.px(dc, 6), VenuX1.py(dc, 12), VenuX1.px(dc, 88));
             dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, VenuX1.py(dc, 42), Graphics.FONT_NUMBER_MEDIUM, valoreVoce(_sel), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            Caratteri.testo(dc, cx, VenuX1.py(dc, 42), Graphics.FONT_NUMBER_MEDIUM, valoreVoce(_sel), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
             var r = VenuX1.px(dc, 13);
             var xs = [VenuX1.px(dc, 24), VenuX1.px(dc, 76)] as Array<Number>;
             var segni = ["-", "+"] as Array<String>;
@@ -220,16 +220,16 @@ class ConfigView extends WatchUi.View {
                 dc.drawCircle(xs[k], VenuX1.py(dc, 70), r);
                 dc.setPenWidth(1);
                 dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-                dc.drawText(xs[k], VenuX1.py(dc, 70), Graphics.FONT_LARGE, segni[k], Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+                Caratteri.testo(dc, xs[k], VenuX1.py(dc, 70), Graphics.FONT_LARGE, segni[k], Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
             }
             dc.setColor(ZoneCardio.COLORE_ORO, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, VenuX1.py(dc, 90), Graphics.FONT_SMALL, "OK", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            Caratteri.testo(dc, cx, VenuX1.py(dc, 90), Graphics.FONT_SMALL, "OK", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
             return;
         }
 
         var titolo = (_tipo == CONFIG_PERSONALIZZATO) ? "PERSONALIZZATO" : "TABATA";
         dc.setColor(ZoneCardio.COLORE_ORO, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, VenuX1.py(dc, 7), Graphics.FONT_XTINY, titolo, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        Caratteri.testo(dc, cx, VenuX1.py(dc, 7), Graphics.FONT_XTINY, titolo, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         VenuX1.lineaOro(dc, VenuX1.px(dc, 6), VenuX1.py(dc, 12), VenuX1.px(dc, 88));
 
         var n = numVoci();
@@ -250,13 +250,13 @@ class ConfigView extends WatchUi.View {
                 dc.setColor(ZoneCardio.COLORE_ORO, Graphics.COLOR_TRANSPARENT);
                 dc.fillRoundedRectangle(cx - btnW / 2, yc - btnH / 2, btnW, btnH, 10);
                 dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
-                dc.drawText(cx, yc, Graphics.FONT_SMALL, "AVVIA", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+                Caratteri.testo(dc, cx, yc, Graphics.FONT_SMALL, "AVVIA", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
                 continue;
             }
             dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(VenuX1.px(dc, 8), yc, Graphics.FONT_SMALL, etichettaVoce(i), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+            Caratteri.testo(dc, VenuX1.px(dc, 8), yc, Graphics.FONT_SMALL, etichettaVoce(i), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
             dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(VenuX1.px(dc, 92), yc, Graphics.FONT_MEDIUM, valoreVoce(i), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+            Caratteri.testo(dc, VenuX1.px(dc, 92), yc, Graphics.FONT_MEDIUM, valoreVoce(i), Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
             VenuX1.lineaOro(dc, VenuX1.px(dc, 6), y0 + altVoce, VenuX1.px(dc, 88));
         }
         dc.clearClip();
@@ -279,7 +279,7 @@ class ConfigView extends WatchUi.View {
         // Titolo in alto
         var titolo = (_tipo == CONFIG_PERSONALIZZATO) ? "PERSONALIZZATO" : "TABATA";
         dc.setColor(ZoneCardio.COLORE_ORO, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 12) / 100, Graphics.FONT_XTINY, titolo, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        Caratteri.testo(dc, cx, (h * 12) / 100, Graphics.FONT_XTINY, titolo, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.drawLine((w * 24) / 100, (h * 19) / 100, (w * 76) / 100, (h * 19) / 100);
 
         var n = numVoci();
@@ -310,7 +310,7 @@ class ConfigView extends WatchUi.View {
                     dc.setColor(ZoneCardio.COLORE_ORO, Graphics.COLOR_TRANSPARENT);
                     dc.drawRoundedRectangle(bx, by, btnW, btnH, 10);
                 }
-                dc.drawText(cx, y, Graphics.FONT_SMALL, "AVVIA", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+                Caratteri.testo(dc, cx, y, Graphics.FONT_SMALL, "AVVIA", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
             } else {
                 var label = etichettaVoce(idx);
                 var val = valoreVoce(idx);
@@ -327,14 +327,14 @@ class ConfigView extends WatchUi.View {
 
                     var valMostrato = _inModifica ? ("< " + val + " >") : val;
                     dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-                    dc.drawText(bx + 12, y, Graphics.FONT_SMALL, label, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+                    Caratteri.testo(dc, bx + 12, y, Graphics.FONT_SMALL, label, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
                     dc.setColor(_inModifica ? Graphics.COLOR_WHITE : ZoneCardio.COLORE_ORO, Graphics.COLOR_TRANSPARENT);
-                    dc.drawText(bx + maxW - 12, y, Graphics.FONT_SMALL, valMostrato, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+                    Caratteri.testo(dc, bx + maxW - 12, y, Graphics.FONT_SMALL, valMostrato, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
                 } else {
                     var riga = label + ": " + val;
                     riga = Grafica.troncaTesto(dc, riga, Graphics.FONT_TINY, maxW - 8);
                     dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-                    dc.drawText(cx, y, Graphics.FONT_TINY, riga, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+                    Caratteri.testo(dc, cx, y, Graphics.FONT_TINY, riga, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
                 }
             }
         }
@@ -343,7 +343,7 @@ class ConfigView extends WatchUi.View {
         var hint = _inModifica ? "SU/GIU regola · START ok" : (isVoceAvvia() ? "START avvia" : "START modifica");
         hint = Grafica.troncaTesto(dc, hint, Graphics.FONT_XTINY, Grafica.larghezzaCorda(w, h, (h * 89) / 100, 12));
         dc.setColor(_inModifica ? ZoneCardio.COLORE_ARANCIO : Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 89) / 100, Graphics.FONT_XTINY, hint, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        Caratteri.testo(dc, cx, (h * 89) / 100, Graphics.FONT_XTINY, hint, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 }
 

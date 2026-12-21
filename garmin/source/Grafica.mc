@@ -60,7 +60,9 @@ module Grafica {
 
     //! Parte visibile del testo sopra e sotto la quota y (TEXT_JUSTIFY_VCENTER): [su, giu] in pixel.
     public function estensioneVerticale(dc as Dc, font as Graphics.FontType) as Array<Number> {
-        var fh = dc.getFontHeight(font);
+        var cifre = Caratteri.estensioneCifre(font);
+        if (cifre != null) { return cifre; }
+        var fh = Caratteri.altezza(dc, font);
         if (eFontNumerico(font)) {
             return [(fh * 36) / 100, (fh * 36) / 100] as Array<Number>;
         }
@@ -76,14 +78,14 @@ module Grafica {
         } else if (allinea == ALLINEA_DX) {
             j = Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER;
         }
-        dc.drawText(x, y, font, testo, j);
+        Caratteri.testo(dc, x, y, font, testo, j);
 
         var scatole = _registroScatole;
         var testi = _registroTesti;
         if (scatole == null || testi == null) {
             return;
         }
-        var tw = dc.getTextWidthInPixels(testo, font);
+        var tw = Caratteri.larghezza(dc, testo, font);
         var x0 = x - tw / 2;
         if (allinea == ALLINEA_SX) {
             x0 = x;
@@ -121,7 +123,7 @@ module Grafica {
 
     //! Taglia il testo alla larghezza maxW SENZA "..." (ultima risorsa quando nemmeno la forma corta ci sta).
     public function tagliaSenzaPuntini(dc as Dc, testo as String, font as Graphics.FontType, maxW as Number) as String {
-        if (dc.getTextWidthInPixels(testo, font) <= maxW) {
+        if (Caratteri.larghezza(dc, testo, font) <= maxW) {
             return testo;
         }
         var len = testo.length();
@@ -129,7 +131,7 @@ module Grafica {
             len -= 1;
             var sub = testo.substring(0, len);
             var cand = trimSpazi((sub != null) ? sub : "");
-            if (dc.getTextWidthInPixels(cand, font) <= maxW) {
+            if (Caratteri.larghezza(dc, cand, font) <= maxW) {
                 return cand;
             }
         }
@@ -193,7 +195,7 @@ module Grafica {
         if (stato != null && stato.length() > 0) {
             // Testo piu' largo ("10:42 · PAUSA"): scende quanto basta per stare intero nel cerchio
             var testo = ora + " · " + stato;
-            var tw = dc.getTextWidthInPixels(testo, Graphics.FONT_XTINY);
+            var tw = Caratteri.larghezza(dc, testo, Graphics.FONT_XTINY);
             var su = estensioneVerticale(dc, Graphics.FONT_XTINY)[0];
             while (y < h / 4 && larghezzaCorda(w, h, y - su, 4) < tw + 4) {
                 y += 1;
@@ -245,7 +247,7 @@ module Grafica {
 
     //! Tronca il testo con "..." se supera maxW pixel con il font indicato.
     public function troncaTesto(dc as Dc, testo as String, font as Graphics.FontType, maxW as Number) as String {
-        if (dc.getTextWidthInPixels(testo, font) <= maxW) {
+        if (Caratteri.larghezza(dc, testo, font) <= maxW) {
             return testo;
         }
         var len = testo.length();
@@ -253,7 +255,7 @@ module Grafica {
             len -= 1;
             var sub = testo.substring(0, len);
             var cand = ((sub != null) ? sub : "") + "...";
-            if (dc.getTextWidthInPixels(cand, font) <= maxW) {
+            if (Caratteri.larghezza(dc, cand, font) <= maxW) {
                 return cand;
             }
         }
@@ -327,8 +329,8 @@ module Grafica {
             if (r1.length() == 0 || r2.length() == 0) {
                 continue;
             }
-            var px1 = dc.getTextWidthInPixels(r1, font);
-            var px2 = dc.getTextWidthInPixels(r2, font);
+            var px1 = Caratteri.larghezza(dc, r1, font);
+            var px2 = Caratteri.larghezza(dc, r2, font);
             if (px1 <= maxW1 && px2 <= maxW2) {
                 var diff = (px1 >= px2) ? (px1 - px2) : (px2 - px1);
                 var maxPx = (px1 >= px2) ? px1 : px2;
@@ -415,7 +417,7 @@ module Grafica {
 
         for (var r = 0; r < maxRighe && resto.length() > 0; r++) {
             var maxW = larghezze[r];
-            if (r == maxRighe - 1 || dc.getTextWidthInPixels(resto, font) <= maxW) {
+            if (r == maxRighe - 1 || Caratteri.larghezza(dc, resto, font) <= maxW) {
                 righe.add(resto);
                 resto = "";
                 break;
@@ -427,7 +429,7 @@ module Grafica {
                 var ch = resto.substring(i, i + 1);
                 if (ch != null && ch.equals(" ")) {
                     var cand = resto.substring(0, i);
-                    if (cand != null && dc.getTextWidthInPixels(cand, font) <= maxW) {
+                    if (cand != null && Caratteri.larghezza(dc, cand, font) <= maxW) {
                         bestSpazio = i;
                     } else {
                         break;
@@ -444,7 +446,7 @@ module Grafica {
                 var k = 1;
                 while (k < len) {
                     var candC = resto.substring(0, k + 1);
-                    if (candC == null || dc.getTextWidthInPixels(candC, font) > maxW) {
+                    if (candC == null || Caratteri.larghezza(dc, candC, font) > maxW) {
                         break;
                     }
                     k += 1;
@@ -493,15 +495,34 @@ module Grafica {
         var maxW1 = larghezzaCorda(w, h, yCentro, margine);
         for (var i = 0; i < fonts.size(); i++) {
             var f1 = fonts[i];
-            if (dc.getTextWidthInPixels(pulito, f1) <= maxW1) {
+            if (Caratteri.larghezza(dc, pulito, f1) <= maxW1) {
                 return new LayoutTesto(f1, [yCentro] as Array<Number>, [pulito] as Array<String>);
             }
         }
 
         // 2) Prova su 2 righe dal font piu' leggibile che rientra in maxAltezza fino a FONT_XTINY
+        var l2 = adattaDueRighe(dc, pulito, fonts, w, h, yCentro, margine, maxAltezza);
+        if (l2 != null) {
+            return l2;
+        }
+
+        // 3) Fallback per testi lunghissimi in FONT_XTINY: prima 2 righe con margine ridotto, poi 3 righe; mai "..."
+        return adattaRigheMinime(dc, pulito, w, h, yCentro, margine);
+    }
+
+    function adattaDueRighe(
+        dc as Dc,
+        pulito as String,
+        fonts as Array<Graphics.FontType>,
+        w as Number,
+        h as Number,
+        yCentro as Number,
+        margine as Number,
+        maxAltezza as Number
+    ) as LayoutTesto? {
         for (var j = 0; j < fonts.size(); j++) {
             var f2 = fonts[j];
-            var fh = dc.getFontHeight(f2);
+            var fh = Caratteri.altezza(dc, f2);
             var passo = (fh > 4) ? (fh - 3) : fh;
             var altTot = fh + passo;
             if (altTot > maxAltezza && f2 != Graphics.FONT_XTINY) {
@@ -516,10 +537,19 @@ module Grafica {
                 return new LayoutTesto(f2, [y1, y2] as Array<Number>, coppia);
             }
         }
+        return null;
+    }
 
-        // 3) Fallback per testi lunghissimi in FONT_XTINY: prima 2 righe con margine ridotto, poi 3 righe; mai "..."
+    function adattaRigheMinime(
+        dc as Dc,
+        pulito as String,
+        w as Number,
+        h as Number,
+        yCentro as Number,
+        margine as Number
+    ) as LayoutTesto {
         var fMin = Graphics.FONT_XTINY;
-        var fhMin = dc.getFontHeight(fMin);
+        var fhMin = Caratteri.altezza(dc, fMin);
         var margMin = (margine > 12) ? 12 : margine;
         var passo2 = (fhMin > 4) ? (fhMin - 3) : fhMin;
         var y2a = yCentro - (passo2 / 2);
@@ -587,7 +617,7 @@ module Grafica {
         var fonts = scalaFont(fontMax);
         for (var i = 0; i < fonts.size(); i++) {
             var f = fonts[i];
-            if (dc.getTextWidthInPixels(pulito, f) <= larg) {
+            if (Caratteri.larghezza(dc, pulito, f) <= larg) {
                 return new LayoutTesto(f, [0] as Array<Number>, [pulito] as Array<String>);
             }
         }
@@ -629,6 +659,14 @@ module Grafica {
             return !ds.requiresBurnInProtection;
         }
         return w <= 260;
+    }
+
+    //! Colore delle etichette piccole (stile pagina principale, 21/12/2026). Fuori MIP sempre grigio chiaro.
+    public function coloreEtichetta(testo as String, w as Number) as Number {
+        if (!schermoMip(w)) { return Graphics.COLOR_LT_GRAY; }
+        if (testo.equals("TEMPO") || testo.equals("DURATA") || testo.equals("RECUPERO") || testo.equals("RIPOSO")) { return 0x55AAFF; }
+        if (testo.equals("ATT.") || testo.equals("TOT")) { return 0xFFAA00; }
+        return Graphics.COLOR_LT_GRAY;
     }
 
     function limitaCanale(v as Number) as Number {
@@ -895,6 +933,7 @@ module Grafica {
 
     //! Disegna l'icona indicata centrata su (cx, cy): cuore ROSSO, fiamma GIALLA o fiamma ARANCIONE (totali).
     public function disegnaIcona(dc as Dc, icona as Number, cx as Number, cy as Number) as Void {
+        if (Caratteri.icona(dc, icona, cx, cy)) { return; }
         if (icona == ICONA_CUORE) {
             disegnaCuore(dc, cx, cy - pixelIcona(dc, 2), Graphics.COLOR_RED);
         } else if (icona == ICONA_FIAMMA) {
@@ -908,7 +947,7 @@ module Grafica {
     public function disegnaNumeroConIcona(
         dc as Dc, xc as Number, y as Number, font as Graphics.FontType, testo as String, icona as Number, colore as Number
     ) as Void {
-        var tw = dc.getTextWidthInPixels(testo, font);
+        var tw = Caratteri.larghezza(dc, testo, font);
         var gruppo = (icona == ICONA_NESSUNA) ? tw : (larghezzaIcona(dc) + tw);
         var x0 = xc - gruppo / 2;
         if (icona != ICONA_NESSUNA) {

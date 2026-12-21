@@ -202,10 +202,18 @@ class AllenamentoView extends WatchUi.View {
             return numeroOTrattini("BATTITO MAX", s.getBattitoMax(), bianco).conIcona(Grafica.ICONA_CUORE);
         }
         // Calorie: numero BIANCO con fiamma GIALLA accanto (la fiamma dice gia' "kcal": etichette intere, mai "...")
+        // Su MIP le kcal sono scritte (TOT / ATT.) al posto delle fiammelle
+        var mipKcal = Grafica.schermoMip(System.getDeviceSettings().screenWidth);
         if (campo.equals("CALORIE_TOTALI")) {
+            if (mipKcal) {
+                return numeroOTrattini("TOT", s.getCalorie(), bianco);
+            }
             return numeroOTrattini("TOTALI", s.getCalorie(), bianco).conIcona(Grafica.ICONA_FIAMMA_TOTALI);
         }
         if (campo.equals("CALORIE_ATTIVE")) {
+            if (mipKcal) {
+                return numeroOTrattini("ATT.", s.getCalorieAttive(), bianco);
+            }
             return numeroOTrattini("ATTIVE", s.getCalorieAttive(), bianco).conIcona(Grafica.ICONA_FIAMMA);
         }
         if (campo.equals("DISTANZA")) {
@@ -299,7 +307,11 @@ class AllenamentoView extends WatchUi.View {
         } else {
             var pagine = _sessione.getPagine();
             var campi = (pagina < pagine.size()) ? pagine[pagina] : pagine[0];
-            disegnaPaginaCampi(dc, w, h, PagineOrologio.campiEffettivi(campi), motore, oraMs);
+            // Niente variabili locali nuove qui: onUpdate e' al limite della pila nei test (21/12/2026).
+            campi = PagineOrologio.campiEffettivi(campi);
+            Caratteri.impostaRiquadri(campi.size());
+            disegnaPaginaCampi(dc, w, h, campi, motore, oraMs);
+            Caratteri.impostaRiquadri(4);
         }
 
         Grafica.disegnaIndicatoriPagina(dc, w, h, pagina, _sessione.numeroPagine());
@@ -348,7 +360,7 @@ class AllenamentoView extends WatchUi.View {
             Graphics.FONT_XTINY
         ] as Array<Graphics.FontType>;
         for (var i = 0; i < candidati.size(); i++) {
-            if (dc.getTextWidthInPixels("RISCALDAMENTO", candidati[i]) <= maxW) {
+            if (Caratteri.larghezza(dc, "RISCALDAMENTO", candidati[i]) <= maxW) {
                 return candidati[i];
             }
         }
@@ -359,16 +371,19 @@ class AllenamentoView extends WatchUi.View {
     //! (cuore rosso, numero bianco, "bpm" sotto), kcal (fiamma gialla, numero bianco, senza scritta), "Prossimo: <primo esercizio>", "LAP: inizia".
     private function disegnaPaginaRiscaldamento(dc as Dc, w as Number, h as Number, motore as MotoreSequenza, oraMs as Long) as Void {
         var cx = w / 2;
+        var mipR = Grafica.schermoMip(w);
         disegnaOra(dc, w, h, motore);
 
         var yTitolo = (h * 20) / 100;
-        var fontTitolo = fontTitoloRiscaldamento(dc, w, h, yTitolo, (w >= 240) ? 16 : 14);
-        dc.setColor(ZoneCardio.COLORE_ORO, Graphics.COLOR_TRANSPARENT);
+        var fontTitolo = mipR ? Graphics.FONT_XTINY : fontTitoloRiscaldamento(dc, w, h, yTitolo, (w >= 240) ? 16 : 14);
+        dc.setColor(mipR ? 0xFFAA00 : ZoneCardio.COLORE_ORO, Graphics.COLOR_TRANSPARENT);
         Grafica.scrivi(dc, cx, yTitolo, fontTitolo, "RISCALDAMENTO", Grafica.ALLINEA_CENTRO);
 
         // Timer IN AVANTI (durata libera, nessun conto alla rovescia)
         var timerStr = Grafica.formattaTempo(motore.durataAttivaSec(oraMs));
-        var fontTimer = (h >= 240 && timerStr.length() <= 5) ? Graphics.FONT_NUMBER_HOT : Graphics.FONT_NUMBER_MEDIUM;
+        var fontTimer = (h >= 240 && timerStr.length() <= 5)
+            ? (mipR ? Graphics.FONT_NUMBER_THAI_HOT : Graphics.FONT_NUMBER_HOT)
+            : Graphics.FONT_NUMBER_MEDIUM;
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         Grafica.scrivi(dc, cx, (h * 39) / 100, fontTimer, timerStr, Grafica.ALLINEA_CENTRO);
 
@@ -382,7 +397,7 @@ class AllenamentoView extends WatchUi.View {
         var pausa = motore.isInPausa();
         var testoLap = pausa ? "IN PAUSA" : "LAP: inizia";
         var yLap = quotaPiuBassaCheSta(dc, w, h, testoLap, fX, (h * 89) / 100, 8);
-        var passoRiga = (dc.getFontHeight(fX) * 80) / 100;
+        var passoRiga = (Caratteri.altezza(dc, fX) * 80) / 100;
         var prox = testoProssimo(motore.getEsercizio());
         var layProx = null as Grafica.LayoutTesto?;
         var yCimaFondo = yLap - ev[0];
@@ -425,13 +440,18 @@ class AllenamentoView extends WatchUi.View {
         var hrStr = (hr != null) ? hr.toString() : "--";
         Grafica.disegnaNumeroConIcona(dc, xHr, yVal, fontDato, hrStr, Grafica.ICONA_CUORE,
             (hr != null) ? Graphics.COLOR_WHITE : Graphics.COLOR_LT_GRAY);
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(mipR ? Graphics.COLOR_LT_GRAY : Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         Grafica.scrivi(dc, xHr, yLab, fX, "bpm", Grafica.ALLINEA_CENTRO);
 
         var kcal = _sessione.getCalorie();
-        Grafica.disegnaNumeroConIcona(dc, xCal, yVal, fontDato, (kcal != null) ? kcal.toString() : "--", Grafica.ICONA_FIAMMA,
+        Grafica.disegnaNumeroConIcona(dc, xCal, yVal, fontDato, (kcal != null) ? kcal.toString() : "--",
+            mipR ? Grafica.ICONA_NESSUNA : Grafica.ICONA_FIAMMA,
             (kcal != null) ? Graphics.COLOR_WHITE : Graphics.COLOR_LT_GRAY);
-        // Nessuna scritta "kcal" sotto: la fiamma gialla basta (il numero resta allineato al battito)
+        // Fuori MIP nessuna scritta "kcal" sotto (la fiamma gialla basta); su MIP la scritta c'e' al posto della fiamma
+        if (mipR) {
+            dc.setColor(0xFFAA00, Graphics.COLOR_TRANSPARENT);
+            Grafica.scrivi(dc, xCal, yLab, fX, "TOT", Grafica.ALLINEA_CENTRO);
+        }
 
         // "Prossimo: <primo esercizio>" (intero, anche su 2 righe) + "LAP: inizia" intero dentro il cerchio
         if (layProx != null) {
@@ -449,7 +469,7 @@ class AllenamentoView extends WatchUi.View {
     public static function quotaPiuBassaCheSta(
         dc as Dc, w as Number, h as Number, testo as String, font as Graphics.FontType, yMax as Number, margine as Number
     ) as Number {
-        var tw = dc.getTextWidthInPixels(testo, font);
+        var tw = Caratteri.larghezza(dc, testo, font);
         var giu = Grafica.estensioneVerticale(dc, font)[1];
         var y = yMax;
         while (y > h / 2) {
@@ -507,8 +527,8 @@ class AllenamentoView extends WatchUi.View {
         var kcal = _sessione.getCalorieAttive();
         var durStr = Grafica.formattaTempo(motore.durataAttivaSec(oraMs)) + " · ";
         var calStr = ((kcal != null) ? kcal.toString() : "--") + " kcal";
-        var wD = dc.getTextWidthInPixels(durStr, fX);
-        var x0 = cx - (wD + dc.getTextWidthInPixels(calStr, fX)) / 2;
+        var wD = Caratteri.larghezza(dc, durStr, fX);
+        var x0 = cx - (wD + Caratteri.larghezza(dc, calStr, fX)) / 2;
         var yD = (h * 75) / 100;
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         Grafica.scrivi(dc, x0, yD, fX, durStr, Grafica.ALLINEA_SX);
@@ -592,26 +612,32 @@ class AllenamentoView extends WatchUi.View {
         var kcal = _sessione.getCalorie();
         var hrStr = (hr != null) ? hr.toString() : "--";
         var calStr = ((kcal != null) ? kcal.toString() : "--") + " kcal";
+        if (mip) {
+            calStr = "TOT " + ((kcal != null) ? kcal.toString() : "--");
+        }
         var f = Graphics.FONT_XTINY;
         var lI = Grafica.larghezzaIcona(dc);
-        var wHr = dc.getTextWidthInPixels(hrStr, f);
-        var wSep = dc.getTextWidthInPixels("  ", f);
-        var wCal = dc.getTextWidthInPixels(calStr, f);
-        var tot = lI + wHr + wSep + lI + wCal;
+        var lIcal = mip ? 0 : lI;
+        var wHr = Caratteri.larghezza(dc, hrStr, f);
+        var wSep = Caratteri.larghezza(dc, "  ", f);
+        var wCal = Caratteri.larghezza(dc, calStr, f);
+        var tot = lI + wHr + wSep + lIcal + wCal;
         var x0 = cx - tot / 2;
         Grafica.disegnaNumeroConIcona(dc, x0 + (lI + wHr) / 2, yB, f, hrStr, Grafica.ICONA_CUORE, Graphics.COLOR_WHITE);
         var xC = x0 + lI + wHr + wSep;
-        Grafica.disegnaNumeroConIcona(dc, xC + (lI + wCal) / 2, yB, f, calStr, Grafica.ICONA_FIAMMA, Graphics.COLOR_WHITE);
+        Grafica.disegnaNumeroConIcona(dc, xC + (lIcal + wCal) / 2, yB, f, calStr, mip ? Grafica.ICONA_NESSUNA : Grafica.ICONA_FIAMMA, Graphics.COLOR_WHITE);
     }
 
     //! Font piu' grande (da [candidati]) che fa stare [testo] in maxW x maxH.
     static function fontCheSta(dc as Dc, testo as String, candidati as Array<Graphics.FontType>, maxW as Number, maxH as Number) as Graphics.FontType {
         for (var i = 0; i < candidati.size(); i++) {
             var f = candidati[i];
-            var fh = dc.getFontHeight(f);
+            var fh = Caratteri.altezza(dc, f);
             // I font numerici hanno molto spazio vuoto sopra e sotto le cifre
-            var hEff = (i < 3 && candidati.size() > 5) ? (fh * 72) / 100 : (fh * 85) / 100;
-            if (dc.getTextWidthInPixels(testo, f) <= maxW && hEff <= maxH) {
+            var numerico = (f == Graphics.FONT_NUMBER_MILD || f == Graphics.FONT_NUMBER_MEDIUM
+                || f == Graphics.FONT_NUMBER_HOT || f == Graphics.FONT_NUMBER_THAI_HOT);
+            var hEff = numerico ? (fh * 72) / 100 : (fh * 85) / 100;
+            if (Caratteri.larghezza(dc, testo, f) <= maxW && hEff <= maxH) {
                 return f;
             }
         }
@@ -620,6 +646,12 @@ class AllenamentoView extends WatchUi.View {
 
     static function candidatiNumero(testo as String) as Array<Graphics.FontType> {
         if (soloCifre(testo)) {
+            if (Grafica.schermoMip(System.getDeviceSettings().screenWidth)) {
+                return [
+                    Graphics.FONT_NUMBER_MEDIUM, Graphics.FONT_NUMBER_MILD,
+                    Graphics.FONT_LARGE, Graphics.FONT_MEDIUM, Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY
+                ] as Array<Graphics.FontType>;
+            }
             return [
                 Graphics.FONT_NUMBER_HOT, Graphics.FONT_NUMBER_MEDIUM, Graphics.FONT_NUMBER_MILD,
                 Graphics.FONT_LARGE, Graphics.FONT_MEDIUM, Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY
@@ -630,10 +662,95 @@ class AllenamentoView extends WatchUi.View {
         ] as Array<Graphics.FontType>;
     }
 
+    //! Pagina principale MIP (misure per 260 px, scalate con p()): tempo, serie | kcal, barra zone, battito.
+    private function disegnaPaginaPrincipaleMip(dc as Dc, w as Number, h as Number, oraMs as Long) as Void {
+        var bianco = Graphics.COLOR_WHITE;
+        var grigio = Graphics.COLOR_LT_GRAY;
+        dc.setColor(0x55AAFF, Graphics.COLOR_TRANSPARENT);
+        Grafica.scrivi(dc, pm(130, w), pm(22, w), Graphics.FONT_XTINY, "TEMPO", Grafica.ALLINEA_CENTRO);
+        dc.setColor(bianco, Graphics.COLOR_TRANSPARENT);
+        Grafica.scrivi(dc, pm(130, w), pm(63, w), Graphics.FONT_NUMBER_THAI_HOT,
+            valoreCampo("TIMER", _sessione, oraMs).valore, Grafica.ALLINEA_CENTRO);
+        dc.setColor(Graphics.COLOR_DK_GRAY, Graphics.COLOR_TRANSPARENT);
+        dc.drawLine(pm(130, w), pm(104, w), pm(130, w), pm(164, w));
+
+        var vSerie = valoreCampo("SERIE", _sessione, oraMs);
+        var vKcal = valoreCampo("CALORIE_ATTIVE", _sessione, oraMs);
+        var etSerie = vSerie.etichetta.equals("GIRO") ? "GIRO" : "SERIE";
+        dc.setColor(grigio, Graphics.COLOR_TRANSPARENT);
+        Grafica.scrivi(dc, pm(65, w), pm(108, w), Graphics.FONT_XTINY, etSerie, Grafica.ALLINEA_CENTRO);
+        dc.setColor(0xFFAA00, Graphics.COLOR_TRANSPARENT);
+        Grafica.scrivi(dc, pm(194, w), pm(108, w), Graphics.FONT_XTINY, "ATT.", Grafica.ALLINEA_CENTRO);
+        dc.setColor(vSerie.valore.equals("--") ? grigio : bianco, Graphics.COLOR_TRANSPARENT);
+        Grafica.scrivi(dc, pm(65, w), pm(140, w), Graphics.FONT_NUMBER_MEDIUM, vSerie.valore, Grafica.ALLINEA_CENTRO);
+        dc.setColor(vKcal.valore.equals("--") ? grigio : bianco, Graphics.COLOR_TRANSPARENT);
+        Grafica.scrivi(dc, pm(194, w), pm(140, w), Graphics.FONT_NUMBER_MEDIUM, vKcal.valore, Grafica.ALLINEA_CENTRO);
+
+        // Barra zone: 5 segmenti dritti
+        var da = [27, 69, 112, 153, 196] as Array<Number>;
+        var a = [63, 106, 148, 190, 232] as Array<Number>;
+        for (var z = 1; z <= 5; z++) {
+            var x0 = pm(da[z - 1], w);
+            var x1 = pm(a[z - 1], w);
+            dc.setColor(ZoneCardio.coloreZona(z), Graphics.COLOR_TRANSPARENT);
+            dc.fillRectangle(x0, pm(189, w), x1 - x0, 2);
+        }
+        var zona = _sessione.getZonaAttuale();
+        var bpm = _sessione.getBattitoAttuale();
+        if (zona >= 1 && zona <= 5) {
+            var x0 = pm(da[zona - 1], w);
+            var x1 = pm(a[zona - 1], w);
+            var yB = pm(185, w);
+            var hB = pm(6, w);
+            dc.setColor(ZoneCardio.coloreZona(zona), Graphics.COLOR_TRANSPARENT);
+            dc.fillRectangle(x0, yB, x1 - x0, hB);
+            for (var yy = yB + hB; yy < yB + hB + hB; yy++) {
+                for (var xx = x0; xx < x1; xx++) {
+                    if ((xx + yy) % 2 == 0) {
+                        dc.drawPoint(xx, yy);
+                    }
+                }
+            }
+            var testoInt = _sessione.getIntervalloZona(zona);
+            var trattino = testoInt.find("-");
+            if (bpm != null && trattino != null) {
+                var loS = testoInt.substring(0, trattino);
+                var lo = (loS != null) ? loS.toNumber() : null;
+                var hiS = testoInt.substring(trattino + 1, testoInt.length());
+                var hi = (hiS != null) ? hiS.toNumber() : null;
+                if (lo != null && hi != null && hi > lo) {
+                    var xi = x0 + ((bpm - lo) * (x1 - x0)) / (hi - lo);
+                    if (xi > x1 - 2) {
+                        xi = x1 - 2;
+                    }
+                    if (xi < x0) {
+                        xi = x0;
+                    }
+                    dc.setColor(bianco, Graphics.COLOR_TRANSPARENT);
+                    dc.fillRectangle(xi, pm(181, w), 2, pm(22, w));
+                }
+            }
+        }
+
+        Grafica.disegnaIcona(dc, Grafica.ICONA_CUORE, pm(85, w), pm(223, w));
+        dc.setColor((bpm != null) ? bianco : grigio, Graphics.COLOR_TRANSPARENT);
+        Grafica.scrivi(dc, pm(101, w), pm(220, w), Graphics.FONT_NUMBER_HOT,
+            (bpm != null) ? bpm.toString() : "--", Grafica.ALLINEA_SX);
+    }
+
+    private function pm(v as Number, w as Number) as Number {
+        return (v * w) / 260;
+    }
+
     //! Pagina a 1-6 riquadri (Campi.kt PaginaDati): righe divise da linee sottili, numeri tutti della stessa
     //! grandezza nella pagina, battito in basso su riga intera con cuore rosso e MIN/MED/MAX se c'e' spazio.
     private function disegnaPaginaCampi(dc as Dc, w as Number, h as Number, campi as Array<String>, motore as MotoreSequenza, oraMs as Long) as Void {
         var cx = w / 2;
+        if (Grafica.schermoMip(w) && campi.size() == 4 && campi[0].equals("TIMER") && campi[1].equals("SERIE")
+            && campi[2].equals("CALORIE_ATTIVE") && campi[3].equals("BATTITO")) {
+            disegnaPaginaPrincipaleMip(dc, w, h, oraMs);
+            return;
+        }
         disegnaOra(dc, w, h, motore);
         var n = campi.size();
         if (n == 0) {
@@ -652,7 +769,7 @@ class AllenamentoView extends WatchUi.View {
         var yTop = (h * 15) / 100;
         var yBot = (h * 90) / 100;
         var marg = (w >= 240) ? 14 : 12;
-        var fhX = dc.getFontHeight(Graphics.FONT_XTINY);
+        var fhX = Caratteri.altezza(dc, Graphics.FONT_XTINY);
         var conTimer = false;
         var conMedMax = false;
         var conRipetizioni = contieneRipetizioni(campi);
@@ -666,55 +783,14 @@ class AllenamentoView extends WatchUi.View {
         }
 
         // Altezze delle righe: il battito un po' piu' alto (come EXTRA_BATTITO del Wear OS)
-        var pesi = new Array<Number>[righe.size()];
-        var totPesi = 0;
-        for (var r = 0; r < righe.size(); r++) {
-            var riga = righe[r];
-            var eBatt = conBattito && riga.size() == 1 && riga[0] == n - 1;
-            var conRange = false;
-            for (var cr = 0; cr < riga.size(); cr++) {
-                if (conTimer && !conRipetizioni && campi[riga[cr]].equals("SERIE") && motore.getFase() == FASE_ESERCIZIO && testoRange(motore).length() > 0) {
-                    conRange = true;
-                }
-            }
-            pesi[r] = eBatt ? 14 : (conRange ? 15 : 10);
-            totPesi += pesi[r];
-        }
-        var y0s = new Array<Number>[righe.size()];
-        var y1s = new Array<Number>[righe.size()];
-        var acc = 0;
-        for (var r2 = 0; r2 < righe.size(); r2++) {
-            y0s[r2] = yTop + ((yBot - yTop) * acc) / totPesi;
-            acc += pesi[r2];
-            y1s[r2] = yTop + ((yBot - yTop) * acc) / totPesi;
-        }
+        var quote = quoteRighe(campi, righe, n, conBattito, conTimer, conRipetizioni, motore, yTop, yBot);
+        var y0s = quote[0];
+        var y1s = quote[1];
 
         // Valori e prima scelta del font per ogni riquadro numerico
-        var valori = new Array<CampoDisegno>[n];
-        var altezzaComune = 9999;
-        for (var r3 = 0; r3 < righe.size(); r3++) {
-            var rg = righe[r3];
-            for (var k = 0; k < rg.size(); k++) {
-                var i = rg[k];
-                var v = valoreCampo(campi[i], _sessione, oraMs);
-                if (!conTimer || conRipetizioni) {
-                    v.dettaglio = null; // La pagina ESERCIZIO ha gia' il riquadro RIPETIZIONI intero.
-                }
-                valori[i] = v;
-                if (v.testuale) {
-                    continue;
-                }
-                var eB = campi[i].equals("BATTITO");
-                var dimC = dimensioniValore(w, h, y0s[r3], y1s[r3], rg.size(), marg, fhX, eB);
-                var maxWC = (!eB && v.icona != Grafica.ICONA_NESSUNA) ? (dimC[0] - Grafica.larghezzaIcona(dc)) : dimC[0];
-                var maxHC = dimC[1] - ((v.dettaglio != null) ? (fhX * 80) / 100 : 0);
-                var f = fontCheSta(dc, v.valore, candidatiNumero(v.valore), (maxWC < 20) ? 20 : maxWC, maxHC);
-                var fh = dc.getFontHeight(f);
-                if (fh < altezzaComune) {
-                    altezzaComune = fh;
-                }
-            }
-        }
+        var va = valoriEAltezza(dc, w, h, campi, righe, y0s, y1s, n, marg, fhX, conTimer, conRipetizioni, oraMs);
+        var valori = va[0] as Array<CampoDisegno>;
+        var altezzaComune = va[1] as Number;
 
         for (var r4 = 0; r4 < righe.size(); r4++) {
             var rg4 = righe[r4];
@@ -747,6 +823,69 @@ class AllenamentoView extends WatchUi.View {
         }
     }
 
+    private function quoteRighe(
+        campi as Array<String>, righe as Array<Array<Number> >, n as Number,
+        conBattito as Boolean, conTimer as Boolean, conRipetizioni as Boolean,
+        motore as MotoreSequenza, yTop as Number, yBot as Number
+    ) as Array<Array<Number> > {
+        var pesi = new Array<Number>[righe.size()];
+        var totPesi = 0;
+        for (var r = 0; r < righe.size(); r++) {
+            var riga = righe[r];
+            var eBatt = conBattito && riga.size() == 1 && riga[0] == n - 1;
+            var conRange = false;
+            for (var cr = 0; cr < riga.size(); cr++) {
+                if (conTimer && !conRipetizioni && campi[riga[cr]].equals("SERIE") && motore.getFase() == FASE_ESERCIZIO && testoRange(motore).length() > 0) {
+                    conRange = true;
+                }
+            }
+            pesi[r] = eBatt ? 14 : (conRange ? 15 : 10);
+            totPesi += pesi[r];
+        }
+        var y0s = new Array<Number>[righe.size()];
+        var y1s = new Array<Number>[righe.size()];
+        var acc = 0;
+        for (var r2 = 0; r2 < righe.size(); r2++) {
+            y0s[r2] = yTop + ((yBot - yTop) * acc) / totPesi;
+            acc += pesi[r2];
+            y1s[r2] = yTop + ((yBot - yTop) * acc) / totPesi;
+        }
+        return [y0s, y1s] as Array<Array<Number> >;
+    }
+
+    private function valoriEAltezza(
+        dc as Dc, w as Number, h as Number, campi as Array<String>, righe as Array<Array<Number> >,
+        y0s as Array<Number>, y1s as Array<Number>, n as Number, marg as Number, fhX as Number,
+        conTimer as Boolean, conRipetizioni as Boolean, oraMs as Long
+    ) as Array {
+        var valori = new Array<CampoDisegno>[n];
+        var altezzaComune = 9999;
+        for (var r3 = 0; r3 < righe.size(); r3++) {
+            var rg = righe[r3];
+            for (var k = 0; k < rg.size(); k++) {
+                var i = rg[k];
+                var v = valoreCampo(campi[i], _sessione, oraMs);
+                if (!conTimer || conRipetizioni) {
+                    v.dettaglio = null; // La pagina ESERCIZIO ha gia' il riquadro RIPETIZIONI intero.
+                }
+                valori[i] = v;
+                if (v.testuale) {
+                    continue;
+                }
+                var eB = campi[i].equals("BATTITO");
+                var dimC = dimensioniValore(w, h, y0s[r3], y1s[r3], rg.size(), marg, fhX, eB);
+                var maxWC = (!eB && v.icona != Grafica.ICONA_NESSUNA) ? (dimC[0] - Grafica.larghezzaIcona(dc)) : dimC[0];
+                var maxHC = dimC[1] - ((v.dettaglio != null) ? (fhX * 80) / 100 : 0);
+                var f = fontCheSta(dc, v.valore, candidatiNumero(v.valore), (maxWC < 20) ? 20 : maxWC, maxHC);
+                var fh = Caratteri.altezza(dc, f);
+                if (fh < altezzaComune) {
+                    altezzaComune = fh;
+                }
+            }
+        }
+        return [valori, altezzaComune] as Array;
+    }
+
     //! Layout dedicato: le kcal non ereditano il font ridotto necessario alle statistiche del cuore.
     private function disegnaPaginaCalorie(dc as Dc, w as Number, h as Number, oraMs as Long) as Void {
         disegnaValoriCalorie(dc, w, h,
@@ -762,7 +901,7 @@ class AllenamentoView extends WatchUi.View {
         for (var i = 0; i < candidati.size(); i++) {
             var f = candidati[i];
             var ev = Grafica.estensioneVerticale(dc, f);
-            if (dc.getTextWidthInPixels(attive, f) <= maxW && dc.getTextWidthInPixels(totali, f) <= maxW
+            if (Caratteri.larghezza(dc, attive, f) <= maxW && Caratteri.larghezza(dc, totali, f) <= maxW
                 && ev[0] + ev[1] <= maxH) {
                 return f;
             }
@@ -779,13 +918,17 @@ class AllenamentoView extends WatchUi.View {
         var xs = [(w * 29) / 100, (w * 71) / 100] as Array<Number>;
         var yEt = (h * 22) / 100;
         var yNum = (h * 38) / 100;
-        var maxW = (w * 40) / 100 - Grafica.larghezzaIcona(dc);
+        var mipCal = Grafica.schermoMip(w);
+        var maxW = (w * 40) / 100 - (mipCal ? 0 : Grafica.larghezzaIcona(dc));
         var f = fontCalorie(dc, attive, totali, maxW, (h * 20) / 100);
-        dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-        Grafica.scrivi(dc, xs[0], yEt, Graphics.FONT_XTINY, "ATTIVE", Grafica.ALLINEA_CENTRO);
-        Grafica.scrivi(dc, xs[1], yEt, Graphics.FONT_XTINY, "TOTALI", Grafica.ALLINEA_CENTRO);
-        Grafica.disegnaNumeroConIcona(dc, xs[0], yNum, f, attive, Grafica.ICONA_FIAMMA, Graphics.COLOR_WHITE);
-        Grafica.disegnaNumeroConIcona(dc, xs[1], yNum, f, totali, Grafica.ICONA_FIAMMA_TOTALI, Graphics.COLOR_WHITE);
+        var etAtt = mipCal ? "ATT." : "ATTIVE";
+        var etTot = mipCal ? "TOT" : "TOTALI";
+        dc.setColor(Grafica.coloreEtichetta(etAtt, w), Graphics.COLOR_TRANSPARENT);
+        Grafica.scrivi(dc, xs[0], yEt, Graphics.FONT_XTINY, etAtt, Grafica.ALLINEA_CENTRO);
+        dc.setColor(Grafica.coloreEtichetta(etTot, w), Graphics.COLOR_TRANSPARENT);
+        Grafica.scrivi(dc, xs[1], yEt, Graphics.FONT_XTINY, etTot, Grafica.ALLINEA_CENTRO);
+        Grafica.disegnaNumeroConIcona(dc, xs[0], yNum, f, attive, mipCal ? Grafica.ICONA_NESSUNA : Grafica.ICONA_FIAMMA, Graphics.COLOR_WHITE);
+        Grafica.disegnaNumeroConIcona(dc, xs[1], yNum, f, totali, mipCal ? Grafica.ICONA_NESSUNA : Grafica.ICONA_FIAMMA_TOTALI, Graphics.COLOR_WHITE);
         dc.setColor(Graphics.COLOR_DK_GRAY, Graphics.COLOR_TRANSPARENT);
         var yLinea = (h * 52) / 100;
         var corda = Grafica.larghezzaCorda(w, h, yLinea, 18);
@@ -860,7 +1003,7 @@ class AllenamentoView extends WatchUi.View {
         dc.setColor(ZoneCardio.coloreZona(zona), Graphics.COLOR_TRANSPARENT);
         for (var k = 0; k < 3; k++) {
             var ev = Grafica.estensioneVerticale(dc, fonts[k]);
-            if (k == 2 || dc.getTextWidthInPixels(testi[k], fonts[k]) <= Grafica.larghezzaCorda(w, h, yZona + ev[1], 10)) {
+            if (k == 2 || Caratteri.larghezza(dc, testi[k], fonts[k]) <= Grafica.larghezzaCorda(w, h, yZona + ev[1], 10)) {
                 Grafica.scrivi(dc, cx, yZona, fonts[k], testi[k], Grafica.ALLINEA_CENTRO);
                 return;
             }
@@ -886,9 +1029,10 @@ class AllenamentoView extends WatchUi.View {
         dc as Dc, w as Number, h as Number, xc as Number, y0 as Number, y1 as Number, colW as Number,
         colonne as Number, altezzaComune as Number, v as CampoDisegno, fhX as Number, marg as Number
     ) as Void {
-        dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+        var et = etichettaCheSta(dc, v, colW - 6);
+        dc.setColor(Grafica.coloreEtichetta(et, w), Graphics.COLOR_TRANSPARENT);
         Grafica.scrivi(dc, xc, y0 + (fhX * 45) / 100 + 1, Graphics.FONT_XTINY,
-            etichettaCheSta(dc, v, colW - 6), Grafica.ALLINEA_CENTRO);
+            et, Grafica.ALLINEA_CENTRO);
 
         var yTesto = y0 + (fhX * 80) / 100 + 1;
         if (v.dettaglio != null) {
@@ -904,12 +1048,12 @@ class AllenamentoView extends WatchUi.View {
                 Grafica.disegnaTestoAdattato(dc, v.valore, w, h, yVal, marg + 4, Graphics.FONT_SMALL, altDisp);
             } else {
                 var ft = fontCheSta(dc, v.valore, [Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY] as Array<Graphics.FontType>, colW - 6, altDisp);
-                if (dc.getTextWidthInPixels(v.valore, ft) <= colW - 6) {
+                if (Caratteri.larghezza(dc, v.valore, ft) <= colW - 6) {
                     Grafica.scrivi(dc, xc, yVal, ft, v.valore, Grafica.ALLINEA_CENTRO);
                 } else {
                     // Su 2 righe in FONT_XTINY se possibile, altrimenti tagliato SENZA "..."
                     var fXt = Graphics.FONT_XTINY;
-                    var passoT = (dc.getFontHeight(fXt) * 80) / 100;
+                    var passoT = (Caratteri.altezza(dc, fXt) * 80) / 100;
                     var coppia = Grafica.spezzaDueRighe(dc, v.valore, fXt, colW - 6, colW - 6);
                     if (coppia != null) {
                         Grafica.scrivi(dc, xc, yVal - passoT / 2, fXt, coppia[0], Grafica.ALLINEA_CENTRO);
@@ -926,7 +1070,7 @@ class AllenamentoView extends WatchUi.View {
         var cand = candidatiNumero(v.valore);
         var f = Graphics.FONT_XTINY;
         for (var i = 0; i < cand.size(); i++) {
-            if (dc.getFontHeight(cand[i]) <= altezzaComune && dc.getTextWidthInPixels(v.valore, cand[i]) <= maxW) {
+            if (Caratteri.altezza(dc, cand[i]) <= altezzaComune && Caratteri.larghezza(dc, v.valore, cand[i]) <= maxW) {
                 f = cand[i];
                 break;
             }
@@ -954,7 +1098,7 @@ class AllenamentoView extends WatchUi.View {
         var candidatiSerie = candidatiNumero(v.valore);
         for (var cs = 0; cs < candidatiSerie.size(); cs++) {
             var evSerie = Grafica.estensioneVerticale(dc, candidatiSerie[cs]);
-            if (dc.getTextWidthInPixels(v.valore, candidatiSerie[cs]) <= colW - 6
+            if (Caratteri.larghezza(dc, v.valore, candidatiSerie[cs]) <= colW - 6
                 && evSerie[0] <= yVal - yTesto && evSerie[1] <= fineValore - yVal) {
                 fSerie = candidatiSerie[cs];
                 break;
@@ -968,7 +1112,7 @@ class AllenamentoView extends WatchUi.View {
     //! Etichetta del riquadro che sta INTERA in maxW (FONT_XTINY): intera, poi corta, mai "...".
     public static function etichettaCheSta(dc as Dc, v as CampoDisegno, maxW as Number) as String {
         var f = Graphics.FONT_XTINY;
-        if (dc.getTextWidthInPixels(v.etichetta, f) <= maxW) {
+        if (Caratteri.larghezza(dc, v.etichetta, f) <= maxW) {
             return v.etichetta;
         }
         var c = v.etichettaCorta;
@@ -984,23 +1128,23 @@ class AllenamentoView extends WatchUi.View {
         altezzaComune as Number, v as CampoDisegno, mostraStat as Boolean
     ) as Void {
         var fX = Graphics.FONT_XTINY;
-        var passo = (dc.getFontHeight(fX) * 75) / 100;
+        var passo = (Caratteri.altezza(dc, fX) * 75) / 100;
         var cand = candidatiNumero(v.valore);
         var maxW = colW - Grafica.pixelIcona(dc, 28);
         var f = Graphics.FONT_XTINY;
         for (var i = 0; i < cand.size(); i++) {
-            if (dc.getFontHeight(cand[i]) <= altezzaComune && dc.getTextWidthInPixels(v.valore, cand[i]) <= maxW) {
+            if (Caratteri.altezza(dc, cand[i]) <= altezzaComune && Caratteri.larghezza(dc, v.valore, cand[i]) <= maxW) {
                 f = cand[i];
                 break;
             }
         }
-        var fh = dc.getFontHeight(f);
+        var fh = Caratteri.altezza(dc, f);
         var hNum = soloCifre(v.valore) ? (fh * 72) / 100 : (fh * 85) / 100;
         var spazio = y1 - y0;
         var conStat = mostraStat && (spazio >= hNum + passo * 2 + 2);
         var yNum = conStat ? (y0 + hNum / 2 + 2) : ((y0 + y1) / 2);
 
-        var numW = dc.getTextWidthInPixels(v.valore, f);
+        var numW = Caratteri.larghezza(dc, v.valore, f);
         var gruppo = Grafica.pixelIcona(dc, 22) + numW;
         var xCuore = xc - gruppo / 2 + Grafica.pixelIcona(dc, 8);
         Grafica.disegnaCuore(dc, xCuore, yNum - Grafica.pixelIcona(dc, 2), Graphics.COLOR_RED);
@@ -1057,7 +1201,7 @@ class AllenamentoView extends WatchUi.View {
         // Battito attuale (cuore rosso) subito sotto l'ora: TINY se lascia alle zone lo stesso font, se no XTINY
         var hr = _sessione.getBattitoAttuale();
         var testa = ((hr != null) ? hr.toString() : "--") + "  " + ((zona >= 1 && zona <= 5) ? ("Z" + zona.toString()) : "bpm");
-        var wT = dc.getTextWidthInPixels(testa, fH);
+        var wT = Caratteri.larghezza(dc, testa, fH);
         var xT = cx - (Grafica.pixelIcona(dc, 18) + wT) / 2;
         Grafica.disegnaCuore(dc, xT + Grafica.pixelIcona(dc, 8), yTesta - Grafica.pixelIcona(dc, 2), Graphics.COLOR_RED);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
@@ -1103,7 +1247,7 @@ class AllenamentoView extends WatchUi.View {
         var ev = Grafica.estensioneVerticale(dc, Graphics.FONT_XTINY);
         var y = (h * 8) / 100;
         if (pausa) {
-            var tw = dc.getTextWidthInPixels(Grafica.oraRealeTesto() + " · PAUSA", Graphics.FONT_XTINY);
+            var tw = Caratteri.larghezza(dc, Grafica.oraRealeTesto() + " · PAUSA", Graphics.FONT_XTINY);
             while (y < h / 4 && Grafica.larghezzaCorda(w, h, y - ev[0], 4) < tw + 4) {
                 y += 1;
             }
@@ -1161,8 +1305,8 @@ class AllenamentoView extends WatchUi.View {
         var suH = (evH[0] > Grafica.pixelIcona(dc, 8)) ? evH[0] : Grafica.pixelIcona(dc, 8);
         var giuH = (evH[1] > Grafica.pixelIcona(dc, 7)) ? evH[1] : Grafica.pixelIcona(dc, 7);
         var yTesta = fondo + 2 + suH;
-        var wTesta = dc.getTextWidthInPixels("200  bpm", fH);
-        var wTesta2 = dc.getTextWidthInPixels("200  Z5", fH);
+        var wTesta = Caratteri.larghezza(dc, "200  bpm", fH);
+        var wTesta2 = Caratteri.larghezza(dc, "200  Z5", fH);
         if (wTesta2 > wTesta) {
             wTesta = wTesta2;
         }
@@ -1214,8 +1358,8 @@ class AllenamentoView extends WatchUi.View {
         // Parte sinistra minima di ogni zona: forma corta "Z<n>" o intervallo, il piu' largo
         var wSx = new Array<Number>[5];
         for (var k = 0; k < 5; k++) {
-            var a = dc.getTextWidthInPixels("Z" + (5 - k).toString(), fN);
-            var b = dc.getTextWidthInPixels(righe[k][1], fN);
+            var a = Caratteri.larghezza(dc, "Z" + (5 - k).toString(), fN);
+            var b = Caratteri.larghezza(dc, righe[k][1], fN);
             wSx[k] = (a > b) ? a : b;
         }
         // Prima tutto lo spazio verticale (spazio tra zone fino a una riga), poi compatte via via piu' in alto
@@ -1234,7 +1378,7 @@ class AllenamentoView extends WatchUi.View {
                 continue;
             }
             for (var k2 = 0; k2 < 5; k2++) {
-                wTempo[k2] = dc.getTextWidthInPixels(righe[k2][2], fT);
+                wTempo[k2] = Caratteri.larghezza(dc, righe[k2][2], fT);
             }
             for (var v = 0; v < 4; v++) {
                 var out = disponiZone(w, h, inizi[v], spazi[v], ev, passo, marg);
@@ -1278,9 +1422,9 @@ class AllenamentoView extends WatchUi.View {
         var wZ = 0;
         var wIT = new Array<Number>[5];
         for (var k = 0; k < 5; k++) {
-            var a = dc.getTextWidthInPixels("Z" + (5 - k).toString(), fN);
+            var a = Caratteri.larghezza(dc, "Z" + (5 - k).toString(), fN);
             wZ = (a > wZ) ? a : wZ;
-            wIT[k] = dc.getTextWidthInPixels(righe[k][1], fN) + gap + dc.getTextWidthInPixels(righe[k][2], fN);
+            wIT[k] = Caratteri.larghezza(dc, righe[k][1], fN) + gap + Caratteri.larghezza(dc, righe[k][2], fN);
         }
         var extraZona = extra / 5;
         if (extraZona > alt) {
@@ -1347,7 +1491,7 @@ class AllenamentoView extends WatchUi.View {
         var tutteIntere = true;
         for (var k = 0; k < 5; k++) {
             var spazio = out[k][3] - out[k][2] - 8 - gap - wTempo[k] - 2;
-            if (dc.getTextWidthInPixels(testoNomeZona(5 - k, righe[k][0], 0), fN) > spazio) {
+            if (Caratteri.larghezza(dc, testoNomeZona(5 - k, righe[k][0], 0), fN) > spazio) {
                 tutteIntere = false;
             }
         }
@@ -1355,7 +1499,7 @@ class AllenamentoView extends WatchUi.View {
             var spazio2 = out[k2][3] - out[k2][2] - 8 - gap - wTempo[k2] - 2;
             if (tutteIntere) {
                 out[k2][7] = 0;
-            } else if (dc.getTextWidthInPixels(righe[k2][0], fN) <= spazio2) {
+            } else if (Caratteri.larghezza(dc, righe[k2][0], fN) <= spazio2) {
                 out[k2][7] = 1;
             } else {
                 out[k2][7] = 2;
@@ -1367,7 +1511,7 @@ class AllenamentoView extends WatchUi.View {
     private function disegnaIndicatoreNascosti(dc as Dc, cx as Number, yCentro as Number, su as Boolean, quanti as Number) as Void {
         var fX = Graphics.FONT_XTINY;
         var numStr = quanti.toString();
-        var wNum = dc.getTextWidthInPixels(numStr, fX);
+        var wNum = Caratteri.larghezza(dc, numStr, fX);
         var wTri = Grafica.pixelIcona(dc, 10);
         var gap = Grafica.pixelIcona(dc, 4);
         var x0 = cx - (wTri + gap + wNum) / 2;
@@ -1425,7 +1569,7 @@ class AllenamentoView extends WatchUi.View {
                 var evF = Grafica.estensioneVerticale(dc, layFondo.font);
                 var spostaSu = 0;
                 for (var rf0 = 0; rf0 < nRf; rf0++) {
-                    var twRf = dc.getTextWidthInPixels(layFondo.righe[rf0], layFondo.font);
+                    var twRf = Caratteri.larghezza(dc, layFondo.righe[rf0], layFondo.font);
                     while (layFondo.ys[rf0] - spostaSu > (h * 70) / 100
                         && Grafica.larghezzaCorda(w, h, layFondo.ys[rf0] - spostaSu + evF[1], 6) < twRf + 4) {
                         spostaSu += 1;
@@ -1613,7 +1757,7 @@ class AllenamentoView extends WatchUi.View {
         ] as Array<String>;
         // Kcal totali con fiamma arancione, FC con cuore rosso; tutti i numeri bianchi
         var icone = [
-            Grafica.ICONA_NESSUNA, Grafica.ICONA_NESSUNA, Grafica.ICONA_FIAMMA_TOTALI, Grafica.ICONA_CUORE, Grafica.ICONA_CUORE
+            Grafica.ICONA_NESSUNA, Grafica.ICONA_NESSUNA, Grafica.schermoMip(w) ? Grafica.ICONA_NESSUNA : Grafica.ICONA_FIAMMA_TOTALI, Grafica.ICONA_CUORE, Grafica.ICONA_CUORE
         ] as Array<Number>;
         var yStart = (h * 27) / 100;
         var passo = (h * 12) / 100;
@@ -1624,7 +1768,7 @@ class AllenamentoView extends WatchUi.View {
             Grafica.scrivi(dc, cx - corda / 2, y, Graphics.FONT_XTINY, nomi[i], Grafica.ALLINEA_SX);
             var xDx = cx + corda / 2;
             if (icone[i] != Grafica.ICONA_NESSUNA) {
-                var wv = dc.getTextWidthInPixels(valori[i], Graphics.FONT_SMALL);
+                var wv = Caratteri.larghezza(dc, valori[i], Graphics.FONT_SMALL);
                 Grafica.disegnaIcona(dc, icone[i], xDx - wv - Grafica.larghezzaIcona(dc) + Grafica.pixelIcona(dc, 8), y);
             }
             dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);

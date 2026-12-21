@@ -125,7 +125,7 @@ class HomeMenuView extends WatchUi.View {
         dc.clear();
 
         dc.setColor(ZoneCardio.COLORE_ORO, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, VenuX1.py(dc, 7), Graphics.FONT_XTINY, "GYMBUILDER", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        Caratteri.testo(dc, cx, VenuX1.py(dc, 7), Graphics.FONT_XTINY, "GYMBUILDER", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         VenuX1.lineaOro(dc, VenuX1.px(dc, 6), VenuX1.py(dc, 12), VenuX1.px(dc, 88));
 
         var yLista = VenuX1.py(dc, 14);
@@ -143,13 +143,13 @@ class HomeMenuView extends WatchUi.View {
             var tit = Grafica.troncaTesto(dc, HomeMenuView.titoloVoce(i), Graphics.FONT_SMALL, maxW);
             var tsub = Grafica.troncaTesto(dc, sub[i], Graphics.FONT_XTINY, maxW);
             dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, y0 + altVoce * 32 / 100, Graphics.FONT_SMALL, tit, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            Caratteri.testo(dc, cx, y0 + altVoce * 32 / 100, Graphics.FONT_SMALL, tit, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
             var colSub = ZoneCardio.COLORE_ORO;
             if (i == VOCE_COLLEGA && Archivio.isCollegato()) {
                 colSub = ZoneCardio.COLORE_Z3;
             }
             dc.setColor(colSub, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, y0 + altVoce * 78 / 100, Graphics.FONT_XTINY, tsub, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            Caratteri.testo(dc, cx, y0 + altVoce * 78 / 100, Graphics.FONT_XTINY, tsub, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
             if (i < NUM_VOCI - 1) {
                 VenuX1.lineaOro(dc, VenuX1.px(dc, 6), y0 + altVoce, VenuX1.px(dc, 88));
             }
@@ -164,7 +164,7 @@ class HomeMenuView extends WatchUi.View {
         }
         if (footer.length() > 0) {
             dc.setColor(ZoneCardio.COLORE_ORO, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, VenuX1.py(dc, 94), Graphics.FONT_XTINY, footer, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            Caratteri.testo(dc, cx, VenuX1.py(dc, 94), Graphics.FONT_XTINY, footer, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         }
     }
 
@@ -199,7 +199,7 @@ class HomeMenuView extends WatchUi.View {
 
         // Intestazione
         dc.setColor(ZoneCardio.COLORE_ORO, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 12) / 100, Graphics.FONT_XTINY, "GYMBUILDER", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        Caratteri.testo(dc, cx, (h * 12) / 100, Graphics.FONT_XTINY, "GYMBUILDER", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.drawLine((w * 26) / 100, (h * 19) / 100, (w * 74) / 100, (h * 19) / 100);
 
         var sub = [_subScheda, SUB_LIBERO, _subPers, _subTabata, _subCollega, _subImpostazioni] as Array<String>;
@@ -233,14 +233,14 @@ class HomeMenuView extends WatchUi.View {
             var testoSub = Grafica.troncaTesto(dc, sub[i], Graphics.FONT_XTINY, maxW - 14);
 
             dc.setColor(attivo ? Graphics.COLOR_WHITE : Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, y - (rowH * 21) / 100, fontTit, testoTitolo, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            Caratteri.testo(dc, cx, y - (rowH * 21) / 100, fontTit, testoTitolo, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
             var colSub = attivo ? ZoneCardio.COLORE_ORO : Graphics.COLOR_DK_GRAY;
             if (i == VOCE_COLLEGA && Archivio.isCollegato() && attivo) {
                 colSub = ZoneCardio.COLORE_Z3;
             }
             dc.setColor(colSub, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, y + (rowH * 24) / 100, Graphics.FONT_XTINY, testoSub, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            Caratteri.testo(dc, cx, y + (rowH * 24) / 100, Graphics.FONT_XTINY, testoSub, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         }
 
         // Pie' di pagina
@@ -254,7 +254,7 @@ class HomeMenuView extends WatchUi.View {
             colFooter = ZoneCardio.COLORE_ORO;
         }
         dc.setColor(colFooter, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 90) / 100, Graphics.FONT_XTINY, footer, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        Caratteri.testo(dc, cx, (h * 90) / 100, Graphics.FONT_XTINY, footer, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 }
 

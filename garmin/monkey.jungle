@@ -9,3 +9,16 @@ fr57047mm.resourcePath = $(fr57047mm.resourcePath);resources-launcher-65
 fr965.resourcePath = $(fr965.resourcePath);resources-launcher-65
 fr970.resourcePath = $(fr970.resourcePath);resources-launcher-65
 venux1.resourcePath = $(venux1.resourcePath);resources-launcher-65
+
+# Contratto font MIP (21/12/2026): sui Forerunner MIP (255/955) i FONT_* diventano Roboto Condensed bitmap.
+base.sourcePath = source;source-sistema
+fr255.sourcePath = source;source-mip
+fr255m.sourcePath = source;source-mip
+fr255s.sourcePath = source;source-mip
+fr255sm.sourcePath = source;source-mip
+fr955.sourcePath = source;source-mip
+fr255.resourcePath = $(fr255.resourcePath);resources-mip-260
+fr255m.resourcePath = $(fr255m.resourcePath);resources-mip-260
+fr955.resourcePath = $(fr955.resourcePath);resources-mip-260
+fr255s.resourcePath = $(fr255s.resourcePath);resources-mip-218
+fr255sm.resourcePath = $(fr255sm.resourcePath);resources-mip-218

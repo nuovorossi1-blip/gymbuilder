@@ -26,7 +26,7 @@ class RiepilogoView extends WatchUi.View {
         }
 
         dc.setColor(ZoneCardio.COLORE_ORO, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 12) / 100, Graphics.FONT_SMALL, "RIEPILOGO", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        Caratteri.testo(dc, cx, (h * 12) / 100, Graphics.FONT_SMALL, "RIEPILOGO", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
 
         dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
         Grafica.disegnaTestoAdattato(dc, _ris.titolo, w, h, (h * 22) / 100, 18, Graphics.FONT_XTINY, (h * 9) / 100);
@@ -49,7 +49,7 @@ class RiepilogoView extends WatchUi.View {
         disegnaRiga(dc, w, h, (h * 50) / 100, "Serie", _ris.serieFatte.toString() + " / " + _ris.serieTotali.toString(), ZoneCardio.COLORE_ORO, Grafica.ICONA_NESSUNA);
         // Battito: cuore rosso + numeri bianchi; calorie TOTALI: fiamma arancione + numero bianco
         disegnaRiga(dc, w, h, (h * 63) / 100, "FC med/max", fcStr, Graphics.COLOR_WHITE, Grafica.ICONA_CUORE);
-        disegnaRiga(dc, w, h, (h * 76) / 100, "Calorie", calStr, Graphics.COLOR_WHITE, Grafica.ICONA_FIAMMA_TOTALI);
+        disegnaRiga(dc, w, h, (h * 76) / 100, "Calorie", calStr, Graphics.COLOR_WHITE, Grafica.schermoMip(w) ? Grafica.ICONA_NESSUNA : Grafica.ICONA_FIAMMA_TOTALI);
 
         var codaLive = Archivio.contaCodaRisultati();
         var codaStr = "Salvato · coda " + codaLive.toString();
@@ -62,7 +62,7 @@ class RiepilogoView extends WatchUi.View {
             colCoda = ZoneCardio.COLORE_ORO;
         }
         dc.setColor(colCoda, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * 89) / 100, Graphics.FONT_XTINY, codaStr, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        Caratteri.testo(dc, cx, (h * 89) / 100, Graphics.FONT_XTINY, codaStr, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     private function disegnaRiga(
@@ -78,19 +78,19 @@ class RiepilogoView extends WatchUi.View {
         var chord = Grafica.larghezzaCorda(w, h, y, 22);
         var leftX = (w - chord) / 2;
         var rightX = leftX + chord;
-        var wv = dc.getTextWidthInPixels(valore, Graphics.FONT_SMALL);
+        var wv = Caratteri.larghezza(dc, valore, Graphics.FONT_SMALL);
         var spazioIcona = (icona != Grafica.ICONA_NESSUNA) ? Grafica.larghezzaIcona(dc) : 0;
         var fEt = Graphics.FONT_TINY;
-        if (dc.getTextWidthInPixels(etichetta, fEt) + spazioIcona + wv + 4 > chord) {
+        if (Caratteri.larghezza(dc, etichetta, fEt) + spazioIcona + wv + 4 > chord) {
             fEt = Graphics.FONT_XTINY; // schermo piccolo: etichetta piu' stretta per lasciare posto all'icona
         }
         dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(leftX, y, fEt, etichetta, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        Caratteri.testo(dc, leftX, y, fEt, etichetta, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
         if (icona != Grafica.ICONA_NESSUNA) {
             Grafica.disegnaIcona(dc, icona, rightX - wv - Grafica.larghezzaIcona(dc) + Grafica.pixelIcona(dc, 8), y);
         }
         dc.setColor(colValore, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(rightX, y, Graphics.FONT_SMALL, valore, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+        Caratteri.testo(dc, rightX, y, Graphics.FONT_SMALL, valore, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 }
 

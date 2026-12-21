@@ -131,13 +131,13 @@ module DoppioToccoTest {
         var ref = Graphics.createBufferedBitmap({:width => 2, :height => 2});
         var dc = (ref.get() as Graphics.BufferedBitmap).getDc();
         var nomeLungo = "Alzate laterali con manubri su panca inclinata";
-        var maxW = dc.getTextWidthInPixels("Alzate laterali con", Graphics.FONT_XTINY);
+        var maxW = Caratteri.larghezza(dc, "Alzate laterali con", Graphics.FONT_XTINY);
         var lay = Grafica.calcolaRigaAdattata(dc, nomeLungo, maxW, Graphics.FONT_SMALL);
         Test.assert(lay.righe.size() == 2);
         for (var i = 0; i < lay.righe.size(); i++) {
             Test.assert(lay.righe[i].find("…") == null);
             Test.assert(lay.righe[i].find("...") == null);
-            Test.assert(dc.getTextWidthInPixels(lay.righe[i], lay.font) <= maxW);
+            Test.assert(Caratteri.larghezza(dc, lay.righe[i], lay.font) <= maxW);
         }
         var corto = Grafica.calcolaRigaAdattata(dc, "Panca", 1000, Graphics.FONT_SMALL);
         Test.assertEqual(1, corto.righe.size());

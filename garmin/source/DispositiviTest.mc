@@ -19,8 +19,8 @@ function testContratto72RettangoloEFont(logger as Test.Logger) as Boolean {
     var testi = ["9999", "1:23:45", "--", "999/999"] as Array<String>;
     for (var i = 0; i < testi.size(); i++) {
         var f = VenuX1.fontAdatto(dc, testi[i], 154, 120, true);
-        Test.assert(dc.getTextWidthInPixels(testi[i], f) <= 154);
-        Test.assert(dc.getFontHeight(f) <= 120);
+        Test.assert(Caratteri.larghezza(dc, testi[i], f) <= 154);
+        Test.assert(Caratteri.altezza(dc, f) <= 120);
     }
     return true;
 }
