@@ -3,8 +3,8 @@ import Toybox.Lang;
 import Toybox.System;
 import Toybox.WatchUi;
 
-//! Caratteri: versione MIP (Forerunner 255/955). I nomi logici Graphics.FONT_* diventano font bitmap
-//! Rajdhani Medium (risorse mip_*); le icone sono bitmap. Risorse caricate una volta sola.
+//! Caratteri: versione MIP (Forerunner 255/955). I font numerici Graphics.FONT_NUMBER_* diventano font bitmap
+//! Rajdhani Medium (risorse mip_*), le scritte restano col carattere di Garmin; le icone sono bitmap. Risorse caricate una volta sola.
 module Caratteri {
 
     var _livello as Number = 2;
@@ -14,12 +14,9 @@ module Caratteri {
     var _bmpFiamma as WatchUi.BitmapResource or Null = null;
     var _bmpFiammaTot as WatchUi.BitmapResource or Null = null;
 
+    //! Scritte (FONT_XTINY..FONT_LARGE): carattere di Garmin, piu' leggibile sul MIP (scelta utente 22/12/2026).
+    //! Solo i numeri (FONT_NUMBER_*) usano Rajdhani: slot 5..8.
     function slot(font as Graphics.FontType) as Number {
-        if (font == Graphics.FONT_XTINY) { return 0; }
-        if (font == Graphics.FONT_TINY) { return 1; }
-        if (font == Graphics.FONT_SMALL) { return 2; }
-        if (font == Graphics.FONT_MEDIUM) { return 3; }
-        if (font == Graphics.FONT_LARGE) { return 4; }
         if (font == Graphics.FONT_NUMBER_MILD) { return 5; }
         if (font == Graphics.FONT_NUMBER_MEDIUM) { return 6; }
         if (font == Graphics.FONT_NUMBER_HOT) { return 7; }
@@ -33,7 +30,7 @@ module Caratteri {
         if (l == _livello) { return; }
         _livello = l;
         for (var i = 0; i < 9; i++) { _font[i] = null; }
-        for (var i = 0; i < 9; i++) { _font[i] = WatchUi.loadResource(CaratteriTabelle.id(_livello, i)) as WatchUi.FontResource; }
+        for (var i = 5; i < 9; i++) { _font[i] = WatchUi.loadResource(CaratteriTabelle.id(_livello, i)) as WatchUi.FontResource; }
     }
 
     //! Font vero (bitmap) per il nome logico; qualunque altro font resta quello di sistema.

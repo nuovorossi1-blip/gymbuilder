@@ -57,3 +57,4 @@ Impaginazione, colori, parole, logica e tasti restano come oggi (scelta utente: 
   stesso numero. 255 (260 px): 1-2 riquadri etichette 14 / numeri 43 / grandi 62; 3: 12/37/53; 4 (principale): 10/31/44 (battito 42);
   5: 9/26/37; 6: 8/23/33. 255S in proporzione (x 218/260). Eccezione: un testo lungo (nome esercizio) che non sta nel suo
   riquadro scende di misura e va su 2 righe, intero, mai puntini; il resto della pagina non cambia. Contratto 4 dopo il 3.
+- 22/12/2026 (utente, foto dal polso: scritte Rajdhani troppo sottili): scritte col carattere di Garmin, solo i numeri restano Rajdhani (source-mip/Caratteri.mc, slot 0-4 -> sistema). Test 65/65 fr255m e fr255sm, foto in consegne/2026-12-21-gymbuilder-font-mip/foto4. Sul 255S la pagina zone mostra Z5..Z1 senza nomi (non ci stanno).
