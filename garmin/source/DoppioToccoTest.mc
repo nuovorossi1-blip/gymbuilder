@@ -66,6 +66,54 @@ module DoppioToccoTest {
     }
 
     (:test)
+    function testDoppioneFirmwareIgnorato(logger as Test.Logger) as Boolean {
+        var d = new DoppioTocco();
+        Test.assertEqual(false, d.tocco(1000l, 100, 100));
+        Test.assertEqual(false, d.tocco(1010l, 100, 100));
+        Test.assertEqual(false, d.tocco(1079l, 100, 100));
+        Test.assertEqual(true, d.tocco(1300l, 100, 100));
+        return true;
+    }
+
+    (:test)
+    function testDoppioneNonSpostaIlPrimo(logger as Test.Logger) as Boolean {
+        var d = new DoppioTocco();
+        Test.assertEqual(false, d.tocco(1000l, 100, 100));
+        Test.assertEqual(false, d.tocco(1050l, 100, 100));
+        Test.assertEqual(false, d.tocco(1520l, 100, 100));
+        Test.assertEqual(true, d.tocco(1700l, 100, 100));
+        return true;
+    }
+
+    (:test)
+    function testDoppioneLontanoNuovoPrimo(logger as Test.Logger) as Boolean {
+        var d = new DoppioTocco();
+        Test.assertEqual(false, d.tocco(1000l, 100, 100));
+        Test.assertEqual(false, d.tocco(1040l, 200, 200));
+        Test.assertEqual(true, d.tocco(1300l, 200, 200));
+        return true;
+    }
+
+    (:test)
+    function testMovimentoLontanoAnnulla(logger as Test.Logger) as Boolean {
+        var d = new DoppioTocco();
+        Test.assertEqual(false, d.tocco(1000l, 100, 100));
+        d.movimento(200, 200);
+        Test.assertEqual(false, d.tocco(1200l, 100, 100));
+        Test.assertEqual(true, d.tocco(1400l, 100, 100));
+        return true;
+    }
+
+    (:test)
+    function testMovimentoVicinoNonAnnulla(logger as Test.Logger) as Boolean {
+        var d = new DoppioTocco();
+        Test.assertEqual(false, d.tocco(1000l, 100, 100));
+        d.movimento(110, 110);
+        Test.assertEqual(true, d.tocco(1200l, 100, 100));
+        return true;
+    }
+
+    (:test)
     function testTestiSenzaDuplicati(logger as Test.Logger) as Boolean {
         Test.assert(AllenamentoView.contieneRipetizioni(["SERIE", "RIPETIZIONI", "PESO"] as Array<String>));
         Test.assert(!AllenamentoView.contieneRipetizioni(["TIMER", "SERIE"] as Array<String>));

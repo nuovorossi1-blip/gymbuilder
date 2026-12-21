@@ -1647,7 +1647,9 @@ class AllenamentoView extends WatchUi.View {
 
 //! Mappa tasti in allenamento (FR255M):
 //! - BACK/LAP : serie fatta / salta recupero / inizia (MAI esce dall'app)
-//! - TOUCH: doppio tocco entro 500 ms e 60 px = BACK/LAP; singolo ignorato, swipe azzera
+//! - TOUCH: doppio tocco tra 80 e 500 ms e entro 60 px = BACK/LAP; singolo ignorato, doppioni del firmware (<80 ms) ignorati, swipe azzera
+//! - Swipe sinistro: consumato, non fa nulla
+//! - Venu (rettangolare): KEY_LAP conta solo con pressione fisica; onBack consumato
 //! - Swipe destro: mai serie segnata (KEY_ESC entro 1 s da un trascinamento ignorato, FiltroIndietro)
 //! - START: pausa + menu (Riprendi, +15 s, Termina e salva, Annulla)
 //! - SU/GIU (pressione breve): cambio pagina (pagine scelte sul telefono, poi "Dove sono")
@@ -1659,6 +1661,16 @@ class AllenamentoDelegate extends WatchUi.BehaviorDelegate {
     private var _rettangolare as Boolean;
     private var _filtroIndietro as FiltroIndietro = new FiltroIndietro();
     private var _doppioTocco as DoppioTocco = new DoppioTocco();
+    private var _lapPremutoMs as Long = -1l;
+
+    // REGISTRO TEMPORANEO 21/12/2026 (bug tocco Venu X1): da togliere dopo la prova al polso.
+    private static const REGISTRO_EVENTI = true;
+    private function reg(testo as String) as Void {
+        if (REGISTRO_EVENTI) {
+            var fase = _sessione.getMotore().getFase();
+            System.println("EV " + SessioneAllenamento.oraCorrenteMs().toString() + " f" + fase.toString() + " " + testo);
+        }
+    }
 
     public function initialize(sessione as SessioneAllenamento) {
         BehaviorDelegate.initialize();
@@ -1678,15 +1690,25 @@ class AllenamentoDelegate extends WatchUi.BehaviorDelegate {
 
     public function onKey(keyEvent as WatchUi.KeyEvent) as Boolean {
         var codice = keyEvent.getKey();
+        reg("onKey " + codice.toString());
         logTasto(codice);
         if (codice == WatchUi.KEY_ESC) {
             // Swipe destro -> KEY_ESC sintetico: ignorato se il dito si e' appena mosso.
-            if (_filtroIndietro.escValido(SessioneAllenamento.oraCorrenteMs(), _rettangolare)) { _sessione.azioneLap(); }
+            if (_filtroIndietro.escValido(SessioneAllenamento.oraCorrenteMs(), _rettangolare)) {
+                reg("LAP da " + codice.toString());
+                _sessione.azioneLap();
+            }
             return true;
         }
         if (WatchUi has :EXTENDED_KEYS) {
             if (codice == WatchUi.KEY_LAP) {
                 _filtroIndietro.azzeraPressione();
+                var oraLap = SessioneAllenamento.oraCorrenteMs();
+                var premuto = _lapPremutoMs >= 0l && oraLap - _lapPremutoMs >= 0l && oraLap - _lapPremutoMs < 1500l;
+                _lapPremutoMs = -1l;
+                // Venu X1: un KEY_LAP senza pressione fisica (sintetico da tocco/swipe) non segna la serie (21/12/2026).
+                if (_rettangolare && (!premuto || _filtroIndietro.trascinamentoRecente(oraLap))) { reg("LAP ignorato"); return true; }
+                reg("LAP da " + codice.toString());
                 _sessione.azioneLap();
                 return true;
             }
@@ -1697,47 +1719,73 @@ class AllenamentoDelegate extends WatchUi.BehaviorDelegate {
     }
 
     public function onKeyPressed(keyEvent as WatchUi.KeyEvent) as Boolean {
+        reg("onKeyPressed " + keyEvent.getKey().toString());
         if (keyEvent.getKey() == WatchUi.KEY_ESC) {
             _filtroIndietro.pressioneFisica(SessioneAllenamento.oraCorrenteMs());
         }
+        if ((WatchUi has :EXTENDED_KEYS) && keyEvent.getKey() == WatchUi.KEY_LAP) { _lapPremutoMs = SessioneAllenamento.oraCorrenteMs(); }
         return false; // Non consuma tasti lunghi: torcia/musica restano al sistema.
     }
 
     public function onTap(clickEvent as WatchUi.ClickEvent) as Boolean {
+        var xy = clickEvent.getCoordinates();
+        reg("onTap " + xy[0].toString() + "," + xy[1].toString());
         if (_sessione.getMotore().isInPausa()) {
             _doppioTocco.azzera();
             return true;
         }
-        var xy = clickEvent.getCoordinates();
         if (_doppioTocco.tocco(SessioneAllenamento.oraCorrenteMs(), xy[0], xy[1])) {
+            reg("LAP da doppio tocco");
             _sessione.azioneLap();
         }
         return true; // Anche il singolo tocco e' sempre consumato.
     }
 
     public function onSwipe(swipeEvent as WatchUi.SwipeEvent) as Boolean {
+        reg("onSwipe " + swipeEvent.getDirection().toString());
         _doppioTocco.azzera();
         _filtroIndietro.trascinamento(SessioneAllenamento.oraCorrenteMs());
         var dir = swipeEvent.getDirection();
-        if (dir == WatchUi.SWIPE_LEFT) { return false; }
+        // Consumato: sul Venu X1 lo swipe sinistro lasciato al sistema faceva passare la serie (21/12/2026).
+        if (dir == WatchUi.SWIPE_LEFT) { return true; }
         if (dir == WatchUi.SWIPE_RIGHT) { return true; }
-        if (dir == WatchUi.SWIPE_UP) { _sessione.paginaSuccessiva(); return true; }
-        if (dir == WatchUi.SWIPE_DOWN) { _sessione.paginaPrecedente(); return true; }
+        if (dir == WatchUi.SWIPE_UP) { _sessione.paginaSuccessiva(); scorriPagina(WatchUi.SLIDE_UP); return true; }
+        if (dir == WatchUi.SWIPE_DOWN) { _sessione.paginaPrecedente(); scorriPagina(WatchUi.SLIDE_DOWN); return true; }
         return false;
+    }
+
+    //! Venu (rettangolare): la pagina nuova entra scorrendo, come sul Galaxy (21/12/2026). Tondo: solo ridisegno.
+    //! La vista non ha stato proprio: si ricrea con la stessa sessione; il delegate nuovo riparte con doppio tocco azzerato.
+    private function scorriPagina(transizione as WatchUi.SlideType) as Void {
+        if (!_rettangolare) { return; }
+        var delegato = new AllenamentoDelegate(_sessione);
+        delegato.dopoScorrimento();
+        WatchUi.switchToView(new AllenamentoView(_sessione), delegato, transizione);
+    }
+
+    //! Chiamato sul delegate appena creato da scorriPagina: lo swipe appena fatto conta come trascinamento recente.
+    public function dopoScorrimento() as Void {
+        _filtroIndietro.trascinamento(SessioneAllenamento.oraCorrenteMs());
     }
 
     //! Ogni movimento del dito invalida un KEY_ESC sintetico in arrivo (swipe destro).
     public function onDrag(dragEvent as WatchUi.DragEvent) as Boolean {
+        reg("onDrag " + dragEvent.getType().toString());
         _filtroIndietro.trascinamento(SessioneAllenamento.oraCorrenteMs());
+        var dxy = dragEvent.getCoordinates(); _doppioTocco.movimento(dxy[0], dxy[1]);
         return false; // Non consuma: lo swipe deve ancora essere riconosciuto.
     }
 
     public function onBack() as Boolean {
-        // Il fallback onKey distingue BACK fisico dallo swipe sintetico.
-        return false;
+        reg("onBack");
+        // Tondo (FR255/955): non consumato, il fallback onKey(KEY_ESC) segna la serie (BACK = LAP).
+        if (!_rettangolare) { return false; }
+        // Venu: consumato, mai uscita dall'app in allenamento (21/12/2026).
+        return true;
     }
 
     public function onSelect() as Boolean {
+        reg("onSelect");
         if (_rettangolare) { return false; } // START -> onKey; tap -> onTap.
         return pausaEMenu();
     }
@@ -1751,6 +1799,7 @@ class AllenamentoDelegate extends WatchUi.BehaviorDelegate {
     }
 
     public function onPreviousPage() as Boolean {
+        reg("onPreviousPage");
         if (_rettangolare) { return false; }
         logTasto(WatchUi.KEY_UP);
         _sessione.paginaPrecedente();
@@ -1758,6 +1807,7 @@ class AllenamentoDelegate extends WatchUi.BehaviorDelegate {
     }
 
     public function onNextPage() as Boolean {
+        reg("onNextPage");
         if (_rettangolare) { return false; }
         logTasto(WatchUi.KEY_DOWN);
         _sessione.paginaSuccessiva();
@@ -1765,6 +1815,8 @@ class AllenamentoDelegate extends WatchUi.BehaviorDelegate {
     }
 
     public function onMenu() as Boolean {
+        reg("onMenu");
+        _doppioTocco.azzera();
         logTasto(WatchUi.KEY_MENU);
         var menu = new WatchUi.Menu2({:title => "Menu rapido"});
         menu.addItem(new WatchUi.MenuItem("+15 s", "Aggiungi tempo", :piu15, null));
@@ -1773,11 +1825,11 @@ class AllenamentoDelegate extends WatchUi.BehaviorDelegate {
             menu.addItem(new WatchUi.MenuItem("Salta recupero", "Torna all'esercizio", :salta_rec, null));
         } else if (faseMenu == FASE_RISCALDAMENTO) {
             menu.addItem(new WatchUi.MenuItem("Inizia allenamento", "Chiudi riscaldamento", :salta_es, null));
-        } else {
+        } else if (faseMenu != FASE_CONTO && faseMenu != FASE_LIBERO) {
             menu.addItem(new WatchUi.MenuItem("Salta esercizio", "Passa al prossimo", :salta_es, null));
         }
         menu.addItem(new WatchUi.MenuItem("Pausa / Fine", "Apri menu pausa", :pausa, null));
-        WatchUi.pushView(menu, new MenuRapidoDelegate(_sessione), WatchUi.SLIDE_UP);
+        WatchUi.pushView(menu, new MenuRapidoDelegate(_sessione, faseMenu),WatchUi.SLIDE_UP);
         return true;
     }
 
@@ -1905,10 +1957,12 @@ class MenuSerieDelegate extends WatchUi.Menu2InputDelegate {
 
 class MenuRapidoDelegate extends WatchUi.Menu2InputDelegate {
     private var _sessione as SessioneAllenamento;
+    private var _faseAperta as FaseAllenamento;
 
-    public function initialize(sessione as SessioneAllenamento) {
+    public function initialize(sessione as SessioneAllenamento, fase as FaseAllenamento) {
         Menu2InputDelegate.initialize();
         _sessione = sessione;
+        _faseAperta = fase;
     }
 
     public function onSelect(item as WatchUi.MenuItem) as Void {
@@ -1917,11 +1971,13 @@ class MenuRapidoDelegate extends WatchUi.Menu2InputDelegate {
             _sessione.aggiungi15Sec();
             WatchUi.popView(WatchUi.SLIDE_DOWN);
         } else if (id == :salta_rec) {
-            _sessione.azioneLap();
             WatchUi.popView(WatchUi.SLIDE_DOWN);
+            // Il recupero puo' essere finito mentre il menu era aperto: allora non si segna nessuna serie (21/12/2026).
+            if (_sessione.getMotore().getFase() == FASE_RECUPERO) { _sessione.azioneLap(); }
         } else if (id == :salta_es) {
             WatchUi.popView(WatchUi.SLIDE_DOWN);
-            _sessione.saltaEsercizio();
+            // La fase puo' essere cambiata mentre il menu era aperto (lavoro scaduto): allora non salta nulla (21/12/2026).
+            if (_sessione.getMotore().getFase() == _faseAperta) { _sessione.saltaEsercizio(); }
         } else if (id == :pausa) {
             WatchUi.popView(WatchUi.SLIDE_DOWN);
             _sessione.mettiInPausa();
