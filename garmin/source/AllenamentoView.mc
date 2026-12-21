@@ -878,6 +878,9 @@ class AllenamentoView extends WatchUi.View {
                 var maxHC = dimC[1] - ((v.dettaglio != null) ? (fhX * 80) / 100 : 0);
                 var f = fontCheSta(dc, v.valore, candidatiNumero(v.valore), (maxWC < 20) ? 20 : maxWC, maxHC);
                 var fh = Caratteri.altezza(dc, f);
+                if (rg.size() == 1 && righe.size() > 1 && !eB) {
+                    continue; // Riquadro a tutta larghezza (es. DURATA): misura sua, grande come il timer (utente 22/12/2026)
+                }
                 if (fh < altezzaComune) {
                     altezzaComune = fh;
                 }
@@ -1069,6 +1072,18 @@ class AllenamentoView extends WatchUi.View {
         var maxW = colW - 6 - (conIcona ? Grafica.larghezzaIcona(dc) : 0);
         var cand = candidatiNumero(v.valore);
         var f = Graphics.FONT_XTINY;
+        if (colonne == 1 && soloCifre(v.valore)) {
+            // Riquadro a tutta larghezza: il numero piu' grande che ci sta, come il timer di TEMPO e RISCALDAMENTO
+            var grandi = [Graphics.FONT_NUMBER_HOT] as Array<Graphics.FontType>;
+            grandi.addAll(cand);
+            f = fontCheSta(dc, v.valore, grandi, maxW, y1 - yTesto - 2);
+            if (conIcona) {
+                Grafica.disegnaNumeroConIcona(dc, xc, yVal, f, v.valore, v.icona, v.colore);
+            } else {
+                Grafica.scrivi(dc, xc, yVal, f, v.valore, Grafica.ALLINEA_CENTRO);
+            }
+            return;
+        }
         for (var i = 0; i < cand.size(); i++) {
             if (Caratteri.altezza(dc, cand[i]) <= altezzaComune && Caratteri.larghezza(dc, v.valore, cand[i]) <= maxW) {
                 f = cand[i];
