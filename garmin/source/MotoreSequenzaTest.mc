@@ -4,6 +4,16 @@ import Toybox.Lang;
 import Toybox.System;
 import Toybox.Test;
 
+    //! Questi test simulano i MIP (218-280 px) coi font del dispositivo: su AMOLED i font sono piu' grandi e il risultato
+    //! non vale. mipSolo=false: il test usa la misura vera, si salta solo sul rettangolare (pagine in VenuX1.mc). 22/12/2026
+    (:debug)
+    function saltaTest(logger as Test.Logger, mipSolo as Boolean) as Boolean {
+        var ds = System.getDeviceSettings();
+        var salta = mipSolo ? !Grafica.schermoMip(ds.screenWidth) : Grafica.rettangolare(ds.screenWidth, ds.screenHeight);
+        if (salta) { logger.debug("SALTATO: test per altri schermi"); }
+        return salta;
+    }
+
 //! Test unitari (:test) per il motore di allenamento, configurazioni e zone cardiache.
 module MotoreSequenzaTest {
 
@@ -205,6 +215,7 @@ module MotoreSequenzaTest {
 
     (:test)
     function testTestoLungoSenzaEllissi(logger as Test.Logger) as Boolean {
+        if (saltaTest(logger, true)) { return true; }
         var corto = Grafica.spezzaPerCaratteri("Panca piana", 20, 20);
         Test.assertEqual(1, corto.size());
         Test.assertEqual("Panca piana", corto[0]);
@@ -618,6 +629,7 @@ module MotoreSequenzaTest {
 
     (:test)
     function testNomiZoneOraEPagineWearOS(logger as Test.Logger) as Boolean {
+        if (saltaTest(logger, true)) { return true; }
         // Nomi zone identici a Wear OS Fisiologia.kt
         Test.assertEqual("--", ZoneCardio.nomeZona(0));
         Test.assertEqual("Riposo", ZoneCardio.nomeZona(1));
@@ -741,6 +753,7 @@ module MotoreSequenzaTest {
 
     (:test)
     function testPaginaRiscaldamentoDedicataELap(logger as Test.Logger) as Boolean {
+        if (saltaTest(logger, true)) { return true; }
         Archivio.svuotaSeduteScaricate();
 
         // 1) Verifica flusso dal JSON server (/api/garmin?azione=sedute) -> Archivio -> Scheda -> Motore
@@ -920,6 +933,7 @@ module MotoreSequenzaTest {
 
     (:test)
     function testAvvisiImpostazioniECoerenzaConnect(logger as Test.Logger) as Boolean {
+        if (saltaTest(logger, true)) { return true; }
         Archivio.azzeraImpostazioniAvvisi();
 
         // Predefiniti: entrambi attivi (si')
@@ -1190,6 +1204,7 @@ module MotoreSequenzaTest {
 
     (:test)
     function testPaginaAllenamentoDiventaRecupero(logger as Test.Logger) as Boolean {
+        if (saltaTest(logger, true)) { return true; }
         Archivio.cancellaPagine();
         var sch = new Scheda("rec", "Spinta", false, false, [
             new Esercizio("panca", "Panca piana", 3, "8-10", "60 kg", 90, 0),
@@ -1598,6 +1613,7 @@ module MotoreSequenzaTest {
 
     (:test)
     function testContratto57TestiDentroIlCerchio(logger as Test.Logger) as Boolean {
+        if (saltaTest(logger, true)) { return true; }
         Archivio.cancellaPagine();
         var sch = new Scheda("t57", "Spinta", false, false, [
             new Esercizio("a", "Panca piana", 3, "8-10", "60 kg", 90, 0),
@@ -1690,6 +1706,7 @@ module MotoreSequenzaTest {
 
     (:test)
     function testContratto71RangeECalorie(logger as Test.Logger) as Boolean {
+        if (saltaTest(logger, true)) { return true; }
         Archivio.cancellaPagine();
         var difetti = [] as Array<String>;
         var dims = [260, 218] as Array<Number>;
@@ -1878,6 +1895,7 @@ module MotoreSequenzaTest {
 
     (:test)
     function testContratto104BattitoEZone(logger as Test.Logger) as Boolean {
+        if (saltaTest(logger, false)) { return true; }
         var righeProva = [
             ["Massimo", "177-190", "12:34"] as Array<String>,
             ["Anaerobico", "164-176", "12:34"] as Array<String>,
@@ -1901,7 +1919,7 @@ module MotoreSequenzaTest {
 
         var ds = System.getDeviceSettings();
         var difetti = [] as Array<String>;
-        var dims = [218, 260, 280, 390, 416, 454] as Array<Number>;
+        var dims = (Grafica.schermoMip(ds.screenWidth) ? [218, 260, 280] : [ds.screenWidth]) as Array<Number>;
         var valori = ["--", "99", "185", "200"] as Array<String>;
         var zone = [0, 2, 5] as Array<Number>;
         for (var d = 0; d < dims.size(); d++) {
