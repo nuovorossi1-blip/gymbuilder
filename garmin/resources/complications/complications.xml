@@ -1,0 +1,7 @@
+<complications>
+    <complication id="0" access="private"
+                  longLabel="@Strings.AppName"
+                  shortLabel="@Strings.ComplicazioneBreve"
+                  icon="@Drawables.IconaComplicazione">
+    </complication>
+</complications>

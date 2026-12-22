@@ -1,5 +1,7 @@
 <drawables xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
     <bitmap id="LauncherIcon" filename="launcher_icon.png" />
+    <!-- Stessa immagine: il compilatore vuole un id diverso per la complicazione (apertura dal quadrante) -->
+    <bitmap id="IconaComplicazione" filename="launcher_icon.png" />
     <bitmap id="v_cuore_40" filename="v_cuore_40.png" dithering="none" />
     <bitmap id="v_cuore_28" filename="v_cuore_28.png" dithering="none" />
     <bitmap id="v_fiamma_40" filename="v_fiamma_40.png" dithering="none" />

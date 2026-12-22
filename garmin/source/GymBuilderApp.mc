@@ -1,4 +1,5 @@
 import Toybox.Application;
+import Toybox.Complications;
 import Toybox.Lang;
 import Toybox.System;
 import Toybox.WatchUi;
@@ -17,6 +18,13 @@ class GymBuilderApp extends Application.AppBase {
         Archivio.riconciliaImpostazioniAvvisi();
         // All'apertura: se collegato e online, invia eventuale coda e scarica sedute aggiornate.
         Sincro.sincronizzaTutto();
+        // Complicazione privata: permette al quadrante di aprire l'app. Un errore qui non deve fermarla.
+        if (Toybox has :Complications) {
+            try {
+                Complications.updateComplication(0, {:value => "GYM"});
+            } catch (e) {
+            }
+        }
     }
 
     public function onSettingsChanged() as Void {
