@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { CompletedWorkout, GeneratedWorkout } from '../types'
 import {
-  CAMPI, PAGINE_PREDEFINITE, VECCHIE_PAGINE_PREDEFINITE, aggiornaFcRiposo, blocchiConRisultato, blocchiDaSoloRisultato, cambiaRiquadri,
+  CAMPI, PAGINE_PREDEFINITE, PAGINE_PREDEFINITE_5, VECCHIE_PAGINE_PREDEFINITE, aggiornaFcRiposo, blocchiConRisultato, blocchiDaSoloRisultato, cambiaRiquadri,
   contaAllenamentiUltimi10Giorni, fcMax, fcMaxProfilo, fcRiposo, fcRiposoProfilo, giaNelloStorico,
   kcalAttiveMinuto, leggiPagine, limitiZone, metabolismoBasale, migraPagine, notaOrologio, paDaGiorni, paDaSessioni10Giorni,
   problemiPagine, salvaPagine, schedaPerOrologio, chiaveSfida, obiettivoSfida, stimaDurataSec, vo2Jackson, vo2Profilo, vo2Stimato, vo2Uth, zonaCardio,
@@ -139,13 +139,12 @@ describe('risultato nello storico', () => {
 })
 
 describe('pagine dell\'orologio', () => {
-  it('le predefinite vanno bene e hanno l\'ordine 1..5 con DURATA', () => {
+  it('le predefinite vanno bene e hanno l\'ordine 1..4 con DURATA', () => {
     expect(problemiPagine(PAGINE_PREDEFINITE)).toEqual([])
     expect(CAMPI.find((c) => c.id === 'DURATA')).toEqual({ id: 'DURATA', nome: 'Durata allenamento' })
     expect(PAGINE_PREDEFINITE).toEqual([
       { campi: ['TIMER', 'SERIE', 'CALORIE_ATTIVE', 'BATTITO'] },
       { campi: ['DURATA', 'CALORIE_ATTIVE', 'CALORIE_TOTALI'] },
-      { campi: ['ESERCIZIO', 'SERIE', 'RIPETIZIONI', 'PESO'] },
       { campi: ['BATTITO_MEDIO', 'BATTITO_MAX', 'BATTITO'] },
       { campi: ['ZONE'] },
     ])
@@ -189,6 +188,13 @@ describe('pagine dell\'orologio', () => {
     } finally {
       Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: orig })
     }
+  })
+  it('migrazione: le 5 pagine salvate passano alle 4 nuove, se modificate restano', () => {
+    expect(PAGINE_PREDEFINITE_5).toHaveLength(5)
+    expect(PAGINE_PREDEFINITE).toHaveLength(4)
+    expect(migraPagine(PAGINE_PREDEFINITE_5)).toEqual(PAGINE_PREDEFINITE)
+    const modificata = PAGINE_PREDEFINITE_5.map((p, i) => (i === 1 ? { campi: ['ORA' as const, ...p.campi.slice(1)] } : p))
+    expect(migraPagine(modificata)).toEqual(modificata)
   })
   it('timer e pagina zone obbligatori', () => {
     expect(problemiPagine([{ campi: ['ZONE'] }]).join()).toContain('timer')

@@ -193,7 +193,7 @@ fun PagineRecupero(
 @Composable
 internal fun PalliniPagine(totale: Int, attiva: Int, conAnello: Boolean) {
     if (totale <= 1) return
-    Disegno("Pagina ${attiva + 1} di $totale") { pallini(totale, attiva, if (conAnello) 424f else 445f) }
+    Disegno("Pagina ${attiva + 1} di $totale") { pallini(totale, attiva, if (conAnello) 431f else 445f) }
 }
 
 /** Avviso grande oro per 2 s a fine recupero/riposo quando l'utente non era sulla pagina 1 del recupero (R2). */
@@ -248,7 +248,8 @@ fun AvvisoFineRecupero(s: Stato, onChiudi: () -> Unit) {
 
 /**
  * Schermata del recupero (22/12): anello che si consuma, scritta azzurra RECUPERO al posto dell'ora (in pausa IN PAUSA),
- * conto alla rovescia dello stesso colore dell'anello, prossima serie con ripetizioni e peso, +15 e SALTA. Doppio tocco salta il recupero.
+ * conto alla rovescia dello stesso colore dell'anello, prossima serie con ripetizioni e peso, peso e battito in fondo. Nessun pulsante: doppio tocco salta il
+ * recupero, +15 secondi sta nella pagina comandi.
  */
 @Composable
 fun SchermataRecupero(s: Stato) {
@@ -272,23 +273,19 @@ fun SchermataRecupero(s: Stato) {
         modifier = saltaDoppio,
         disegna = {
             anello(frazione, colore)
-            if (s.inPausa) testata(s, ora, null, 42f, 24f) else lbl("RECUPERO", 227f, 42f, 24f, TC.AZZURRO)
-            nome(nome, 227f, 74f, 24f, 300f, scarto = 3f)
-            num(tempo, 227f, 133f, 64f, colore, fisso = true)
-            if (!s.senzaTotali) barraSerie(38f, 416f, 180f, 200f, s.serieEsercizio, LogicaTela.serieFatteBarra(s.serieSegnate, s.indiceEsercizio))
-            lbl(if (s.aTempo) "GIRO" else "SERIE", 129.5f, 228f, 28f, col = TC.ETICHETTA)
-            num(serie, 129.5f, 274f, 49f, wmax = 160f)
-            rigaV(227f, 215f, 302f)
-            lbl("RIPETIZIONI", 324.5f, 228f, 28f, col = TC.ETICHETTA, wmax = 185f)
-            num(rip, 324.5f, 274f, 49f, wmax = 160f)
-            if (kg != null) num(kg, 129.5f, 326f, 27f, TC.PESO, "KG")
-            numIcona(Icona.CUORE, bpm, 324.5f, 326f, 27f)
-            pulsanti()
+            if (s.inPausa) testata(s, ora, null, 44f, 24f) else lbl("RECUPERO", 227f, 44f, 24f, TC.AZZURRO)
+            nome(nome, 227f, 76f, 24f, 300f, scarto = 3f)
+            num(tempo, 227f, 137f, 66f, colore, fisso = true)
+            if (!s.senzaTotali) barraSerie(38f, 416f, 185f, 205f, s.serieEsercizio, LogicaTela.serieFatteBarra(s.serieSegnate, s.indiceEsercizio))
+            lbl(if (s.aTempo) "GIRO" else "SERIE", 130f, 238f, 28f, col = TC.ETICHETTA)
+            num(serie, 130f, 287f, 52f, wmax = 160f)
+            rigaV(227f, 225f, 315f)
+            lbl("RIPETIZIONI", 324f, 238f, 28f, col = TC.ETICHETTA, wmax = 185f)
+            num(rip, 324f, 287f, 52f, wmax = 160f)
+            if (kg != null) num(kg, 150f, 356f, 40f, TC.PESO, "KG", wmax = 150f)
+            numIcona(Icona.CUORE, bpm, 304f, 356f, 40f, wmax = 150f)
         },
-    ) {
-        AreaTela(116, 345, 216, 416, Modifier.clickable { Sessione.comando(Comando.Piu15) }.semantics { contentDescription = "Più 15 secondi" })
-        AreaTela(218, 345, 338, 416, Modifier.clickable { Sessione.comando(Comando.SaltaRecupero) }.semantics { contentDescription = "Salta recupero" })
-    }
+    )
 }
 
 /**
@@ -315,7 +312,7 @@ fun SchermataRiposo(s: Stato) {
             num(tempo, 227f, 99f, 45f, fisso = true)
             lbl("PROSSIMO ESERCIZIO", 227f, 138f, 26.7f, TC.ETICHETTA)
             nomeProssimo(nome, 227f)
-            indicatore("INIZIA")
+            indicatore()
             lbl("SERIE", 122f, 249f, 28f, col = TC.ETICHETTA)
             num(serie, 122f, 299f, 55f, wmax = 160f)
             rigaV(227f, 240f, 328f)

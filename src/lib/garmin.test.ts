@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { StaticRouter } from 'react-router-dom/server'
-import { estraiDatiOrologio, giaNelloStorico, notaLeggibile, schedaPerOrologio, PAGINE_PREDEFINITE, VECCHIE_PAGINE_PREDEFINITE, type PaginaOrologio } from './orologio'
+import { estraiDatiOrologio, giaNelloStorico, notaLeggibile, schedaPerOrologio, PAGINE_PREDEFINITE, PAGINE_PREDEFINITE_5, VECCHIE_PAGINE_PREDEFINITE, type PaginaOrologio } from './orologio'
 import { normalizzaCartella } from '../features/cartella/cartella'
 import { costruisciRiepilogo, formattaDataOraStorico, provenienzaStorico, riepilogoSerieStorico } from './riepilogo'
 import type { CompletedWorkout, GeneratedWorkout } from '../types'
@@ -393,6 +393,9 @@ describe('Server api/garmin.js (abbinamento, sicurezza, sedute, storico idempote
   it('pagine orologio: predefinite uguali al telefono, migrazione vecchie predefinite -> nuove, scelta valida passa', () => {
     expect(PAGINE_OROLOGIO_PREDEFINITE).toEqual(PAGINE_PREDEFINITE)
     expect(paginePerOrologio(VECCHIE_PAGINE_PREDEFINITE)).toEqual(PAGINE_PREDEFINITE)
+    expect(paginePerOrologio(PAGINE_PREDEFINITE_5)).toEqual(PAGINE_PREDEFINITE)
+    const modificata = PAGINE_PREDEFINITE_5.map((p, i) => (i === 1 ? { campi: ['ORA', ...p.campi.slice(1)] } : p))
+    expect(paginePerOrologio(modificata)).toEqual(modificata)
     const scelta = [{ campi: ['ZONE'] }, { campi: ['TIMER', 'DURATA', 'BATTITO'] }, { campi: ['RIEPILOGO'] }]
     expect(paginePerOrologio(scelta)).toEqual(scelta)
     expect(paginePerOrologio(null)).toEqual(PAGINE_PREDEFINITE)

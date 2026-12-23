@@ -47,19 +47,27 @@ object Pagine {
         Pagina(listOf(Campo.ESERCIZIO, Campo.SERIE, Campo.RIPETIZIONI, Campo.PESO)),
     )
 
+    /** Le 5 pagine standard del 14/12, usate per migrare chi non le aveva personalizzate. */
+    val predefinite5 = listOf(
+        Pagina(listOf(Campo.TIMER, Campo.SERIE, Campo.CALORIE_ATTIVE, Campo.BATTITO)),
+        Pagina(listOf(Campo.DURATA, Campo.CALORIE_ATTIVE, Campo.CALORIE_TOTALI)),
+        Pagina(listOf(Campo.ESERCIZIO, Campo.SERIE, Campo.RIPETIZIONI, Campo.PESO)),
+        Pagina(listOf(Campo.BATTITO_MEDIO, Campo.BATTITO_MAX, Campo.BATTITO)),
+        Pagina(listOf(Campo.ZONE)),
+    )
+
     /**
-     * Pagine standard (14/12): uguali a telefono (PAGINE_PREDEFINITE) e Garmin (Pagine.mc).
+     * Pagine standard (22/12): uguali a telefono (PAGINE_PREDEFINITE) e Garmin (Pagine.mc).
      * 1 Allenamento: timer (col nome esercizio) | serie, kcal attive | battito con le zone.
      * 2 Durata e calorie: durata allenamento | kcal attive, kcal totali.
      * 3 Esercizio: esercizio | serie, ripetizioni | peso (ripetizioni e peso si toccano per inserirli).
-     * 4 Battito: battito medio, battito max | battito attuale con le zone.
-     * 5 Battito e zone (pagina intera, obbligatoria).
+     * 3 Battito: battito medio, battito max | battito attuale con le zone.
+     * 4 Battito e zone (pagina intera, obbligatoria).
      * In fondo (non configurabile): "Dove sono" solo se partito da una scheda di programma.
      */
     val predefinite = listOf(
         Pagina(listOf(Campo.TIMER, Campo.SERIE, Campo.CALORIE_ATTIVE, Campo.BATTITO)),
         Pagina(listOf(Campo.DURATA, Campo.CALORIE_ATTIVE, Campo.CALORIE_TOTALI)),
-        Pagina(listOf(Campo.ESERCIZIO, Campo.SERIE, Campo.RIPETIZIONI, Campo.PESO)),
         Pagina(listOf(Campo.BATTITO_MEDIO, Campo.BATTITO_MAX, Campo.BATTITO)),
         Pagina(listOf(Campo.ZONE)),
     )
@@ -116,7 +124,7 @@ object Pagine {
             }
             // Pagine che toglierebbero un dato obbligatorio o vecchie predefinite: si passa alle nuove predefinite.
             val l = lista.take(MAX_PAGINE)
-            if (l.isEmpty() || mancanti(l).isNotEmpty() || l == vecchiePredefinite) predefinite else l
+            if (l.isEmpty() || mancanti(l).isNotEmpty() || l == vecchiePredefinite || l == predefinite5) predefinite else l
         } catch (e: Exception) {
             predefinite
         }

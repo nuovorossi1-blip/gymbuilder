@@ -9,6 +9,7 @@ import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.RadialGradient
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
@@ -136,14 +137,15 @@ class Tela(context: Context) {
     private val paintCartello = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG or Paint.LINEAR_TEXT_FLAG).apply { typeface = barlow }
     private val pieno = Paint(Paint.ANTI_ALIAS_FLAG)
     private val tratto = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
-    private val sfumato = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        shader = LinearGradient(222f, 0f, 338f, 0f, COLORI_PULSANTE, null, Shader.TileMode.CLAMP)
-    }
     private val paintIndicatore = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         pathEffect = CornerPathEffect(1f)
-        shader = LinearGradient(
-            INDICATORE_BX, INDICATORE_BY, INDICATORE_PX, INDICATORE_PY,
-            COLORI_INDICATORE, null, Shader.TileMode.CLAMP,
+        color = 0xFF80612F.toInt()
+    }
+    private val paintAlone = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        shader = RadialGradient(
+            49f, 122.7f, 28f,
+            intArrayOf(0x36F5A623, 0x24F5A623, 0x0CF5A623, 0x00F5A623),
+            floatArrayOf(0f, 0.4f, 0.72f, 1f), Shader.TileMode.CLAMP,
         )
     }
     private val bitmapFiamma: Bitmap? = BitmapFactory.decodeResource(context.resources, R.drawable.fiamma_spettro)
@@ -172,9 +174,9 @@ class Tela(context: Context) {
     }
 
     private val triangoloIndicatore = Path().apply {
-        moveTo(INDICATORE_PX, INDICATORE_PY)
-        lineTo(INDICATORE_BX + 7f * INDICATORE_VX, INDICATORE_BY + 7f * INDICATORE_VY)
-        lineTo(INDICATORE_BX - 7f * INDICATORE_VX, INDICATORE_BY - 7f * INDICATORE_VY)
+        moveTo(38f, 117f)
+        lineTo(60f, 117f)
+        lineTo(49f, 134f)
         close()
     }
     private val punta = Path()
@@ -740,18 +742,6 @@ class Tela(context: Context) {
         }
     }
 
-    /** "+15" e "SALTA" del recupero. */
-    fun pulsanti() {
-        if (nascosto(378f)) return
-        pieno.color = TC.SCURO
-        rett.set(116f, 352f, 212f, 404f)
-        canvas.drawRoundRect(rett, 27f, 27f, pieno)
-        rett.set(222f, 352f, 338f, 404f)
-        canvas.drawRoundRect(rett, 27f, 27f, sfumato)
-        num("+15", 164f, 378f, 25f, TC.ARANCIO)
-        num("SALTA", 280f, 378f, 25f, TC.GRAFITE)
-    }
-
     /** Cerchio scuro con segno meno o piu' arancio. */
     fun cerchioSegno(cx: Float, cy: Float, r: Float, piu: Boolean, spessore: Float = 6f, lunghezza: Float = r) {
         if (nascosto(cy)) return
@@ -763,16 +753,11 @@ class Tela(context: Context) {
         if (piu) rettangolo(cx - s, cy - m, cx + s, cy + m, TC.ARANCIO)
     }
 
-    /** Centro della colonna SERIE: 133,5, spostato a destra quanto serve per lasciare 10 px dalla parola FATTA. */
-    fun centroSerie(t: String, cap: Float): Float {
-        numeri.textSize = corpo(cap)
-        return max(133.5f, 88f + min(larghezza(t, false), 129f) / 2f)
-    }
-
-    /** Triangolo sfumato verso il tasto e scritta [parola]. */
-    fun indicatore(parola: String) {
-        if (!nascosto(118f)) canvas.drawPath(triangoloIndicatore, paintIndicatore)
-        lbl(parola, if (parola == "FATTA") 52.5f else 50f, 138f, 16.9f, TC.ARANCIO)
+    /** Triangolo fisso verso il tasto, con un alone fermo dietro. */
+    fun indicatore() {
+        if (nascosto(118f)) return
+        canvas.drawCircle(49f, 122.7f, 28f, paintAlone)
+        canvas.drawPath(triangoloIndicatore, paintIndicatore)
     }
 
     /** Spunta larga 18 che finisce 14 prima di [testoX]. */
@@ -830,17 +815,6 @@ class Tela(context: Context) {
         const val ARCO_INIZIO = 144f
         const val ARCO_PASSO = 21.9f
         const val ARCO_SEGMENTO = 20.4f
-        private val COLORI_PULSANTE = intArrayOf(0xFFFFC15E.toInt(), TC.ARANCIO, TC.ROSSO)
-        private val COLORI_INDICATORE = intArrayOf(TC.ROSSO, TC.ARANCIO, 0xFFFFC15E.toInt())
-        private const val INDICATORE_PX = 34.22f
-        private const val INDICATORE_PY = 114.91f
-        private const val INDICATORE_ANG = -2.614916561
-        private val INDICATORE_UX = cos(INDICATORE_ANG).toFloat()
-        private val INDICATORE_UY = sin(INDICATORE_ANG).toFloat()
-        private val INDICATORE_BX = INDICATORE_PX - 14f * INDICATORE_UX
-        private val INDICATORE_BY = INDICATORE_PY - 14f * INDICATORE_UY
-        private val INDICATORE_VX = -INDICATORE_UY
-        private val INDICATORE_VY = INDICATORE_UX
     }
 }
 

@@ -65,7 +65,7 @@ module SchermiMip {
                 serie(dc, s, ora);
             } else if (VenuX1.paginaStandard(scelta, 1)) {
                 totali(dc, s, ora);
-            } else if (VenuX1.paginaStandard(scelta, 3)) {
+            } else if (VenuX1.paginaStandard(scelta, 2)) {
                 battito(dc, s, ora);
             } else {
                 return false;
@@ -114,7 +114,7 @@ module SchermiMip {
             TelaMip.arcoZone(dc, 0, 0.0f, 187.0f);
             return;
         }
-        // In zona 5 con FATTA visibile la tacca resta piu' bassa per non toccare la scritta.
+        // In zona 5 con l'indicatore visibile la tacca resta piu' bassa per non toccare il triangolo.
         var rTacca = (conFatta && z == 5) ? 206.0f : 187.0f;
         TelaMip.arcoZone(dc, z, TelaVenu.posizioneZona(hr, s.getIntervalloZona(z)), rTacca);
     }
@@ -154,7 +154,7 @@ module SchermiMip {
                 TelaMip.nome(dc, primoNome, dc.getWidth() < 240 ? 221.0f : 227.0f, 356.0f, 26, 205, TelaMip.ARANCIO);
             }
         }
-        TelaMip.indicatore(dc, "INIZIA");
+        TelaMip.indicatore(dc);
     }
 
     function serie(dc as Dc, s as SessioneAllenamento, ora as Long) as Void {
@@ -190,7 +190,7 @@ module SchermiMip {
         TelaMip.numi(dc, TelaMip.CUORE_ICONA, VenuX1.numero(s.getBattitoAttuale()), 227.0f, 346.0f, 53, 200);
         zoneBattito(dc, s, !m.isInPausa());
         if (!m.isInPausa()) {
-            TelaMip.indicatore(dc, "FATTA");
+            TelaMip.indicatore(dc);
         }
     }
 
@@ -412,7 +412,7 @@ module SchermiMip {
             TelaMip.num(dc, kg, 150.0f, 361.0f, 28, TelaMip.GRIGIO, "KG", 150);
         }
         TelaMip.numi(dc, TelaMip.CUORE_ICONA, VenuX1.numero(s.getBattitoAttuale()), (dc.getWidth() < 240) ? 274.0f : 289.0f, 361.0f, 28, 140);
-        TelaMip.indicatore(dc, "INIZIA");
+        TelaMip.indicatore(dc);
     }
 
     //! Nome prossimo esercizio: 1 riga se entra a cap 30 in 390, altrimenti 2 righe allo stesso cap.
@@ -558,9 +558,10 @@ module SchermiMip {
             var v = voci[k];
             var inCorso = (v.stato == VOCE_IN_CORSO);
             var col = inCorso ? TelaMip.ARANCIO : TelaMip.BIANCO;
-            var cap = inCorso ? 40 : 26;
-            var passo = inCorso ? 40 : 28;
             var righe = posti[k][3];
+            var due = righe.size() > 1;
+            var cap = inCorso ? (due ? 30 : 40) : (due ? 22 : 26);
+            var passo = inCorso ? (due ? 42 : 40) : (due ? 36 : 28);
             var wmax = largoPercorso(cyK, cap);
             if (righe.size() > 1) {
                 // Due righe: il carattere piu' grande con cui ognuna sta nel cerchio alla sua altezza vera.

@@ -388,7 +388,7 @@ fun PaginaDoveSono(
                             }
                             val wmax = LogicaPercorso.largo(yRiposo, cap)
                             if (due) {
-                                val delta = if (v.stato == StatoVoce.IN_CORSO) 19f else 14f
+                                val delta = if (v.stato == StatoVoce.IN_CORSO) 21f else 17f
                                 num(p.righe[0], 114f, centro - delta, cap, colNome, wmax = wmax, al = Allinea.SINISTRA)
                                 num(p.righe[1], 114f, centro + delta, cap, colNome, wmax = wmax, al = Allinea.SINISTRA)
                             } else {

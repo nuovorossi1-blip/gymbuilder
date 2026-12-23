@@ -29,8 +29,18 @@ module PagineOrologio {
         ] as Array<Array<String> >;
     }
 
-    //! Pagine standard (14/12): identiche a Pagine.predefinite del Wear OS e PAGINE_PREDEFINITE del telefono.
+    //! Pagine standard (F7): senza la pagina Esercizio.
     public function predefinite() as Array<Array<String> > {
+        return [
+            ["TIMER", "SERIE", "CALORIE_ATTIVE", "BATTITO"] as Array<String>,
+            ["DURATA", "CALORIE_ATTIVE", "CALORIE_TOTALI"] as Array<String>,
+            ["BATTITO_MEDIO", "BATTITO_MAX", "BATTITO"] as Array<String>,
+            ["ZONE"] as Array<String>
+        ] as Array<Array<String> >;
+    }
+
+    //! Le 5 pagine standard precedenti (14/12), usate per migrare chi non le aveva personalizzate.
+    public function predefinite5() as Array<Array<String> > {
         return [
             ["TIMER", "SERIE", "CALORIE_ATTIVE", "BATTITO"] as Array<String>,
             ["DURATA", "CALORIE_ATTIVE", "CALORIE_TOTALI"] as Array<String>,
@@ -131,7 +141,7 @@ module PagineOrologio {
         if (!conTimer || !conZone) {
             return predefinite();
         }
-        return sonoUguali(out, vecchiePredefinite()) ? predefinite() : out;
+        return (sonoUguali(out, vecchiePredefinite()) || sonoUguali(out, predefinite5())) ? predefinite() : out;
     }
 
     //! Indice della pagina "Allenamento" (la prima col timer): in recupero diventa la pagina recupero.

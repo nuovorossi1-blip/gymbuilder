@@ -334,7 +334,7 @@ internal fun SchermataSerie(s: Stato, testa: String? = null) {
             if (lungo) {
                 testata(s, ora, testa, cy = 20f)
                 nomeDueRighe(nomeMaiusc, 227f, cy1 = 56f, cy2 = 81f, cyUna = 59f, cap = 20f, wmax = 270f)
-                val cx = centroSerie(serie, 48f)
+                val cx = 129.5f
                 lbl("SERIE", cx, 117f, 26.7f, col = TC.ETICHETTA)
                 num(serie, cx, 160f, 48f, wmax = 129f)
                 rigaV(227f, 110f, 184f)
@@ -344,7 +344,7 @@ internal fun SchermataSerie(s: Stato, testa: String? = null) {
             } else {
                 testata(s, ora, testa)
                 nome(nomeMaiusc, 227f, 61f, 28f, 300f)
-                val cx = centroSerie(serie, 53f)
+                val cx = 129.5f
                 lbl("SERIE", cx, 113f, 26.7f, col = TC.ETICHETTA)
                 num(serie, cx, 158f, 53f, wmax = 129f)
                 rigaV(227f, 100f, 186f)
@@ -356,7 +356,7 @@ internal fun SchermataSerie(s: Stato, testa: String? = null) {
             numIcona(Icona.CUORE, bpm, 227f, 346f, 53f)
             if (!s.inPausa) {
                 arcoZone(if (angolo == null) -1 else s.zona - 1, angolo)
-                indicatore("FATTA")
+                indicatore()
             }
         },
     )
@@ -481,7 +481,7 @@ private fun SchermataZone(s: Stato, testa: String?) {
 fun PaginaDati(pagina: Pagina, s: Stato, testa: String? = null, etichettaTimer: String? = null, onDoppio: () -> Unit = {}) {
     // Le pagine standard hanno la loro schermata disegnata (22/12); quelle personalizzate restano a campi.
     if (pagina == Pagine.predefinite[1]) { SchermataTotali(s, testa); return }
-    if (pagina == Pagine.predefinite[3]) { SchermataBattito(s, testa); return }
+    if (pagina == Pagine.predefinite[2]) { SchermataBattito(s, testa); return }
     if (pagina.campi.size == 1 && pagina.campi[0] == Campo.ZONE) { PaginaZone(s, onDoppio, testa); return }
     if (pagina.campi.size == 1 && pagina.campi[0] == Campo.INSERISCI) { PaginaInserisci(s, testa = testa); return }
     if (pagina.campi.size == 1 && pagina.campi[0] == Campo.RIEPILOGO) { PaginaRiepilogo(s); return }

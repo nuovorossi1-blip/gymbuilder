@@ -202,7 +202,7 @@ module VenuX1 {
             TelaVenu.lbl(dc, "PRIMO ESERCIZIO", 224, 345, 24, TelaVenu.ETICHETTA, Grafica.ALLINEA_CENTRO);
             TelaVenu.nome(dc, TelaVenu.maiuscolo(e.nome), 224, 381, 28, 290, TelaVenu.ARANCIO);
         }
-        TelaVenu.indicatore(dc, "INIZIA");
+        TelaVenu.indicatore(dc);
         TelaVenu.lbl(dc, "o doppio tocco", 224, 422, 23, TelaVenu.ORAC, Grafica.ALLINEA_CENTRO);
     }
 
@@ -216,7 +216,7 @@ module VenuX1 {
         }
         if (paginaStandard(scelta, 1)) {
             totali(dc, s, ora);
-        } else if (paginaStandard(scelta, 3)) {
+        } else if (paginaStandard(scelta, 2)) {
             battito(dc, s);
         } else {
             campiPersonalizzati(dc, s, ora, PagineOrologio.campiEffettivi(scelta));
@@ -307,7 +307,7 @@ module VenuX1 {
         var hr = s.getBattitoAttuale();
         TelaVenu.numi(dc, TelaVenu.ICONA_CUORE, numero(hr), 224, 370, 58);
         zoneBattito(dc, s);
-        if (!m.isInPausa()) { TelaVenu.indicatore(dc, "FATTA"); }
+        if (!m.isInPausa()) { TelaVenu.indicatore(dc); }
     }
 
     //! Peso in decimi di kg formattato con la virgola e senza ",0" (62,5 / 60), "--" se null.
@@ -614,17 +614,16 @@ module VenuX1 {
                 TelaVenu.lbl(dc, "RECUPERO", 224, cyOra, 26, TelaVenu.AZZURRO, Grafica.ALLINEA_CENTRO);
             }
             TelaVenu.nome(dc, nome, 224, lungo ? 80 : 76, 26, 330, TelaVenu.ARANCIO);
-            TelaVenu.num(dc, tempo, 224, lungo ? 148 : 142, lungo ? 68 : 77, col, null, 380);
-            if (totali) { TelaVenu.barraSerie(dc, 38, 410, 193, 214, m.getFatteEsercizio(m.getIndice()), (e as Esercizio).serie); }
-            TelaVenu.etichetta(dc, "SERIE", 128, 251, 30);
-            TelaVenu.num(dc, serie, 128, 301, 52, TelaVenu.NUMERI, null, 180);
-            TelaVenu.rigaV(dc, 224, 237, 331);
-            TelaVenu.etichetta(dc, "RIPETIZIONI", 320, 251, 30);
-            TelaVenu.num(dc, ripTesto(s, ora), 320, 301, 52, TelaVenu.NUMERI, null, 180);
+            TelaVenu.num(dc, tempo, 224, lungo ? 148 : 144, lungo ? 68 : 77, col, null, 380);
+            if (totali) { TelaVenu.barraSerie(dc, 38, 410, 197, 218, m.getFatteEsercizio(m.getIndice()), (e as Esercizio).serie); }
+            TelaVenu.etichetta(dc, "SERIE", 128, 257, 30);
+            TelaVenu.num(dc, serie, 128, 312, 58, TelaVenu.NUMERI, null, 180);
+            TelaVenu.rigaV(dc, 224, 243, 343);
+            TelaVenu.etichetta(dc, "RIPETIZIONI", 320, 257, 30);
+            TelaVenu.num(dc, ripTesto(s, ora), 320, 312, 58, TelaVenu.NUMERI, null, 180);
             var kg = pesoTesto(s, e);
-            if (kg.length() > 0) { TelaVenu.num(dc, kg, 128, 361, 28, TelaVenu.ORAC, "KG", 180); }
-            TelaVenu.numi(dc, TelaVenu.ICONA_CUORE, hr, 320, 361, 28);
-            TelaVenu.pulsantiRecupero(dc);
+            if (kg.length() > 0) { TelaVenu.num(dc, kg, 128, 393, 46, TelaVenu.ORAC, "KG", 180); }
+            TelaVenu.numi(dc, TelaVenu.ICONA_CUORE, hr, 320, 393, 46);
             return;
         }
         TelaVenu.ora(dc, m.isInPausa(), 32);
@@ -687,7 +686,7 @@ module VenuX1 {
         var kg = (e != null) ? PagineOrologio.pesoDaCarico(e.carico) : "";
         if (kg.length() > 0) { TelaVenu.num(dc, kg, 148, 386, 38, TelaVenu.ORAC, "KG", 180); }
         TelaVenu.numi(dc, TelaVenu.ICONA_CUORE, numero(s.getBattitoAttuale()), 306, 386, 38);
-        TelaVenu.indicatore(dc, "INIZIA");
+        TelaVenu.indicatore(dc);
         TelaVenu.lbl(dc, "o doppio tocco", 224, 444, 23, TelaVenu.ORAC, Grafica.ALLINEA_CENTRO);
     }
 

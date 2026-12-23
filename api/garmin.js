@@ -55,22 +55,29 @@ const VECCHIE_PAGINE_OROLOGIO_PREDEFINITE = [
   { campi: ['ZONE'] },
   { campi: ['ESERCIZIO', 'SERIE', 'RIPETIZIONI', 'PESO'] },
 ]
-export const PAGINE_OROLOGIO_PREDEFINITE = [
+const PAGINE_OROLOGIO_PREDEFINITE_5 = [
   { campi: ['TIMER', 'SERIE', 'CALORIE_ATTIVE', 'BATTITO'] },
   { campi: ['DURATA', 'CALORIE_ATTIVE', 'CALORIE_TOTALI'] },
   { campi: ['ESERCIZIO', 'SERIE', 'RIPETIZIONI', 'PESO'] },
   { campi: ['BATTITO_MEDIO', 'BATTITO_MAX', 'BATTITO'] },
   { campi: ['ZONE'] },
 ]
+export const PAGINE_OROLOGIO_PREDEFINITE = [
+  { campi: ['TIMER', 'SERIE', 'CALORIE_ATTIVE', 'BATTITO'] },
+  { campi: ['DURATA', 'CALORIE_ATTIVE', 'CALORIE_TOTALI'] },
+  { campi: ['BATTITO_MEDIO', 'BATTITO_MAX', 'BATTITO'] },
+  { campi: ['ZONE'] },
+]
 
 function sonoVecchiePredefinite(pagine) {
-  return (
-    pagine.length === VECCHIE_PAGINE_OROLOGIO_PREDEFINITE.length &&
-    pagine.every(
-      (p, i) =>
-        p.campi.length === VECCHIE_PAGINE_OROLOGIO_PREDEFINITE[i].campi.length &&
-        p.campi.every((c, j) => c === VECCHIE_PAGINE_OROLOGIO_PREDEFINITE[i].campi[j]),
-    )
+  return [VECCHIE_PAGINE_OROLOGIO_PREDEFINITE, PAGINE_OROLOGIO_PREDEFINITE_5].some(
+    (vecchie) =>
+      pagine.length === vecchie.length &&
+      pagine.every(
+        (p, i) =>
+          p.campi.length === vecchie[i].campi.length &&
+          p.campi.every((c, j) => c === vecchie[i].campi[j]),
+      ),
   )
 }
 

@@ -647,10 +647,10 @@ module MotoreSequenzaTest {
         Test.assertEqual("1:15", Grafica.formattaMinSec(75));
         Test.assertEqual("1:01:05", Grafica.formattaMinSec(3665));
 
-        // Pagine predefinite come il Wear OS (5 pagine) + "Dove sono" in fondo solo con programma
+        // Pagine predefinite (4 pagine) + "Dove sono" in fondo solo con programma
         Archivio.cancellaPagine();
-        Test.assertEqual(6, PagineOrologio.numeroPagine(Archivio.leggiPagine(), true));
-        Test.assertEqual(5, PagineOrologio.numeroPagine(Archivio.leggiPagine(), false));
+        Test.assertEqual(5, PagineOrologio.numeroPagine(Archivio.leggiPagine(), true));
+        Test.assertEqual(4, PagineOrologio.numeroPagine(Archivio.leggiPagine(), false));
 
         // Serie x/y + quante mancano (ripetizioni e a tempo)
         var esRip = [new Esercizio("e1", "Panca piana", 4, "8-10", "60 kg", 90, 0)];
@@ -727,7 +727,7 @@ module MotoreSequenzaTest {
             Test.assertEqual(FASE_ESERCIZIO, sess.getMotore().getFase());
             Test.assertEqual(0, sess.getPagina());
             view.onUpdate(dc);
-            for (var p0 = 1; p0 <= 5; p0++) {
+            for (var p0 = 1; p0 <= 4; p0++) {
                 sess.paginaSuccessiva();
                 Test.assertEqual(p0, sess.getPagina());
                 view.onUpdate(dc);
@@ -736,7 +736,7 @@ module MotoreSequenzaTest {
             sess.paginaSuccessiva();
             Test.assertEqual(0, sess.getPagina());
             sess.paginaPrecedente();
-            Test.assertEqual(5, sess.getPagina());
+            Test.assertEqual(4, sess.getPagina());
 
             var bmpSmallRef = Graphics.createBufferedBitmap({:width => 218, :height => 218});
             var bmpSmall = bmpSmallRef.get() as Graphics.BufferedBitmap;
@@ -1212,7 +1212,7 @@ module MotoreSequenzaTest {
         ]);
         var sess = new SessioneAllenamento(sch);
         var pag = sess.getPagine();
-        Test.assertEqual(5, pag.size());
+        Test.assertEqual(4, pag.size());
         Test.assertEqual(0, sess.paginaAllenamento());
 
         // Dopo il 3-2-1: pagina 0 = Riscaldamento
@@ -1230,16 +1230,15 @@ module MotoreSequenzaTest {
         // Nessuna pagina recupero separata: le altre pagine restano quelle scelte nello stesso ordine
         Test.assertEqual(TIPO_CAMPI, PagineOrologio.tipoPagina(pag, 1, FASE_RECUPERO, false));
         Test.assertEqual(TIPO_CAMPI, PagineOrologio.tipoPagina(pag, 2, FASE_RECUPERO, false));
-        Test.assertEqual(TIPO_CAMPI, PagineOrologio.tipoPagina(pag, 3, FASE_RECUPERO, false));
-        Test.assertEqual(TIPO_ZONE, PagineOrologio.tipoPagina(pag, 4, FASE_RECUPERO, false));
-        Test.assertEqual(TIPO_DOVE_SONO, PagineOrologio.tipoPagina(pag, 5, FASE_RECUPERO, false));
-        Test.assertEqual(6, sess.numeroPagine());
+        Test.assertEqual(TIPO_ZONE, PagineOrologio.tipoPagina(pag, 3, FASE_RECUPERO, false));
+        Test.assertEqual(TIPO_DOVE_SONO, PagineOrologio.tipoPagina(pag, 4, FASE_RECUPERO, false));
+        Test.assertEqual(5, sess.numeroPagine());
         // Salta recupero: la stessa pagina torna Allenamento
         sess.azioneLap();
         Test.assertEqual(TIPO_CAMPI, sess.tipoPaginaAttuale());
 
-        // Pagina Esercizio (indice 2): esercizio, serie, ripetizioni e PESO
-        var cEs = PagineOrologio.campiEffettivi(pag[2]);
+        // Pagina Esercizio (indice 2 delle vecchie 5 pagine): esercizio, serie, ripetizioni e PESO
+        var cEs = PagineOrologio.campiEffettivi(PagineOrologio.predefinite5()[2]);
         Test.assertEqual(4, cEs.size());
         var vEs = AllenamentoView.valoreCampo("ESERCIZIO", sess, 0l);
         Test.assertEqual("Panca piana", vEs.valore);
@@ -1279,10 +1278,10 @@ module MotoreSequenzaTest {
         Test.assertEqual(TIPO_RECUPERO, PagineOrologio.tipoPagina(conf, 1, FASE_RIPOSO, false));
         Test.assertEqual(TIPO_RIEPILOGO, PagineOrologio.tipoPagina(conf, 2, FASE_ESERCIZIO, false));
         Test.assertEqual(TIPO_RISCALDAMENTO, PagineOrologio.tipoPagina(conf, 0, FASE_RISCALDAMENTO, false));
-        // Configurazioni rotte -> predefinite (5 pagine)
-        Test.assertEqual(5, PagineOrologio.valida([{"campi" => ["TIMER"]}]).size());
-        Test.assertEqual(5, PagineOrologio.valida([{"campi" => ["ZONE", "TIMER"]}]).size());
-        Test.assertEqual(5, PagineOrologio.valida(null).size());
+        // Configurazioni rotte -> predefinite (4 pagine)
+        Test.assertEqual(4, PagineOrologio.valida([{"campi" => ["TIMER"]}]).size());
+        Test.assertEqual(4, PagineOrologio.valida([{"campi" => ["ZONE", "TIMER"]}]).size());
+        Test.assertEqual(4, PagineOrologio.valida(null).size());
         // Salvate dal server e rilette (Storage)
         Archivio.salvaPagine([{"campi" => ["TIMER", "BATTITO"]}, {"campi" => ["ZONE"]}]);
         Test.assertEqual(2, Archivio.leggiPagine().size());
@@ -1661,6 +1660,7 @@ module MotoreSequenzaTest {
             for (var sc = 0; sc < schede.size(); sc++) {
                 var sess = new SessioneAllenamento(schede[sc]);
                 try {
+                    sess.impostaPagine(PagineOrologio.predefinite5()); // con la pagina Esercizio
                     var view = new AllenamentoView(sess);
                     sess.azioneLap(); // salta 3-2-1 -> riscaldamento
                     Test.assertEqual(TIPO_RISCALDAMENTO, sess.tipoPaginaAttuale());
@@ -1727,6 +1727,7 @@ module MotoreSequenzaTest {
                     new Esercizio("b", "Rematore", 3, "12-15", "", 60, 0)
                 ]));
                 try {
+                    s.impostaPagine(PagineOrologio.predefinite5()); // la pagina 2 e' Esercizio (ripetizioni)
                     s.azioneLap(); // conto -> riscaldamento
                     s.azioneLap(); // -> esercizio
                     var m = s.getMotore();
@@ -2223,7 +2224,7 @@ module MotoreSequenzaTest {
     function testContratto88OrdinePagineMigrazioneEDoveSono(logger as Test.Logger) as Boolean {
         Archivio.cancellaPagine();
         var pred = PagineOrologio.predefinite();
-        Test.assertEqual(5, pred.size());
+        Test.assertEqual(4, pred.size());
         Test.assertEqual("TIMER", pred[0][0]);
         Test.assertEqual("SERIE", pred[0][1]);
         Test.assertEqual("CALORIE_ATTIVE", pred[0][2]);
@@ -2231,21 +2232,25 @@ module MotoreSequenzaTest {
         Test.assertEqual("DURATA", pred[1][0]);
         Test.assertEqual("CALORIE_ATTIVE", pred[1][1]);
         Test.assertEqual("CALORIE_TOTALI", pred[1][2]);
-        Test.assertEqual("ESERCIZIO", pred[2][0]);
-        Test.assertEqual("SERIE", pred[2][1]);
-        Test.assertEqual("RIPETIZIONI", pred[2][2]);
-        Test.assertEqual("PESO", pred[2][3]);
-        Test.assertEqual("BATTITO_MEDIO", pred[3][0]);
-        Test.assertEqual("BATTITO_MAX", pred[3][1]);
-        Test.assertEqual("BATTITO", pred[3][2]);
-        Test.assertEqual("ZONE", pred[4][0]);
+        Test.assertEqual("BATTITO_MEDIO", pred[2][0]);
+        Test.assertEqual("BATTITO_MAX", pred[2][1]);
+        Test.assertEqual("BATTITO", pred[2][2]);
+        Test.assertEqual("ZONE", pred[3][0]);
 
         // Migrazione vecchie predefinite -> nuove; personalizzate invariate
         var vecchie = PagineOrologio.vecchiePredefinite();
         var migrate = PagineOrologio.valida(vecchie);
-        Test.assertEqual(5, migrate.size());
+        Test.assertEqual(4, migrate.size());
         Test.assertEqual("DURATA", migrate[1][0]);
-        Test.assertEqual("ZONE", migrate[4][0]);
+        Test.assertEqual("ZONE", migrate[3][0]);
+
+        // Anche le 5 pagine precedenti diventano le nuove; con un campo cambiato restano di 5
+        Test.assertEqual(4, PagineOrologio.valida(PagineOrologio.predefinite5()).size());
+        var cambiate = PagineOrologio.predefinite5();
+        cambiate[2][3] = "ORA";
+        var rimaste = PagineOrologio.valida(cambiate);
+        Test.assertEqual(5, rimaste.size());
+        Test.assertEqual("ORA", rimaste[2][3]);
 
         var custom = PagineOrologio.valida([
             {"campi" => ["TIMER", "DURATA"]},
@@ -2254,13 +2259,13 @@ module MotoreSequenzaTest {
         Test.assertEqual(2, custom.size());
         Test.assertEqual("DURATA", custom[0][1]);
 
-        // Scheda di programma: 6 pagine (5 configurate + Dove sono) in esercizio e in recupero
+        // Scheda di programma: 5 pagine (4 configurate + Dove sono) in esercizio e in recupero
         var schProg = new Scheda("coach-1-0", "Push A", true, false, [
             new Esercizio("panca", "Panca piana", 3, "8-10", "60 kg", 60, 0)
         ]);
         Test.assertEqual(true, schProg.daProgramma());
         var sProg = new SessioneAllenamento(schProg);
-        Test.assertEqual(6, sProg.numeroPagine());
+        Test.assertEqual(5, sProg.numeroPagine());
         sProg.azioneLap(); // conto -> riscaldamento
         sProg.azioneLap(); // riscaldamento -> esercizio
         var vDur = AllenamentoView.valoreCampo("DURATA", sProg, SessioneAllenamento.oraCorrenteMs());
@@ -2273,16 +2278,15 @@ module MotoreSequenzaTest {
             tipiRec.add(sProg.tipoPaginaAttuale());
             sProg.paginaSuccessiva();
         }
-        Test.assertEqual(6, tipiRec.size());
+        Test.assertEqual(5, tipiRec.size());
         Test.assertEqual(TIPO_RECUPERO, tipiRec[0]);
         Test.assertEqual(TIPO_CAMPI, tipiRec[1]);
         Test.assertEqual(TIPO_CAMPI, tipiRec[2]);
-        Test.assertEqual(TIPO_CAMPI, tipiRec[3]);
-        Test.assertEqual(TIPO_ZONE, tipiRec[4]);
-        Test.assertEqual(TIPO_DOVE_SONO, tipiRec[5]);
+        Test.assertEqual(TIPO_ZONE, tipiRec[3]);
+        Test.assertEqual(TIPO_DOVE_SONO, tipiRec[4]);
         sProg.annulla();
 
-        // Libero, Personalizzato e Tabata locali: niente pagina Dove sono (5 pagine)
+        // Libero, Personalizzato e Tabata locali: niente pagina Dove sono (4 pagine)
         var nonProg = [
             Scheda.libero(),
             ConfigPersonalizzato.predefinita().costruisciScheda(),
@@ -2291,7 +2295,7 @@ module MotoreSequenzaTest {
         for (var k = 0; k < nonProg.size(); k++) {
             Test.assertEqual(false, nonProg[k].daProgramma());
             var s = new SessioneAllenamento(nonProg[k]);
-            Test.assertEqual(5, s.numeroPagine());
+            Test.assertEqual(4, s.numeroPagine());
             s.azioneLap(); // conto -> riscaldamento
             s.azioneLap(); // riscaldamento -> esercizio
             for (var p = 0; p < s.numeroPagine(); p++) {

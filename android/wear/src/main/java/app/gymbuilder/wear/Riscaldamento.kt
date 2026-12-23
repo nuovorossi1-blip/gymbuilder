@@ -29,7 +29,7 @@ internal fun SchermataRiscaldamento(s: Stato) {
                 nome(primo, 227f, 356f, 26f, 300f, scarto = 3f)
             }
             lbl("o tocca lo schermo", 227f, 394f, 21f, TC.ORAC)
-            indicatore("INIZIA")
+            indicatore()
         },
     )
 }

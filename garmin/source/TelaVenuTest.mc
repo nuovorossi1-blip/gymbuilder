@@ -51,7 +51,7 @@ function testTelaVenuSerieBarra(logger as Test.Logger) as Boolean {
     return true;
 }
 
-//! Contratto F6-A: sul Venu X1 "RECUPERO" e SALTA nella pausa tra serie, niente "RECUPERO" ne' "BATTITO" nella pagina serie, e "RECUPERO" nel riposo tra esercizi (col tempo di pausa).
+//! Contratto F6-A: sul Venu X1 "RECUPERO" nella pausa tra serie, senza pulsanti SALTA e +15, niente "RECUPERO" ne' "BATTITO" nella pagina serie, e "RECUPERO" nel riposo tra esercizi (col tempo di pausa).
 (:test)
 function testTelaVenuRecuperoEPausaTraEsercizi(logger as Test.Logger) as Boolean {
     var ds = System.getDeviceSettings();
@@ -77,7 +77,8 @@ function testTelaVenuRecuperoEPausaTraEsercizi(logger as Test.Logger) as Boolean
     VenuX1.disegna(dc, sess, SessioneAllenamento.oraCorrenteMs());
     var testiRec = Grafica.testiRegistrati();
     Grafica.fermaRegistro();
-    Test.assert(testiRec.indexOf("SALTA") >= 0);
+    Test.assert(testiRec.indexOf("SALTA") < 0);
+    Test.assert(testiRec.indexOf("+15") < 0);
     Test.assert(testiRec.indexOf("RECUPERO") >= 0);
     sess.azioneLap(); // salta il recupero
     sess.azioneLap(); // ultima serie -> riposo tra esercizi
@@ -94,21 +95,13 @@ function testTelaVenuRecuperoEPausaTraEsercizi(logger as Test.Logger) as Boolean
     return true;
 }
 
-//! Contratto 22: quale pulsante del recupero (dentro, bordo, fuori, spazio in mezzo, doppione).
+//! Doppione del firmware: solo un tocco entro 80 ms dal precedente.
 (:test)
-function testContratto22Pulsanti(logger as Test.Logger) as Boolean {
-    Test.assertEqual(TelaVenu.PULSANTE_PIU15, TelaVenu.pulsanteRecupero(161, 416, -1l));
-    Test.assertEqual(TelaVenu.PULSANTE_SALTA, TelaVenu.pulsanteRecupero(276, 416, -1l));
-    Test.assertEqual(TelaVenu.PULSANTE_PIU15, TelaVenu.pulsanteRecupero(114, 381, -1l));
-    Test.assertEqual(TelaVenu.PULSANTE_PIU15, TelaVenu.pulsanteRecupero(209, 451, -1l));
-    Test.assertEqual(TelaVenu.PULSANTE_SALTA, TelaVenu.pulsanteRecupero(219, 381, -1l));
-    Test.assertEqual(TelaVenu.PULSANTE_SALTA, TelaVenu.pulsanteRecupero(334, 451, -1l));
-    var fuori = [[113, 416], [335, 416], [161, 380], [161, 452], [276, 380], [276, 452], [210, 416], [214, 416], [218, 416]];
-    for (var i = 0; i < fuori.size(); i++) {
-        Test.assertEqual(TelaVenu.PULSANTE_NESSUNO, TelaVenu.pulsanteRecupero(fuori[i][0], fuori[i][1], -1l));
-    }
-    Test.assertEqual(TelaVenu.PULSANTE_NESSUNO, TelaVenu.pulsanteRecupero(161, 416, 79l));
-    Test.assertEqual(TelaVenu.PULSANTE_PIU15, TelaVenu.pulsanteRecupero(161, 416, 80l));
+function testTelaVenuDoppione(logger as Test.Logger) as Boolean {
+    Test.assert(!TelaVenu.doppione(-1l));
+    Test.assert(TelaVenu.doppione(0l));
+    Test.assert(TelaVenu.doppione(79l));
+    Test.assert(!TelaVenu.doppione(80l));
     return true;
 }
 

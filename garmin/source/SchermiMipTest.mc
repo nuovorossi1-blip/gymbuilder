@@ -91,7 +91,8 @@ module SchermiMipTest {
             Grafica.avviaRegistro();
             Test.assert(SchermiMip.disegna(dc, sess, SessioneAllenamento.oraCorrenteMs()));
             controllaTestiMip(Grafica.testiRegistrati(),
-                ["RISCALDAMENTO", "ATT", "BATTITO", "PRIMO ESERCIZIO", "PANCA PIANA", "INIZIA"] as Array<String>);
+                ["RISCALDAMENTO", "ATT", "BATTITO", "PRIMO ESERCIZIO", "PANCA PIANA"] as Array<String>);
+            Test.assert(!contieneTestoMip(Grafica.testiRegistrati(), "INIZIA"));
 
             // Serie nome corto
             sess.azioneLap();
@@ -100,7 +101,8 @@ module SchermiMipTest {
             Test.assert(SchermiMip.disegna(dc, sess, SessioneAllenamento.oraCorrenteMs()));
             var testiSerie = Grafica.testiRegistrati();
             controllaTestiMip(testiSerie,
-                ["PANCA PIANA", "SERIE", "1/4", "RIPETIZIONI", "8-10", "KG", "FATTA"] as Array<String>);
+                ["PANCA PIANA", "SERIE", "1/4", "RIPETIZIONI", "8-10", "KG"] as Array<String>);
+            Test.assert(!contieneTestoMip(testiSerie, "FATTA"));
             Test.assert(!contieneTestoMip(testiSerie, "BATTITO"));
             Test.assert(!contieneTestoMip(testiSerie, "RECUPERO"));
 
@@ -111,10 +113,11 @@ module SchermiMipTest {
             controllaTestiMip(Grafica.testiRegistrati(),
                 ["DURATA", "ATT", "TOT", "SERIE FATTE"] as Array<String>);
 
-            // Battito (pagina 3)
-            sess.paginaSuccessiva(); // pagina 2 personalizzata -> false
+            // Battito (pagina 2); la stessa posizione nelle vecchie 5 pagine e' personalizzata -> false
+            sess.paginaSuccessiva(); // pagina 2
+            sess.impostaPagine(PagineOrologio.predefinite5());
             Test.assert(!SchermiMip.disegna(dc, sess, SessioneAllenamento.oraCorrenteMs()));
-            sess.paginaSuccessiva(); // pagina 3 battito
+            sess.impostaPagine(PagineOrologio.predefinite()); // pagina 2 battito
             Grafica.avviaRegistro();
             Test.assert(SchermiMip.disegna(dc, sess, SessioneAllenamento.oraCorrenteMs()));
             var testiBat = Grafica.testiRegistrati();
@@ -122,7 +125,7 @@ module SchermiMipTest {
                 ["MEDIA", "MASSIMA", "ZONA"] as Array<String>);
             Test.assert(!contieneTestoMip(testiBat, "BATTITO"));
 
-            // Zone (pagina 4)
+            // Zone (pagina 3)
             vaiATipo(sess, TIPO_ZONE);
             Grafica.avviaRegistro();
             Test.assert(SchermiMip.disegna(dc, sess, SessioneAllenamento.oraCorrenteMs()));
@@ -169,7 +172,8 @@ module SchermiMipTest {
             Test.assert(SchermiMip.disegna(dc, sess, SessioneAllenamento.oraCorrenteMs()));
             var testiSerieLunga = Grafica.testiRegistrati();
             controllaTestiMip(testiSerieLunga,
-                ["SERIE", "RIPETIZIONI", "FATTA"] as Array<String>);
+                ["SERIE", "RIPETIZIONI"] as Array<String>);
+            Test.assert(!contieneTestoMip(testiSerieLunga, "FATTA"));
             Test.assert(!contieneTestoMip(testiSerieLunga, "BATTITO"));
             Test.assert(!contieneTestoMip(testiSerieLunga, "RECUPERO"));
 
@@ -215,7 +219,8 @@ module SchermiMipTest {
             Grafica.avviaRegistro();
             Test.assert(SchermiMip.disegna(dc, sRip, SessioneAllenamento.oraCorrenteMs()));
             controllaTestiMip(Grafica.testiRegistrati(),
-                ["RECUPERO", "PROSSIMO ESERCIZIO", "SERIE", "RIPETIZIONI", "INIZIA"] as Array<String>);
+                ["RECUPERO", "PROSSIMO ESERCIZIO", "SERIE", "RIPETIZIONI"] as Array<String>);
+            Test.assert(!contieneTestoMip(Grafica.testiRegistrati(), "INIZIA"));
         } finally {
             Grafica.fermaRegistro();
             sRip.annulla();
@@ -444,7 +449,8 @@ module SchermiMipTest {
             Test.assert(SchermiMip.disegna(dc, sess, SessioneAllenamento.oraCorrenteMs()));
             var testiC = Grafica.testiRegistrati();
             controllaTestiMip(testiC,
-                ["PANCA PIANA", "SERIE", "1/4", "RIPETIZIONI", "8-10", "KG", "185", "FATTA"] as Array<String>);
+                ["PANCA PIANA", "SERIE", "1/4", "RIPETIZIONI", "8-10", "KG", "185"] as Array<String>);
+            Test.assert(!contieneTestoMip(testiC, "FATTA"));
             Test.assert(!contieneTestoMip(testiC, "BATTITO"));
             Test.assert(!contieneTestoMip(testiC, "RECUPERO"));
             controllaScatoleMip(dc);
@@ -456,11 +462,10 @@ module SchermiMipTest {
             Test.assert(SchermiMip.disegna(dc, sess, SessioneAllenamento.oraCorrenteMs()));
             controllaTestiMip(Grafica.testiRegistrati(), ["RECUPERO"] as Array<String>);
 
-            // Battito (pagina 3) con battito 185 in zona 5
+            // Battito (pagina 2) con battito 185 in zona 5
             sess.azioneLap(); // salta recupero -> serie 2
             sess.paginaSuccessiva(); // pagina 1
-            sess.paginaSuccessiva(); // pagina 2
-            sess.paginaSuccessiva(); // pagina 3 battito
+            sess.paginaSuccessiva(); // pagina 2 battito
             Grafica.avviaRegistro();
             Test.assert(SchermiMip.disegna(dc, sess, SessioneAllenamento.oraCorrenteMs()));
             var testiB = Grafica.testiRegistrati();
@@ -478,7 +483,8 @@ module SchermiMipTest {
             Test.assert(SchermiMip.disegna(dc, sess, SessioneAllenamento.oraCorrenteMs()));
             var testiL = Grafica.testiRegistrati();
             controllaTestiMip(testiL,
-                ["SERIE", "1/4", "RIPETIZIONI", "12", "KG", "185", "FATTA"] as Array<String>);
+                ["SERIE", "1/4", "RIPETIZIONI", "12", "KG", "185"] as Array<String>);
+            Test.assert(!contieneTestoMip(testiL, "FATTA"));
             Test.assert(!contieneTestoMip(testiL, "BATTITO"));
             Test.assert(!contieneTestoMip(testiL, "RECUPERO"));
             controllaScatoleMip(dc);

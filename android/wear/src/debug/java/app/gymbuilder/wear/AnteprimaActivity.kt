@@ -25,8 +25,8 @@ class AnteprimaActivity : ComponentActivity() {
         val pagina = intent.getStringExtra("pagina") ?: "serie"
         val s = stato(pagina).let { st -> intent.getStringExtra("nome")?.let { st.copy(esercizio = it) } ?: st }
         val inRecupero = (s.fase == Fase.RECUPERO || s.fase == Fase.RIPOSO) && !s.inPausa
-        // Indice nelle pagine standard: serie, totali, esercizio, battito, zone, elenco.
-        val indice = when (pagina) { "totali", "sfida", "sfida_dietro" -> 1; "battito" -> 3; "zone" -> 4; "elenco", "elenco_lungo", "elenco_fine" -> 5; else -> 0 }
+        // Indice nelle pagine standard: serie, totali, battito, zone, elenco.
+        val indice = when (pagina) { "totali", "sfida", "sfida_dietro" -> 1; "battito" -> 2; "zone" -> 3; "elenco", "elenco_lungo", "elenco_fine" -> 4; else -> 0 }
         Sessione.pagineSeduta.azzera()
         Sessione.pagineSeduta.verticaleDati = indice
         setContent {

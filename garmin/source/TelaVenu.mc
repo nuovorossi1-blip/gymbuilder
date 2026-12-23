@@ -25,27 +25,14 @@ module TelaVenu {
     //! I 32 punti del cuore in un quadrato di lato 1, calcolati al primo uso.
     var _puntiCuore as Array<Array<Float> >?;
 
-    //! Pulsanti del recupero tra serie: y 387..445, +15 x 114..209, SALTA x 219..334.
-    const PULSANTE_NESSUNO = 0;
-    const PULSANTE_PIU15 = 1;
-    const PULSANTE_SALTA = 2;
-
-    //! Il gradiente di SALTA, disegnato una volta sola.
-    var _gradiente as Graphics.BufferedBitmapReference?;
+    //! I 28 colori dell'alone dell'indicatore (indice 0 = raggio 1), calcolati al primo uso.
+    var _coloriAlone as Array<Number>?;
 
     // ---------- Logica pura ----------
 
-    //! true se un tocco arriva entro 80 ms da quello sul pulsante: doppione del firmware.
+    //! true se un tocco arriva entro 80 ms dal precedente: doppione del firmware.
     public function doppione(dtMs as Long) as Boolean {
         return dtMs >= 0l && dtMs < 80l;
-    }
-
-    //! Pulsante del recupero toccato (area = pulsante + 6 px sopra e sotto); [dtMs] dal tocco precedente su un pulsante.
-    public function pulsanteRecupero(x as Number, y as Number, dtMs as Long) as Number {
-        if (doppione(dtMs) || y < 381 || y > 451) { return PULSANTE_NESSUNO; }
-        if (x >= 114 && x <= 209) { return PULSANTE_PIU15; }
-        if (x >= 219 && x <= 334) { return PULSANTE_SALTA; }
-        return PULSANTE_NESSUNO;
     }
 
     //! Maiuscole, comprese le accentate.
@@ -691,16 +678,33 @@ module TelaVenu {
         antialias(dc, false);
     }
 
-    //! Triangolo sfumato verso il tasto in basso a destra, con sotto la parola indicata.
-    function indicatore(dc as Dc, parola as String) as Void {
-        var stop = [[0xFF, 0x6B, 0x6B], [0xF5, 0xA6, 0x23], [0xFF, 0xC1, 0x5E]];
-        for (var x = 430; x <= 443; x++) {
-            var u = (x - 430) * 2.0f / 13.0f;
-            var mh = Math.round(7.0f * (444.0f - x - 0.5f) / 14.0f).toNumber();
-            dc.setColor(coloreGradiente(stop, u), Graphics.COLOR_TRANSPARENT);
-            dc.fillRectangle(x, 366 - mh, 1, 2 * mh + 1);
+    //! Alone fermo e triangolo verso il tasto in basso a destra.
+    function indicatore(dc as Dc) as Void {
+        var colori = coloriAlone();
+        for (var r = 28; r >= 1; r--) {
+            var col = colori[r - 1];
+            if (col == 0) { continue; }
+            dc.setColor(col, Graphics.COLOR_TRANSPARENT);
+            dc.fillCircle(431, 366, r);
         }
-        lbl(dc, parola, 417, 383, 17, ARANCIO, Grafica.ALLINEA_CENTRO);
+        antialias(dc, true);
+        dc.setColor(0x80612F, Graphics.COLOR_TRANSPARENT);
+        dc.fillPolygon([[425, 356], [425, 376], [442, 366]] as Array<Graphics.Point2D>);
+        antialias(dc, false);
+    }
+
+    function coloriAlone() as Array<Number> {
+        var pronti = _coloriAlone;
+        if (pronti != null) { return pronti; }
+        var out = new Array<Number>[28];
+        for (var r = 1; r <= 28; r++) {
+            var q = r / 15.0f;
+            var i = 0.21f * Math.pow(Math.E, -(q * q)).toFloat();
+            out[r - 1] = (Math.round(0xF5 * i).toNumber() << 16) | (Math.round(0xA6 * i).toNumber() << 8)
+                | Math.round(0x23 * i).toNumber();
+        }
+        _coloriAlone = out;
+        return out;
     }
 
     //! Spunta 18x14 con il centro verticale in cy.
@@ -712,98 +716,6 @@ module TelaVenu {
         dc.drawLine(x + 6, cy + 7, x + 18, cy - 7);
         dc.setPenWidth(1);
         antialias(dc, false);
-    }
-
-    //! I due pulsanti del recupero tra serie: +15 grafite, SALTA con il gradiente oro.
-    function pulsantiRecupero(dc as Dc) as Void {
-        antialias(dc, true);
-        dc.setColor(0x2D2D2D, Graphics.COLOR_TRANSPARENT);
-        dc.fillRoundedRectangle(114, 387, 95, 58, 29);
-        var g = gradienteSalta();
-        if (g != null) {
-            dc.drawBitmap(219, 387, g);
-        } else {
-            dc.setColor(ARANCIO, Graphics.COLOR_TRANSPARENT);
-            dc.fillRoundedRectangle(219, 387, 115, 58, 29);
-        }
-        antialias(dc, false);
-        scrittaPulsante(dc, "+15", 161, ARANCIO);
-        scrittaPulsante(dc, "SALTA", 276, 0x1A1A1A);
-    }
-
-    function scrittaPulsante(dc as Dc, t as String, cx as Number, col as Number) as Void {
-        scrittaPulsanteY(dc, t, cx, 416, col);
-    }
-
-    function scrittaPulsanteY(dc as Dc, t as String, cx as Number, cy as Number, col as Number) as Void {
-        var c = FontVenu.bitmap(false, 26);
-        if (c == null) { return; }
-        scrivi(dc, t, cx - dc.getTextWidthInPixels(t, c[0]) / 2, cy, c, col, false);
-    }
-
-    //! Ricreato solo se il riferimento e' perso; null se la memoria grafica non basta.
-    function gradienteSalta() as Graphics.BufferedBitmap? {
-        var ref = _gradiente;
-        if (ref != null) {
-            var pronto = ref.get();
-            if (pronto != null) { return pronto as Graphics.BufferedBitmap; }
-        }
-        ref = creaGradiente(115, 58);
-        if (ref == null) { return null; }
-        _gradiente = ref;
-        return ref.get() as Graphics.BufferedBitmap?;
-    }
-
-    function creaGradiente(larg as Number, alt as Number) as Graphics.BufferedBitmapReference? {
-        if (!(Graphics has :createBufferedBitmap)) { return null; }
-        try {
-            var ref = Graphics.createBufferedBitmap({:width => larg, :height => alt});
-            var bmp = ref.get();
-            if (bmp == null) { return null; }
-            disegnaGradiente((bmp as Graphics.BufferedBitmap).getDc(), larg, alt);
-            return ref;
-        } catch (e) {
-            return null;
-        }
-    }
-
-    function coloreGradiente(stop as Array<Array<Number> >, u as Float) as Number {
-        var i = (u < 1.0f) ? 0 : 1;
-        var f = u - i;
-        var r = Math.round(stop[i][0] + (stop[i + 1][0] - stop[i][0]) * f).toNumber();
-        var g = Math.round(stop[i][1] + (stop[i + 1][1] - stop[i][1]) * f).toNumber();
-        var b = Math.round(stop[i][2] + (stop[i + 1][2] - stop[i][2]) * f).toNumber();
-        return (r << 16) | (g << 8) | b;
-    }
-
-    //! Pillola larg x alt su fondo nero, colonna per colonna: #FFC15E -> #F5A623 -> #FF6B6B; bordo sfumato verso il nero.
-    function disegnaGradiente(dc as Dc, larg as Number, alt as Number) as Void {
-        var stop = [[0xFF, 0xC1, 0x5E], [0xF5, 0xA6, 0x23], [0xFF, 0x6B, 0x6B]];
-        var r = alt / 2;
-        var r2 = r * r;
-        var denom = (larg > 1) ? (larg - 1).toFloat() : 1.0f;
-        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
-        dc.clear();
-        for (var x = 0; x < larg; x++) {
-            var col = coloreGradiente(stop, x * 2.0f / denom);
-            var cr = (col >> 16) & 0xFF;
-            var cg = (col >> 8) & 0xFF;
-            var cb = col & 0xFF;
-            var cx = x + 0.5f;
-            var dx = cx < r ? r - cx : (cx > larg - r ? cx - (larg - r) : 0.0f);
-            var q = r2 - dx * dx;
-            var mezza = (q > 0.0f) ? Math.sqrt(q).toFloat() : 0.0f;
-            var intera = mezza.toNumber();
-            var resto = mezza - intera;
-            dc.setColor(col, Graphics.COLOR_TRANSPARENT);
-            dc.fillRectangle(x, r - intera, 1, 2 * intera);
-            if (intera < r) {
-                dc.setColor(((cr * resto).toNumber() << 16) | ((cg * resto).toNumber() << 8)
-                    | (cb * resto).toNumber(), Graphics.COLOR_TRANSPARENT);
-                dc.fillRectangle(x, r - 1 - intera, 1, 1);
-                dc.fillRectangle(x, r + intera, 1, 1);
-            }
-        }
     }
 
     //! Un pallino per ogni pagina vera, centrati su x 224.

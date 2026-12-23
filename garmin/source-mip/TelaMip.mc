@@ -522,8 +522,8 @@ module TelaMip {
         dc.setPenWidth(1);
     }
 
-    //! Triangolo arancio pieno verso il tasto e parola accanto.
-    public function indicatore(dc as Dc, parola as String) as Void {
+    //! Triangolo arancio pieno verso il tasto.
+    public function indicatore(dc as Dc) as Void {
         var k = dc.getWidth() / 454.0f;
         var tx = 418.8f * k;
         var ty = 338.3f * k;
@@ -540,11 +540,6 @@ module TelaMip {
             [Math.round(bx - hw * dy).toNumber(), Math.round(by + hw * dx).toNumber()] as Graphics.Point2D,
             [Math.round(bx + hw * dy).toNumber(), Math.round(by - hw * dx).toNumber()] as Graphics.Point2D
         ] as Array<Graphics.Point2D>);
-        if (parola.equals("FATTA")) {
-            lbl(dc, parola, 365, 339.5f, 15, ARANCIO, Grafica.ALLINEA_CENTRO);
-        } else {
-            lbl(dc, parola, dc.getWidth() < 240 ? 366 : 372, 350, 15, ARANCIO, Grafica.ALLINEA_CENTRO);
-        }
     }
 
     //! Pallini verticali a x dato, centrati su y 227, passo 18, raggio 2 px.

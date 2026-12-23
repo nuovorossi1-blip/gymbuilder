@@ -217,7 +217,6 @@ class PagineTest {
             listOf(
                 Pagina(listOf(Campo.TIMER, Campo.SERIE, Campo.CALORIE_ATTIVE, Campo.BATTITO)),
                 Pagina(listOf(Campo.DURATA, Campo.CALORIE_ATTIVE, Campo.CALORIE_TOTALI)),
-                Pagina(listOf(Campo.ESERCIZIO, Campo.SERIE, Campo.RIPETIZIONI, Campo.PESO)),
                 Pagina(listOf(Campo.BATTITO_MEDIO, Campo.BATTITO_MAX, Campo.BATTITO)),
                 Pagina(listOf(Campo.ZONE)),
             ),
@@ -233,6 +232,14 @@ class PagineTest {
         assertEquals(Pagine.predefinite, Pagine.daJson(Pagine.aJson(Pagine.vecchiePredefinite)))
         val custom = listOf(Pagina(listOf(Campo.TIMER, Campo.DURATA)), Pagina(listOf(Campo.ZONE)))
         assertEquals(custom, Pagine.daJson(Pagine.aJson(custom)))
+    }
+
+    @Test fun migraLeCinquePagineSalvate() {
+        assertEquals(5, Pagine.predefinite5.size)
+        assertEquals(4, Pagine.predefinite.size)
+        assertEquals(Pagine.predefinite, Pagine.daJson(Pagine.aJson(Pagine.predefinite5)))
+        val modificata = Pagine.cambiaCampo(Pagine.predefinite5, 1, 0, Campo.ORA)
+        assertEquals(modificata, Pagine.daJson(Pagine.aJson(modificata)))
     }
 
     @Test fun daProgrammaDistingueSchedaDaLiberoPersonalizzatoTabataCardio() {

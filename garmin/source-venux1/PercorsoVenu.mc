@@ -92,9 +92,9 @@ module PercorsoVenu {
             var stK = v.stato;
             var inCorso = (stK == VOCE_IN_CORSO);
             var col = (stK == VOCE_FATTA) ? 0xC8C8C8 : (inCorso ? TelaVenu.ARANCIO : TelaVenu.NUMERI);
-            var capBase = inCorso ? 43 : 26;
             var righe = posti[k][3];
             var due = (righe.size() >= 2);
+            var capBase = inCorso ? (due ? 32 : 43) : 26;
             var cap = TelaVenu.capNome(dc, righe[0], capBase, 326);
             if (due) {
                 var c2 = TelaVenu.capNome(dc, righe[1], capBase, 326);
@@ -103,7 +103,7 @@ module PercorsoVenu {
             var f = FontVenu.bitmap(false, cap);
             if (f != null) {
                 if (due) {
-                    var delta = inCorso ? 20 : 12;
+                    var delta = inCorso ? 22 : 18;
                     TelaVenu.scrivi(dc, TelaVenu.accorcia(dc, righe[0], f[0], 326), 113, cyK - delta, f, col, false);
                     TelaVenu.scrivi(dc, TelaVenu.accorcia(dc, righe[1], f[0], 326), 113, cyK + delta, f, col, false);
                 } else {

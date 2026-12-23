@@ -1,5 +1,14 @@
 # PIANO - GymBuilder sull'orologio Wear OS (11/12/2026)
 
+## Mappa 23/12/2026 sera - F7: pausa senza pulsanti, 4 pagine standard, freccetta tenue (OK UTENTE 23/12 "Piu' tenua e carica tutto")
+**Obiettivo:** meno doppioni sulle schermate degli orologi. Disegni: `Remoto/consegne/2026-12-22-gymbuilder-grafica-neon/f7-pagine`; contratti `contratto-F7-*.md`; copia di prima `prima-F7`.
+**Decisioni utente:** via +15 e SALTA dalla pausa (Galaxy, Venu), peso e battito piu' grandi; via la pagina ESERCIZIO/SERIE/RIPETIZIONI/PESO (pagine standard da 5 a 4, su telefono, server e orologi; chi aveva le 5 standard passa alle 4, le personalizzate restano); freccetta FISSA, senza INIZIA/FATTA, oro a meta' luminosita' con alone leggero (255: piena, senza alone); nomi su due righe piu' distanziati in "Dove sei"; sul Galaxy "+15 secondi" nella pagina comandi al posto di "Salta recupero" (si salta col doppio tocco o col tasto).
+**Non si fa:** Vercel; calcoli, tasti e avvisi restano uguali.
+**Stato 23/12 sera:** A, B e C FATTE. Prove: Galaxy 242/242, Garmin 124/124 su venux1, fr255m, fr255s, telefono e server 555/555; foto viste su tutti e quattro gli schermi, anche con nomi lunghi. Galaxy 59935053 nel Test interno Play; Venu X1 e 255 Music copiati col cavo, impronta identica (sul 255 il file vecchio va prima tolto: la copia non lo sovrascrive). Manca D, prova al polso.
+**Chiusura del Venu nel simulatore ("Symbol Not Found"):** capita al primo avvio dopo che nel simulatore ha girato un altro orologio, anche con la versione vecchia (3 volte su 3 dopo un cambio, 0 su 6 senza). Sull'orologio vero non e' mai stata osservata.
+**Fasi:** A codice + test; B foto accanto ai disegni; C Play Test interno, copia Garmin, server 3001, GitHub; D prova al polso.
+**Controlli:** 1. le pagine migrano alla prima lettura; 2. lo verificano i test nei tre linguaggi; 3. se la migrazione fallisse resterebbe la pagina doppione, visibile a occhio; 4. si torna indietro con `prima-F7` o git; 5. che i tre elenchi restino uguali lo controlla `orologio.test.ts`; 6. telefono vecchio + orologio nuovo: migra l'orologio.
+
 ## Mappa 23/12/2026 - Schermate orologi: cartello, 3-2-1, punta, scritte centrate, sfida, 255 come il Galaxy (OK UTENTE 23/12 "fai tutto e carica quando hai finito"; F1-F5 FATTE; F6: Galaxy 59934533 nel Test interno 15:31 e Venu copiato 23/12 15:22; mancano 255 col cavo, riavvio server, prova al polso)
 **Obiettivo:** portare su Galaxy Watch 8, Venu X1 e Forerunner 255 i disegni approvati, senza cambiare calcoli di calorie, battito, recuperi e tasti.
 **Disegni e misure:** `Remoto/consegne/2026-12-22-gymbuilder-grafica-neon`: `anteprime21.py` (255), `22` (sfida), `23` (3-2-1), `26` (cartello MEDIA), `28` (Durata e Riscaldamento), `35` (triangolo), `38` (3-2-1 senza parole, sostituisce 23 e 36), `37` (sfida, recupero, battito, zone, nomi lunghi), `40` (elenco: versione B1).

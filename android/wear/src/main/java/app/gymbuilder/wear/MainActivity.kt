@@ -995,11 +995,11 @@ private fun PaginaComandi(s: Stato, onNonSeiQui: () -> Unit = {}) {
         val W = maxWidth.value
         val H = maxHeight.value
         val stretto = W < 205f
-        val conSalta = s.fase == Fase.RECUPERO && !s.inPausa
+        val conPiu15 = s.fase == Fase.RECUPERO && !s.inPausa
         // In pausa: Riprendi / Non sei qui? / Termina e salva / Annulla (richiesta utente 17/12), solo con una scheda.
         val conNonSeiQui = TestiNonSeiQui.mostraInPausa(s)
-        val nTasti = if (conSalta || conNonSeiQui) 4 else 3
-        val gap = if (conSalta || conNonSeiQui) 3f else 4f
+        val nTasti = if (conPiu15 || conNonSeiQui) 4 else 3
+        val gap = if (conPiu15 || conNonSeiQui) 3f else 4f
         val padTop = if (tondo) W * 0.065f else 6f
         val padBot = if (tondo) W * 0.085f else 6f
         val padLat = if (tondo) W * 0.115f else 8f
@@ -1007,7 +1007,7 @@ private fun PaginaComandi(s: Stato, onNonSeiQui: () -> Unit = {}) {
         val hTestata = if (stretto) 34f else 40f
         val hDisponibile = (H - padTop - padBot - hTestata - (nTasti * gap)).coerceAtLeast(90f)
         val hTasto = (hDisponibile / nTasti).coerceIn(25f, 39f).dp
-        val testoTasto = spFisso((if (conSalta || conNonSeiQui) (if (stretto) 12.2f else 13.5f) else (if (stretto) 13.5f else 15f)))
+        val testoTasto = spFisso((if (conPiu15 || conNonSeiQui) (if (stretto) 12.2f else 13.5f) else (if (stretto) 13.5f else 15f)))
         val testoEstremo = spFisso(if (stretto) 10.8f else 12.2f)
 
         @Composable
@@ -1096,7 +1096,7 @@ private fun PaginaComandi(s: Stato, onNonSeiQui: () -> Unit = {}) {
                 // Stile Garmin (scelta utente 11/12 + 12/12): pulsanti in colonna, non tondi, sempre tutti visibili.
                 if (s.inPausa) tastoColonna("▶  Riprendi", oro = true) { Sessione.comando(Comando.Riprendi) }
                 else tastoColonna("❚❚  Pausa", oro = true) { Sessione.comando(Comando.Pausa) }
-                if (conSalta) tastoColonna("Salta recupero") { Sessione.comando(Comando.SaltaRecupero) }
+                if (conPiu15) tastoColonna("+15 secondi") { Sessione.comando(Comando.Piu15) }
                 if (conNonSeiQui) tastoColonna("Non sei qui?") { onNonSeiQui() }
                 tastoColonna("■  Termina e salva") { conferma = true }
                 tastoColonna("Annulla allenamento", rossoTenue = true, estremo = true) { annulla = true }

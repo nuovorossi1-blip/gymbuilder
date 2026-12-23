@@ -22,18 +22,17 @@ class MusicaRecuperoTest {
 
     @Test fun pagineRecuperoSeguonoConfigurazioneEDoveSonoSoloConProgramma() {
         val conProg = LogicaFineRecupero.pagineRecupero(Pagine.predefinite, daProgramma = true)
-        assertEquals(6, conProg.size)
+        assertEquals(5, conProg.size)
         assertEquals(VocePaginaRecupero.Recupero, conProg[0])
         assertEquals(VocePaginaRecupero.Dati(Pagine.predefinite[1]), conProg[1])
         assertEquals(VocePaginaRecupero.Dati(Pagine.predefinite[2]), conProg[2])
         assertEquals(VocePaginaRecupero.Dati(Pagine.predefinite[3]), conProg[3])
-        assertEquals(VocePaginaRecupero.Dati(Pagine.predefinite[4]), conProg[4])
-        assertEquals(VocePaginaRecupero.DoveSono, conProg[5])
+        assertEquals(VocePaginaRecupero.DoveSono, conProg[4])
 
         val senzaProg = LogicaFineRecupero.pagineRecupero(Pagine.predefinite, daProgramma = false)
-        assertEquals(5, senzaProg.size)
+        assertEquals(4, senzaProg.size)
         assertEquals(VocePaginaRecupero.Recupero, senzaProg[0])
-        assertEquals(VocePaginaRecupero.Dati(Pagine.predefinite[4]), senzaProg[4])
+        assertEquals(VocePaginaRecupero.Dati(Pagine.predefinite[3]), senzaProg[3])
         assertFalse(senzaProg.any { it is VocePaginaRecupero.DoveSono })
 
         val custom = listOf(
@@ -55,7 +54,7 @@ class MusicaRecuperoTest {
 
     @Test fun fineRecuperoSuAltraPaginaVerticaleMostraAvviso() {
         val n = LogicaFineRecupero.numeroPagineRecupero(Pagine.predefinite, daProgramma = true)
-        assertEquals(6, n)
+        assertEquals(5, n)
         for (p in 1 until n) {
             val r = LogicaFineRecupero.valuta(
                 fasePrima = Fase.RECUPERO,

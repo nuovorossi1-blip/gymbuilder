@@ -1839,7 +1839,6 @@ class AllenamentoView extends WatchUi.View {
 //! Mappa tasti in allenamento (FR255M):
 //! - BACK/LAP : serie fatta / salta recupero / inizia (MAI esce dall'app)
 //! - TOUCH: doppio tocco tra 80 e 500 ms e entro 60 px = BACK/LAP; singolo ignorato, doppioni del firmware (<80 ms) ignorati, swipe azzera
-//! - Venu, recupero tra serie: un tocco su +15 o SALTA (TelaVenu.pulsanteRecupero)
 //! - Swipe sinistro: consumato, non fa nulla
 //! - Venu (rettangolare): KEY_LAP conta solo con pressione fisica; onBack consumato solo dopo uno swipe
 //! - Venu: il tocco singolo non apre niente (ripetizioni e peso si correggono dal telefono)
@@ -1857,7 +1856,6 @@ class AllenamentoDelegate extends WatchUi.BehaviorDelegate {
     private var _filtroIndietro as FiltroIndietro = new FiltroIndietro();
     private var _doppioTocco as DoppioTocco = new DoppioTocco();
     private var _lapPremutoMs as Long = -1l;
-    private var _pulsanteMs as Long = -1l;
     private var _dragX0 as Number = 0;
     private var _dragY0 as Number = 0;
     private var _dragYPrec as Number = 0;
@@ -1948,29 +1946,10 @@ class AllenamentoDelegate extends WatchUi.BehaviorDelegate {
             return true;
         }
         if (_rettangolare) {
-            var dt = (_pulsanteMs < 0l) ? -1l : oraMs - _pulsanteMs;
-            // Lo stesso tocco mandato due volte: dopo SALTA non deve contare nemmeno come primo del doppio tocco.
-            if (TelaVenu.doppione(dt)) { return true; }
+            // Lo stesso tocco mandato due volte non deve contare come doppio tocco.
             if (_ultimoTapMs >= 0l && TelaVenu.doppione(oraMs - _ultimoTapMs)
                     && (x - _ultimoTapX) * (x - _ultimoTapX) + (y - _ultimoTapY) * (y - _ultimoTapY) <= 3600) {
                 return true;
-            }
-            if (_sessione.getMotore().getFase() == FASE_RECUPERO && _sessione.tipoPaginaAttuale() == TIPO_RECUPERO
-                    && !_sessione.isCartello() && !_filtroIndietro.trascinamentoRecente(oraMs)) {
-                var pulsante = TelaVenu.pulsanteRecupero(x, y, dt);
-                if (pulsante != TelaVenu.PULSANTE_NESSUNO) {
-                    _pulsanteMs = oraMs;
-                    _ultimoTapMs = oraMs;
-                    _ultimoTapX = x;
-                    _ultimoTapY = y;
-                    _doppioTocco.azzera();
-                    if (pulsante == TelaVenu.PULSANTE_PIU15) {
-                        _sessione.aggiungi15Sec();
-                    } else {
-                        _sessione.azioneLap();
-                    }
-                    return true;
-                }
             }
             _ultimoTapMs = oraMs;
             _ultimoTapX = x;

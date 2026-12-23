@@ -439,11 +439,19 @@ export const VECCHIE_PAGINE_PREDEFINITE: PaginaOrologio[] = [
   { campi: ['ESERCIZIO', 'SERIE', 'RIPETIZIONI', 'PESO'] },
 ]
 
-/** Pagine standard (14/12): identiche su telefono, Wear OS (Pagine.predefinite) e Garmin (Pagine.mc). */
-export const PAGINE_PREDEFINITE: PaginaOrologio[] = [
+/** Le 5 pagine standard del 14/12, usate per migrare chi non le aveva personalizzate. */
+export const PAGINE_PREDEFINITE_5: PaginaOrologio[] = [
   { campi: ['TIMER', 'SERIE', 'CALORIE_ATTIVE', 'BATTITO'] },
   { campi: ['DURATA', 'CALORIE_ATTIVE', 'CALORIE_TOTALI'] },
   { campi: ['ESERCIZIO', 'SERIE', 'RIPETIZIONI', 'PESO'] },
+  { campi: ['BATTITO_MEDIO', 'BATTITO_MAX', 'BATTITO'] },
+  { campi: ['ZONE'] },
+]
+
+/** Pagine standard (22/12): identiche su telefono, Wear OS (Pagine.predefinite) e Garmin (Pagine.mc). */
+export const PAGINE_PREDEFINITE: PaginaOrologio[] = [
+  { campi: ['TIMER', 'SERIE', 'CALORIE_ATTIVE', 'BATTITO'] },
+  { campi: ['DURATA', 'CALORIE_ATTIVE', 'CALORIE_TOTALI'] },
   { campi: ['BATTITO_MEDIO', 'BATTITO_MAX', 'BATTITO'] },
   { campi: ['ZONE'] },
 ]
@@ -454,9 +462,13 @@ function ugualiPagine(a: PaginaOrologio[], b: PaginaOrologio[]): boolean {
   )
 }
 
+function vecchieStandard(p: PaginaOrologio[]): boolean {
+  return ugualiPagine(p, VECCHIE_PAGINE_PREDEFINITE) || ugualiPagine(p, PAGINE_PREDEFINITE_5)
+}
+
 /** Migra le vecchie predefinite alle nuove; lascia intatte le pagine personalizzate. */
 export function migraPagine(p: PaginaOrologio[]): PaginaOrologio[] {
-  return ugualiPagine(p, VECCHIE_PAGINE_PREDEFINITE)
+  return vecchieStandard(p)
     ? PAGINE_PREDEFINITE.map((x) => ({ campi: [...x.campi] }))
     : p
 }
@@ -493,7 +505,7 @@ export function leggiPagine(): PaginaOrologio[] {
   try {
     const p = JSON.parse(localStorage.getItem(CHIAVE_PAGINE) ?? 'null') as PaginaOrologio[] | null
     if (!p || problemiPagine(p).length) return PAGINE_PREDEFINITE
-    if (ugualiPagine(p, VECCHIE_PAGINE_PREDEFINITE)) {
+    if (vecchieStandard(p)) {
       try { salvaPagine(PAGINE_PREDEFINITE) } catch { /* solo lettura */ }
       return PAGINE_PREDEFINITE
     }
