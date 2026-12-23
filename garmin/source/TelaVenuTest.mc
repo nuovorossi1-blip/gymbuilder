@@ -97,18 +97,18 @@ function testTelaVenuRecuperoEPausaTraEsercizi(logger as Test.Logger) as Boolean
 //! Contratto 22: quale pulsante del recupero (dentro, bordo, fuori, spazio in mezzo, doppione).
 (:test)
 function testContratto22Pulsanti(logger as Test.Logger) as Boolean {
-    Test.assertEqual(TelaVenu.PULSANTE_PIU15, TelaVenu.pulsanteRecupero(161, 382, -1l));
-    Test.assertEqual(TelaVenu.PULSANTE_SALTA, TelaVenu.pulsanteRecupero(276, 382, -1l));
-    Test.assertEqual(TelaVenu.PULSANTE_PIU15, TelaVenu.pulsanteRecupero(114, 347, -1l));
-    Test.assertEqual(TelaVenu.PULSANTE_PIU15, TelaVenu.pulsanteRecupero(209, 417, -1l));
-    Test.assertEqual(TelaVenu.PULSANTE_SALTA, TelaVenu.pulsanteRecupero(219, 347, -1l));
-    Test.assertEqual(TelaVenu.PULSANTE_SALTA, TelaVenu.pulsanteRecupero(334, 417, -1l));
-    var fuori = [[113, 382], [335, 382], [161, 346], [161, 418], [276, 346], [276, 418], [210, 382], [214, 382], [218, 382]];
+    Test.assertEqual(TelaVenu.PULSANTE_PIU15, TelaVenu.pulsanteRecupero(161, 416, -1l));
+    Test.assertEqual(TelaVenu.PULSANTE_SALTA, TelaVenu.pulsanteRecupero(276, 416, -1l));
+    Test.assertEqual(TelaVenu.PULSANTE_PIU15, TelaVenu.pulsanteRecupero(114, 381, -1l));
+    Test.assertEqual(TelaVenu.PULSANTE_PIU15, TelaVenu.pulsanteRecupero(209, 451, -1l));
+    Test.assertEqual(TelaVenu.PULSANTE_SALTA, TelaVenu.pulsanteRecupero(219, 381, -1l));
+    Test.assertEqual(TelaVenu.PULSANTE_SALTA, TelaVenu.pulsanteRecupero(334, 451, -1l));
+    var fuori = [[113, 416], [335, 416], [161, 380], [161, 452], [276, 380], [276, 452], [210, 416], [214, 416], [218, 416]];
     for (var i = 0; i < fuori.size(); i++) {
         Test.assertEqual(TelaVenu.PULSANTE_NESSUNO, TelaVenu.pulsanteRecupero(fuori[i][0], fuori[i][1], -1l));
     }
-    Test.assertEqual(TelaVenu.PULSANTE_NESSUNO, TelaVenu.pulsanteRecupero(161, 382, 79l));
-    Test.assertEqual(TelaVenu.PULSANTE_PIU15, TelaVenu.pulsanteRecupero(161, 382, 80l));
+    Test.assertEqual(TelaVenu.PULSANTE_NESSUNO, TelaVenu.pulsanteRecupero(161, 416, 79l));
+    Test.assertEqual(TelaVenu.PULSANTE_PIU15, TelaVenu.pulsanteRecupero(161, 416, 80l));
     return true;
 }
 

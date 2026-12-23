@@ -742,14 +742,14 @@ class Tela(context: Context) {
 
     /** "+15" e "SALTA" del recupero. */
     fun pulsanti() {
-        if (nascosto(357f)) return
+        if (nascosto(378f)) return
         pieno.color = TC.SCURO
-        rett.set(116f, 330f, 212f, 384f)
+        rett.set(116f, 352f, 212f, 404f)
         canvas.drawRoundRect(rett, 27f, 27f, pieno)
-        rett.set(222f, 330f, 338f, 384f)
+        rett.set(222f, 352f, 338f, 404f)
         canvas.drawRoundRect(rett, 27f, 27f, sfumato)
-        num("+15", 164f, 357f, 25f, TC.ARANCIO)
-        num("SALTA", 280f, 357f, 25f, TC.GRAFITE)
+        num("+15", 164f, 378f, 25f, TC.ARANCIO)
+        num("SALTA", 280f, 378f, 25f, TC.GRAFITE)
     }
 
     /** Cerchio scuro con segno meno o piu' arancio. */

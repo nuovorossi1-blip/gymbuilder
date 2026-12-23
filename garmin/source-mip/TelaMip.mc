@@ -69,9 +69,7 @@ module TelaMip {
     public function ora(dc as Dc, pausa as Boolean, sostituto as String?, cy as Numeric, coloreSostituto as Number) as Void {
         var t = pausa ? "PAUSA" : (sostituto != null ? sostituto as String : Grafica.oraRealeTesto());
         var col = pausa ? ARANCIO : (sostituto != null ? coloreSostituto : GRIGIO);
-        // 255S: RECUPERO piu' piccolo, altrimenti sfiora l'anello
-        var cap = (sostituto != null && coloreSostituto == AZZURRO && dc.getWidth() < 240) ? 15 : 17;
-        lbl(dc, t, 227, cy, cap, col, Grafica.ALLINEA_CENTRO);
+        lbl(dc, t, 227, cy, 17, col, Grafica.ALLINEA_CENTRO);
     }
 
     function carattere(t as String, cap as Number) as [Graphics.FontType, Number, Number] {

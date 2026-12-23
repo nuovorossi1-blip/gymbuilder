@@ -272,22 +272,22 @@ fun SchermataRecupero(s: Stato) {
         modifier = saltaDoppio,
         disegna = {
             anello(frazione, colore)
-            if (s.inPausa) testata(s, ora, null, 30f, 24f) else lbl("RECUPERO", 227f, 30f, 24f, TC.AZZURRO)
-            nome(nome, 227f, 58f, 24f, 300f, scarto = 3f)
-            num(tempo, 227f, 113f, 72f, colore, fisso = true)
-            if (!s.senzaTotali) barraSerie(38f, 416f, 156f, 176f, s.serieEsercizio, LogicaTela.serieFatteBarra(s.serieSegnate, s.indiceEsercizio))
-            lbl(if (s.aTempo) "GIRO" else "SERIE", 129.5f, 206f, 28f, col = TC.ETICHETTA)
-            num(serie, 129.5f, 253f, 49f, wmax = 160f)
-            rigaV(227f, 193f, 281f)
-            lbl("RIPETIZIONI", 324.5f, 206f, 28f, col = TC.ETICHETTA, wmax = 185f)
-            num(rip, 324.5f, 253f, 49f, wmax = 160f)
-            if (kg != null) num(kg, 172f, 305f, 27f, TC.PESO, "KG")
-            numIcona(Icona.CUORE, bpm, 282f, 305f, 27f)
+            if (s.inPausa) testata(s, ora, null, 42f, 24f) else lbl("RECUPERO", 227f, 42f, 24f, TC.AZZURRO)
+            nome(nome, 227f, 74f, 24f, 300f, scarto = 3f)
+            num(tempo, 227f, 133f, 64f, colore, fisso = true)
+            if (!s.senzaTotali) barraSerie(38f, 416f, 180f, 200f, s.serieEsercizio, LogicaTela.serieFatteBarra(s.serieSegnate, s.indiceEsercizio))
+            lbl(if (s.aTempo) "GIRO" else "SERIE", 129.5f, 228f, 28f, col = TC.ETICHETTA)
+            num(serie, 129.5f, 274f, 49f, wmax = 160f)
+            rigaV(227f, 215f, 302f)
+            lbl("RIPETIZIONI", 324.5f, 228f, 28f, col = TC.ETICHETTA, wmax = 185f)
+            num(rip, 324.5f, 274f, 49f, wmax = 160f)
+            if (kg != null) num(kg, 129.5f, 326f, 27f, TC.PESO, "KG")
+            numIcona(Icona.CUORE, bpm, 324.5f, 326f, 27f)
             pulsanti()
         },
     ) {
-        AreaTela(116, 324, 216, 396, Modifier.clickable { Sessione.comando(Comando.Piu15) }.semantics { contentDescription = "Più 15 secondi" })
-        AreaTela(218, 324, 338, 396, Modifier.clickable { Sessione.comando(Comando.SaltaRecupero) }.semantics { contentDescription = "Salta recupero" })
+        AreaTela(116, 345, 216, 416, Modifier.clickable { Sessione.comando(Comando.Piu15) }.semantics { contentDescription = "Più 15 secondi" })
+        AreaTela(218, 345, 338, 416, Modifier.clickable { Sessione.comando(Comando.SaltaRecupero) }.semantics { contentDescription = "Salta recupero" })
     }
 }
 

@@ -607,23 +607,23 @@ module VenuX1 {
             var nome = (e != null) ? TelaVenu.maiuscolo(e.nome) : "";
             // Nome su due righe: ora e tempo si adattano, cosi' niente si tocca.
             var lungo = TelaVenu.dueRighe(dc, nome, 330);
-            var cyOra = lungo ? 26 : 32;
+            var cyOra = lungo ? 32 : 40;
             if (m.isInPausa()) {
                 TelaVenu.ora(dc, true, cyOra);
             } else {
                 TelaVenu.lbl(dc, "RECUPERO", 224, cyOra, 26, TelaVenu.AZZURRO, Grafica.ALLINEA_CENTRO);
             }
-            TelaVenu.nome(dc, nome, 224, lungo ? 66 : 62, 26, 330, TelaVenu.ARANCIO);
-            TelaVenu.num(dc, tempo, 224, lungo ? 129 : 121, lungo ? 68 : 77, col, null, 380);
-            if (totali) { TelaVenu.barraSerie(dc, 38, 410, 167, 188, m.getFatteEsercizio(m.getIndice()), (e as Esercizio).serie); }
-            TelaVenu.etichetta(dc, "SERIE", 128, 221, 30);
-            TelaVenu.num(dc, serie, 128, 271, 52, TelaVenu.NUMERI, null, 180);
-            TelaVenu.rigaV(dc, 224, 207, 301);
-            TelaVenu.etichetta(dc, "RIPETIZIONI", 320, 221, 30);
-            TelaVenu.num(dc, ripTesto(s, ora), 320, 271, 52, TelaVenu.NUMERI, null, 180);
+            TelaVenu.nome(dc, nome, 224, lungo ? 80 : 76, 26, 330, TelaVenu.ARANCIO);
+            TelaVenu.num(dc, tempo, 224, lungo ? 148 : 142, lungo ? 68 : 77, col, null, 380);
+            if (totali) { TelaVenu.barraSerie(dc, 38, 410, 193, 214, m.getFatteEsercizio(m.getIndice()), (e as Esercizio).serie); }
+            TelaVenu.etichetta(dc, "SERIE", 128, 251, 30);
+            TelaVenu.num(dc, serie, 128, 301, 52, TelaVenu.NUMERI, null, 180);
+            TelaVenu.rigaV(dc, 224, 237, 331);
+            TelaVenu.etichetta(dc, "RIPETIZIONI", 320, 251, 30);
+            TelaVenu.num(dc, ripTesto(s, ora), 320, 301, 52, TelaVenu.NUMERI, null, 180);
             var kg = pesoTesto(s, e);
-            if (kg.length() > 0) { TelaVenu.num(dc, kg, 170, 327, 28, TelaVenu.ORAC, "KG", 180); }
-            TelaVenu.numi(dc, TelaVenu.ICONA_CUORE, hr, 278, 327, 28);
+            if (kg.length() > 0) { TelaVenu.num(dc, kg, 128, 361, 28, TelaVenu.ORAC, "KG", 180); }
+            TelaVenu.numi(dc, TelaVenu.ICONA_CUORE, hr, 320, 361, 28);
             TelaVenu.pulsantiRecupero(dc);
             return;
         }

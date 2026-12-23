@@ -321,24 +321,24 @@ module SchermiMip {
         var fraz = m.frazioneRecupero(ora);
         var col = Grafica.coloreRecupero(1.0f - fraz, true);
         TelaMip.anello(dc, fraz, col);
-        TelaMip.ora(dc, m.isInPausa(), "RECUPERO", (dc.getWidth() < 240) ? 32.5f : 29.7f, TelaMip.AZZURRO);
+        TelaMip.ora(dc, m.isInPausa(), "RECUPERO", 56.0f, TelaMip.AZZURRO);
         if (e != null) {
-            TelaMip.nome(dc, TelaVenu.maiuscolo(e.nome), 227.0f, 59.0f, 22, 260, TelaMip.ARANCIO);
+            TelaMip.nome(dc, TelaVenu.maiuscolo(e.nome), 227.0f, 90.0f, 22, 270, TelaMip.ARANCIO);
         }
-        TelaMip.num(dc, Grafica.formattaTempo(m.restanteRecuperoSec(ora)), 227.0f, 116.0f, 62, col, null, 330);
+        TelaMip.num(dc, Grafica.formattaTempo(m.restanteRecuperoSec(ora)), 227.0f, 152.0f, 62, col, null, 330);
         if (e != null && !m.isSenzaTotali()) {
-            TelaMip.barraSerie(dc, 34.0f, 420.0f, 156.0f, 176.0f, m.getFatteEsercizio(m.getIndice()), e.serie);
+            TelaMip.barraSerie(dc, 42.0f, 412.0f, 202.0f, 222.0f, m.getFatteEsercizio(m.getIndice()), e.serie);
         }
-        TelaMip.lbl(dc, m.isATempo() ? "GIRO" : "SERIE", 129.5f, 206.0f, 20, TelaMip.GRIGIO, Grafica.ALLINEA_CENTRO);
-        TelaMip.num(dc, AllenamentoView.valoreCampo("SERIE", s, ora).valore, 129.5f, 252.0f, 48, TelaMip.BIANCO, null, 160);
-        TelaMip.rigaV(dc, 227.0f, 193.0f, 281.0f);
-        TelaMip.lbl(dc, "RIPETIZIONI", 324.5f, 206.0f, 20, TelaMip.GRIGIO, Grafica.ALLINEA_CENTRO);
-        TelaMip.num(dc, VenuX1.ripTesto(s, ora), 324.5f, 252.0f, 48, TelaMip.BIANCO, null, 160);
+        TelaMip.lbl(dc, m.isATempo() ? "GIRO" : "SERIE", 136.0f, 256.0f, 20, TelaMip.GRIGIO, Grafica.ALLINEA_CENTRO);
+        TelaMip.num(dc, AllenamentoView.valoreCampo("SERIE", s, ora).valore, 136.0f, 302.0f, 48, TelaMip.BIANCO, null, 160);
+        TelaMip.rigaV(dc, 227.0f, 243.0f, 331.0f);
+        TelaMip.lbl(dc, "RIPETIZIONI", 318.0f, 256.0f, 20, TelaMip.GRIGIO, Grafica.ALLINEA_CENTRO);
+        TelaMip.num(dc, VenuX1.ripTesto(s, ora), 318.0f, 302.0f, 48, TelaMip.BIANCO, null, 160);
         var kg = VenuX1.pesoTesto(s, e);
         if (kg.length() > 0) {
-            TelaMip.num(dc, kg, 157.0f, 347.0f, 36, TelaMip.GRIGIO, "KG", 150);
+            TelaMip.num(dc, kg, 136.0f, (dc.getWidth() < 240) ? 360.0f : 368.0f, 34, TelaMip.GRIGIO, "KG", 112);
         }
-        TelaMip.numi(dc, TelaMip.CUORE_ICONA, VenuX1.numero(s.getBattitoAttuale()), 297.0f, 347.0f, 36, 140);
+        TelaMip.numi(dc, TelaMip.CUORE_ICONA, VenuX1.numero(s.getBattitoAttuale()), (dc.getWidth() < 240) ? 307.0f : 318.0f, (dc.getWidth() < 240) ? 360.0f : 368.0f, 34, 112);
     }
 
     function lavoro(dc as Dc, s as SessioneAllenamento, ora as Long) as Void {

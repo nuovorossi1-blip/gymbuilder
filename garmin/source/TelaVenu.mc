@@ -25,7 +25,7 @@ module TelaVenu {
     //! I 32 punti del cuore in un quadrato di lato 1, calcolati al primo uso.
     var _puntiCuore as Array<Array<Float> >?;
 
-    //! Pulsanti del recupero tra serie: y 353..411, +15 x 114..209, SALTA x 219..334.
+    //! Pulsanti del recupero tra serie: y 387..445, +15 x 114..209, SALTA x 219..334.
     const PULSANTE_NESSUNO = 0;
     const PULSANTE_PIU15 = 1;
     const PULSANTE_SALTA = 2;
@@ -42,7 +42,7 @@ module TelaVenu {
 
     //! Pulsante del recupero toccato (area = pulsante + 6 px sopra e sotto); [dtMs] dal tocco precedente su un pulsante.
     public function pulsanteRecupero(x as Number, y as Number, dtMs as Long) as Number {
-        if (doppione(dtMs) || y < 347 || y > 417) { return PULSANTE_NESSUNO; }
+        if (doppione(dtMs) || y < 381 || y > 451) { return PULSANTE_NESSUNO; }
         if (x >= 114 && x <= 209) { return PULSANTE_PIU15; }
         if (x >= 219 && x <= 334) { return PULSANTE_SALTA; }
         return PULSANTE_NESSUNO;
@@ -718,13 +718,13 @@ module TelaVenu {
     function pulsantiRecupero(dc as Dc) as Void {
         antialias(dc, true);
         dc.setColor(0x2D2D2D, Graphics.COLOR_TRANSPARENT);
-        dc.fillRoundedRectangle(114, 353, 95, 58, 29);
+        dc.fillRoundedRectangle(114, 387, 95, 58, 29);
         var g = gradienteSalta();
         if (g != null) {
-            dc.drawBitmap(219, 353, g);
+            dc.drawBitmap(219, 387, g);
         } else {
             dc.setColor(ARANCIO, Graphics.COLOR_TRANSPARENT);
-            dc.fillRoundedRectangle(219, 353, 115, 58, 29);
+            dc.fillRoundedRectangle(219, 387, 115, 58, 29);
         }
         antialias(dc, false);
         scrittaPulsante(dc, "+15", 161, ARANCIO);
@@ -732,7 +732,7 @@ module TelaVenu {
     }
 
     function scrittaPulsante(dc as Dc, t as String, cx as Number, col as Number) as Void {
-        scrittaPulsanteY(dc, t, cx, 382, col);
+        scrittaPulsanteY(dc, t, cx, 416, col);
     }
 
     function scrittaPulsanteY(dc as Dc, t as String, cx as Number, cy as Number, col as Number) as Void {
