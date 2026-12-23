@@ -12,11 +12,13 @@ class HomeMenuView extends WatchUi.View {
     public static const VOCE_TABATA = 3;
     public static const VOCE_COLLEGA = 4;
     public static const VOCE_IMPOSTAZIONI = 5;
+    public static const VOCE_EMOM = 6;
+    public static const VOCE_AMRAP = 7;
     private static const NUM_VOCI = 6;
     private static const SUB_LIBERO = "Serie al tuo ritmo";
 
     public static function titoloVoce(i as Number) as String {
-        var titoli = ["La mia scheda", "Libero", "Personalizzato", "Tabata", "Collega", "Impostazioni"] as Array<String>;
+        var titoli = ["La mia scheda", "Libero", "Personalizzato", "Tabata", "Collega", "Impostazioni", "EMOM", "AMRAP"] as Array<String>;
         return (i >= 0 && i < titoli.size()) ? titoli[i] : "";
     }
 
@@ -26,6 +28,8 @@ class HomeMenuView extends WatchUi.View {
     private var _subTabata as String;
     private var _subCollega as String;
     private var _subImpostazioni as String;
+    private var _subEmom as String;
+    private var _subAmrap as String;
     private var _codaCount as Number;
     private var _scorri as Scorrimento = new Scorrimento();
 
@@ -37,6 +41,8 @@ class HomeMenuView extends WatchUi.View {
         _subTabata = "20s/10s · 8 giri";
         _subCollega = "Abbina telefono";
         _subImpostazioni = "Suono si' · Vibr si'";
+        _subEmom = "10 minuti";
+        _subAmrap = "12 minuti";
         _codaCount = 0;
         aggiornaSottotitoli();
     }
@@ -86,6 +92,8 @@ class HomeMenuView extends WatchUi.View {
             Archivio.leggiSuonoAttivo(),
             Archivio.leggiVibrazioneAttiva()
         );
+        _subEmom = Archivio.caricaMinuti("EMOM").toString() + " minuti";
+        _subAmrap = Archivio.caricaMinuti("AMRAP").toString() + " minuti";
 
         _codaCount = Archivio.contaCodaRisultati();
     }
@@ -117,6 +125,25 @@ class HomeMenuView extends WatchUi.View {
         return i;
     }
 
+    //! Adatta il nome voce in maiuscolo scendendo di font (SMALL -> TINY -> XTINY) prima di troncare.
+    private function adattaTitoloVoce(dc as Dc, testo as String, fontPartenza as Graphics.FontType, maxW as Number) as [Graphics.FontType, String] {
+        var fonts = [Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY] as Array<Graphics.FontType>;
+        var inizio = 0;
+        if (fontPartenza == Graphics.FONT_TINY) {
+            inizio = 1;
+        } else if (fontPartenza == Graphics.FONT_XTINY) {
+            inizio = 2;
+        }
+        for (var i = inizio; i < fonts.size(); i++) {
+            var f = fonts[i];
+            if (Caratteri.larghezza(dc, testo, f) <= maxW) {
+                return [f, testo];
+            }
+        }
+        var fMin = Graphics.FONT_XTINY;
+        return [fMin, Grafica.troncaTesto(dc, testo, fMin, maxW)];
+    }
+
     //! Disegno Venu: lista scorrevole a 6 voci con intestazione e piede fissi.
     private function disegnaVenu(dc as Dc) as Void {
         var w = dc.getWidth();
@@ -140,10 +167,12 @@ class HomeMenuView extends WatchUi.View {
         for (var i = 0; i < NUM_VOCI; i++) {
             var y0 = yLista + i * altVoce - pos;
             if (y0 + altVoce < yLista || y0 > yFine) { continue; }
-            var tit = Grafica.troncaTesto(dc, HomeMenuView.titoloVoce(i), Graphics.FONT_SMALL, maxW);
+            var titAd = adattaTitoloVoce(dc, TelaVenu.maiuscolo(HomeMenuView.titoloVoce(i)), Graphics.FONT_SMALL, maxW);
+            var fontTit = titAd[0];
+            var tit = titAd[1];
             var tsub = Grafica.troncaTesto(dc, sub[i], Graphics.FONT_XTINY, maxW);
             dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-            Caratteri.testo(dc, cx, y0 + altVoce * 32 / 100, Graphics.FONT_SMALL, tit, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+            Caratteri.testo(dc, cx, y0 + altVoce * 32 / 100, fontTit, tit, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
             var colSub = ZoneCardio.COLORE_ORO;
             if (i == VOCE_COLLEGA && Archivio.isCollegato()) {
                 colSub = ZoneCardio.COLORE_Z3;
@@ -169,7 +198,7 @@ class HomeMenuView extends WatchUi.View {
     }
 
     public function sottotitolo(i as Number) as String {
-        var sub = [_subScheda, SUB_LIBERO, _subPers, _subTabata, _subCollega, _subImpostazioni] as Array<String>;
+        var sub = [_subScheda, SUB_LIBERO, _subPers, _subTabata, _subCollega, _subImpostazioni, _subEmom, _subAmrap] as Array<String>;
         return (i >= 0 && i < sub.size()) ? sub[i] : "";
     }
 
@@ -198,8 +227,8 @@ class HomeMenuView extends WatchUi.View {
         dc.clear();
 
         // Intestazione
+        Titolo.disegna(dc, cx, (h * 12) / 100);
         dc.setColor(ZoneCardio.COLORE_ORO, Graphics.COLOR_TRANSPARENT);
-        Caratteri.testo(dc, cx, (h * 12) / 100, Graphics.FONT_XTINY, "GYMBUILDER", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.drawLine((w * 26) / 100, (h * 19) / 100, (w * 74) / 100, (h * 19) / 100);
 
         var sub = [_subScheda, SUB_LIBERO, _subPers, _subTabata, _subCollega, _subImpostazioni] as Array<String>;
@@ -228,8 +257,10 @@ class HomeMenuView extends WatchUi.View {
                 dc.setPenWidth(1);
             }
 
-            var fontTit = attivo ? Graphics.FONT_SMALL : Graphics.FONT_TINY;
-            var testoTitolo = Grafica.troncaTesto(dc, HomeMenuView.titoloVoce(i), fontTit, maxW - 14);
+            var fontBase = attivo ? Graphics.FONT_SMALL : Graphics.FONT_TINY;
+            var titAd = adattaTitoloVoce(dc, TelaVenu.maiuscolo(HomeMenuView.titoloVoce(i)), fontBase, maxW - 14);
+            var fontTit = titAd[0];
+            var testoTitolo = titAd[1];
             var testoSub = Grafica.troncaTesto(dc, sub[i], Graphics.FONT_XTINY, maxW - 14);
 
             dc.setColor(attivo ? Graphics.COLOR_WHITE : Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
@@ -345,6 +376,20 @@ class HomeMenuDelegate extends WatchUi.BehaviorDelegate {
             }
             var tabView = new ConfigView(CONFIG_TABATA);
             WatchUi.pushView(tabView, new ConfigDelegate(tabView), WatchUi.SLIDE_LEFT);
+        } else if (sel == HomeMenuView.VOCE_EMOM) {
+            if (rett) {
+                WatchUi.pushView(MenuVenu.config(CONFIG_EMOM), new ConfigMenu2Delegate(CONFIG_EMOM), WatchUi.SLIDE_LEFT);
+                return;
+            }
+            var emomView = new ConfigView(CONFIG_EMOM);
+            WatchUi.pushView(emomView, new ConfigDelegate(emomView), WatchUi.SLIDE_LEFT);
+        } else if (sel == HomeMenuView.VOCE_AMRAP) {
+            if (rett) {
+                WatchUi.pushView(MenuVenu.config(CONFIG_AMRAP), new ConfigMenu2Delegate(CONFIG_AMRAP), WatchUi.SLIDE_LEFT);
+                return;
+            }
+            var amrapView = new ConfigView(CONFIG_AMRAP);
+            WatchUi.pushView(amrapView, new ConfigDelegate(amrapView), WatchUi.SLIDE_LEFT);
         } else if (sel == HomeMenuView.VOCE_COLLEGA) {
             var colView = new CollegaView();
             WatchUi.pushView(colView, new CollegaDelegate(colView), WatchUi.SLIDE_LEFT);

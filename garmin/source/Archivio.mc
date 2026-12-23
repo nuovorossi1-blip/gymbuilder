@@ -10,6 +10,8 @@ import Toybox.WatchUi;
 module Archivio {
     const KEY_PERSONALIZZATO = "gb_cfg_pers";
     const KEY_TABATA = "gb_cfg_tabata";
+    const KEY_MIN_EMOM = "gb_min_emom";
+    const KEY_MIN_AMRAP = "gb_min_amrap";
     const KEY_CODA_RISULTATI = "gb_coda_ris";
     const KEY_TOKEN = "gb_garmin_tok";
     const KEY_SEDUTE_INDEX = "gb_sed_idx";
@@ -20,6 +22,7 @@ module Archivio {
     const KEY_PROP_SUONO_SNAP = "gb_prop_suono";
     const KEY_PROP_VIBR_SNAP = "gb_prop_vibr";
     const KEY_PAGINE = "gb_pagine";
+    const KEY_AVVISO_321 = "avviso321";
 
     public const PROP_SUONO = "avvisoSuono";
     public const PROP_VIBR = "avvisoVibrazione";
@@ -80,7 +83,9 @@ module Archivio {
         if (esercizi.size() == 0) {
             return schedaDiRiserva();
         }
-        return new Scheda(id, titolo, conRisc, conRiposo, esercizi);
+        var sch = new Scheda(id, titolo, conRisc, conRiposo, esercizi);
+        sch.obiettivoSec = leggiObiettivoSec(d);
+        return sch;
     }
 
     function schedaDiRiserva() as Scheda {
@@ -276,6 +281,16 @@ module Archivio {
         Storage.setValue(KEY_PROP_VIBR_SNAP, attivo);
     }
 
+    //! Tick 3-2-1 alla fine del recupero (solo dal menu dell'orologio rettangolare; predefinito si').
+    public function leggiAvviso321() as Boolean {
+        var val = leggiBoolStorage(KEY_AVVISO_321);
+        return (val != null) ? val : true;
+    }
+
+    public function salvaAvviso321(attivo as Boolean) as Void {
+        Storage.setValue(KEY_AVVISO_321, attivo);
+    }
+
     //! Chiamata da AppBase.onSettingsChanged() quando l'utente cambia le impostazioni da Garmin Connect.
     public function sincronizzaImpostazioniDaConnect() as Void {
         var pSuono = leggiBoolProperty(PROP_SUONO);
@@ -314,6 +329,7 @@ module Archivio {
         Storage.deleteValue(KEY_AVVISO_VIBR);
         Storage.deleteValue(KEY_PROP_SUONO_SNAP);
         Storage.deleteValue(KEY_PROP_VIBR_SNAP);
+        Storage.deleteValue(KEY_AVVISO_321);
         scriviBoolProperty(PROP_SUONO, true);
         scriviBoolProperty(PROP_VIBR, true);
     }
@@ -375,14 +391,19 @@ module Archivio {
             if (esercizi.size() == 0) {
                 continue;
             }
-            out.add({
+            var sedutaPulita = {
                 "id" => leggiStringa(d, "id", "seduta_" + (i + 1).toString()),
                 "titolo" => leggiStringa(d, "titolo", "Seduta " + (i + 1).toString()),
                 "oggi" => leggiBool(d, "oggi", i == 0),
                 "riscaldamento" => leggiRiscaldamento(d),
                 "riposoTraEsercizi" => leggiBool(d, "riposoTraEsercizi", false),
                 "esercizi" => esercizi
-            } as Dictionary);
+            } as Dictionary;
+            var ob = leggiObiettivoSec(d);
+            if (ob > 0) {
+                sedutaPulita["obiettivoSec"] = ob;
+            }
+            out.add(sedutaPulita);
         }
         return out;
     }
@@ -399,7 +420,18 @@ module Archivio {
                 var ed = esArr[j] as Dictionary;
                 totSer += leggiNumero(ed, "serie", 1);
             }
-            Storage.setValue(KEY_SEDUTA_PREFIX + i.toString(), sd as Storage.ValueType);
+            var daSalvare = sd;
+            if (sd.hasKey("obiettivoSec") && leggiObiettivoSec(sd) <= 0) {
+                daSalvare = {
+                    "id" => leggiStringa(sd, "id", "sed_" + i.toString()),
+                    "titolo" => leggiStringa(sd, "titolo", "Seduta"),
+                    "oggi" => leggiBool(sd, "oggi", i == 0),
+                    "riscaldamento" => leggiRiscaldamento(sd),
+                    "riposoTraEsercizi" => leggiBool(sd, "riposoTraEsercizi", false),
+                    "esercizi" => esArr
+                } as Dictionary;
+            }
+            Storage.setValue(KEY_SEDUTA_PREFIX + i.toString(), daSalvare as Storage.ValueType);
             var meta = {
                 "id" => leggiStringa(sd, "id", "sed_" + i.toString()),
                 "titolo" => leggiStringa(sd, "titolo", "Seduta"),
@@ -512,6 +544,22 @@ module Archivio {
             "giri" => cfg.giri,
             "movimenti" => cfg.movimenti
         });
+    }
+
+    // ---------- EMOM / AMRAP ----------
+
+    public function caricaMinuti(nome as String) as Number {
+        var chiave = nome.equals("EMOM") ? KEY_MIN_EMOM : KEY_MIN_AMRAP;
+        var raw = Storage.getValue(chiave);
+        if (raw instanceof Number) {
+            return Crossfit.limita(raw as Number);
+        }
+        return Crossfit.minutiBase(nome);
+    }
+
+    public function salvaMinuti(nome as String, minuti as Number) as Void {
+        var chiave = nome.equals("EMOM") ? KEY_MIN_EMOM : KEY_MIN_AMRAP;
+        Storage.setValue(chiave, Crossfit.limita(minuti));
     }
 
     // ---------- Coda risultati da inviare (F2) ----------
@@ -640,6 +688,12 @@ module Archivio {
             return v as Boolean;
         }
         return def;
+    }
+
+    //! Legge "obiettivoSec" dal JSON: valido solo tra 60 e 21600 secondi, altrimenti 0.
+    public function leggiObiettivoSec(d as Dictionary) as Number {
+        var v = leggiNumero(d, "obiettivoSec", 0);
+        return (v >= 60 && v <= 21600) ? v : 0;
     }
 
     //! Legge il campo "riscaldamento" dal JSON del server (booleano, oppure oggetto stile Wear OS).

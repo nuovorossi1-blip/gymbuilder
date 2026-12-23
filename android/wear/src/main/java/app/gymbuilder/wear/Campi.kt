@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -33,6 +32,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -269,11 +270,220 @@ private fun testoDi(c: Campo, s: Stato): String = when (c) {
     else -> ""
 }
 
+// ---- Schermate disegnate (22/12, misure dei disegni approvati in unita' 454) ----
+
+private fun battitoTesto(s: Stato): String = (s.battito ?: s.battitoProvvisorio)?.toString() ?: "--"
+
+/** Serie in corso: "2/4" (solo il numero senza totali). */
+internal fun serieTesto(s: Stato): String =
+    if (s.senzaTotali) "${s.serie}" else "${minOf(s.serie, s.serieEsercizio)}/${s.serieEsercizio}"
+
+/** Ripetizioni inserite, altrimenti il testo della scheda. */
+internal fun ripetizioniTesto(s: Stato): String =
+    s.ripetizioniInserite?.toString() ?: s.ripetizioni.trim().ifEmpty { "--" }
+
+/** Peso in kg (inserito o della scheda); null se manca. */
+internal fun pesoTesto(s: Stato): String? = testoDi(Campo.PESO, s).takeIf { it != "—" }
+
+/**
+ * Riga in alto: "IN PAUSA" (e in pausa niente sotto y 330), oppure la scritta di stato durante
+ * recupero/riposo o con un avviso, altrimenti l'ora.
+ */
+internal fun Tela.testata(s: Stato, ora: String, testa: String?, cy: Float = 24f, dim: Float = 24f) {
+    if (s.inPausa) {
+        limiteY = 330f
+        lbl("IN PAUSA", 227f, cy, dim, TC.ARANCIO)
+    } else if (testa != null && (s.avviso != null || s.fase == Fase.RECUPERO || s.fase == Fase.RIPOSO)) {
+        val rosso = s.avviso != null || (s.fase == Fase.RECUPERO && s.recuperoSec <= 3)
+        lbl(testa, 227f, cy, dim, if (rosso) TC.ROSSO else TC.ARANCIO, wmax = 230f)
+    } else {
+        lbl(ora, 227f, cy, dim, TC.ORAC)
+    }
+}
+
+/** Angolo della tacca sull'arco (animato come l'arco di oggi), null senza battito. */
+@Composable
+private fun angoloTacca(s: Stato): Float? {
+    val pos = Fisiologia.posizioneLancetta(s.battito, s.fcMax, s.fcRiposo)
+    val bersaglio = pos?.let { (z, f) -> Tela.ARCO_INIZIO - z * Tela.ARCO_PASSO - f * Tela.ARCO_SEGMENTO }
+    var ultimo by remember { mutableStateOf<Float?>(null) }
+    val animato by animateFloatAsState(
+        targetValue = bersaglio ?: ultimo ?: 90f,
+        animationSpec = tween(durationMillis = if (ultimo == null) 0 else 300, easing = FastOutSlowInEasing),
+        label = "tacca",
+    )
+    SideEffect { if (bersaglio != null) ultimo = bersaglio }
+    return if (bersaglio == null) null else animato
+}
+
+/** Durante la serie. Il doppio tocco lo gestisce la pagina che la contiene. */
+@Composable
+internal fun SchermataSerie(s: Stato, testa: String? = null) {
+    val ora = oraAdesso()
+    val angolo = angoloTacca(s)
+    val serie = serieTesto(s)
+    val rip = ripetizioniTesto(s)
+    val kg = pesoTesto(s)
+    val bpm = battitoTesto(s)
+    val nome = s.esercizio.orEmpty()
+    val nomeMaiusc = nome.uppercase()
+    val lungo = nomeMaiusc.length > 18
+    SchermataTela(
+        "$nome, serie $serie, ripetizioni $rip, peso ${kg ?: "--"} kg, battito $bpm",
+        disegna = {
+            if (lungo) {
+                testata(s, ora, testa, cy = 20f)
+                nomeDueRighe(nomeMaiusc, 227f, cy1 = 56f, cy2 = 81f, cyUna = 59f, cap = 20f, wmax = 270f)
+                val cx = centroSerie(serie, 48f)
+                lbl("SERIE", cx, 117f, 26.7f, col = TC.ETICHETTA)
+                num(serie, cx, 160f, 48f, wmax = 129f)
+                rigaV(227f, 110f, 184f)
+                lbl("RIPETIZIONI", 324.5f, 117f, 26.7f, col = TC.ETICHETTA, wmax = 185f)
+                num(rip, 324.5f, 160f, 48f, wmax = 160f)
+                if (!s.senzaTotali) barraSerie(32f, 422f, 204f, 225f, s.serieEsercizio, LogicaTela.serieFatteBarra(s.serieSegnate, s.indiceEsercizio))
+            } else {
+                testata(s, ora, testa)
+                nome(nomeMaiusc, 227f, 61f, 28f, 300f)
+                val cx = centroSerie(serie, 53f)
+                lbl("SERIE", cx, 113f, 26.7f, col = TC.ETICHETTA)
+                num(serie, cx, 158f, 53f, wmax = 129f)
+                rigaV(227f, 100f, 186f)
+                lbl("RIPETIZIONI", 324.5f, 113f, 26.7f, col = TC.ETICHETTA, wmax = 185f)
+                num(rip, 324.5f, 158f, 53f, wmax = 160f)
+                if (!s.senzaTotali) barraSerie(32f, 422f, 206f, 228f, s.serieEsercizio, LogicaTela.serieFatteBarra(s.serieSegnate, s.indiceEsercizio))
+            }
+            if (kg != null) num(kg, 227f, if (lungo) 270f else 272f, 34f, TC.PESO, "KG")
+            numIcona(Icona.CUORE, bpm, 227f, 346f, 53f)
+            if (!s.inPausa) {
+                arcoZone(if (angolo == null) -1 else s.zona - 1, angolo)
+                indicatore("FATTA")
+            }
+        },
+    )
+}
+
+/** Pagina Totali: durata, kcal attive e totali, serie fatte. */
+@Composable
+private fun SchermataTotali(s: Stato, testa: String?) {
+    val ora = oraAdesso()
+    val attive = s.calorieAttive?.toString() ?: "--"
+    val totali = s.calorieTotali?.toString() ?: "--"
+    val fatte = if (s.formato == "amrap") "${s.giri}" else if (s.senzaTotali) "${s.serieFatte}" else "${s.serieFatte}/${s.totaleSerie}"
+    val tempo = durata(s.trascorsoSec)
+    if (s.obiettivoSec != null) {
+        SchermataSfida(s, testa, ora, attive, totali, fatte, tempo, s.obiettivoSec)
+        return
+    }
+    SchermataTela("Durata $tempo, kcal attive $attive, kcal totali $totali, serie fatte $fatte", disegna = {
+        testata(s, ora, testa)
+        lbl("DURATA", 227f, 54f, 28f, col = TC.ETICHETTA)
+        num(tempo, 227f, 112f, 64f, fisso = true)
+        if (!s.senzaTotali && s.formato != "amrap" && s.totaleSerie > 0) barraPiena(32f, 422f, 156f, 178f, s.serieFatte.toFloat() / s.totaleSerie, TC.ARANCIO)
+        lbl("ATT", 129.5f, 208f, 28f, col = TC.ETICHETTA)
+        numIcona(Icona.FIAMMA, attive, 129.5f, 260f, 53f, wmax = 172f)
+        rigaV(227f, 194f, 290f)
+        lbl("TOT", 324.5f, 208f, 28f, col = TC.ETICHETTA)
+        num(totali, 324.5f, 260f, 53f, wmax = 165f)
+        lbl(when (s.formato) { "amrap" -> "GIRI FATTI"; "emom" -> "MINUTI FATTI"; else -> "SERIE FATTE" }, 227f, 322f, 28f, col = TC.ETICHETTA)
+        num(fatte, 227f, 376f, 52f)
+    })
+}
+
+/** Pagina Totali con l'obiettivo: barra delle serie fatte e tacca dello sfidante che avanza col tempo. */
+@Composable
+private fun SchermataSfida(
+    s: Stato, testa: String?, ora: String, attive: String, totali: String, fatte: String, tempo: String, obiettivoSec: Int,
+) {
+    val vista = Sfida.vista(s.serieFatte, s.totaleSerie, s.trascorsoSec, obiettivoSec)
+    val obiettivo = Sfida.testoTempo(obiettivoSec)
+    val scarto = Sfida.testoTempo(vista.scartoSec)
+    val verso = if (vista.avanti) "AVANTI" else "INDIETRO"
+    val colore = if (vista.avanti) TC.VERDE else TC.ROSSO
+    SchermataTela(
+        "Durata $tempo, obiettivo $obiettivo, ${verso.lowercase()} di $scarto, kcal attive $attive, kcal totali $totali, serie fatte $fatte",
+        disegna = {
+            testata(s, ora, testa, cy = 22f)
+            lblDue("OBIETTIVO ", obiettivo, 227f, 47f, 26.7f, TC.ETICHETTA, TC.ARANCIO)
+            num(tempo, 227f, 98.5f, 62f, fisso = true)
+            barraPiena(32f, 422f, 154f, 176f, vista.fatto, colore)
+            tacca((32f + 390f * vista.sfidante).coerceIn(34.5f, 419.5f))
+            lbl("ATT", 129.5f, 208f, 28f, col = TC.ETICHETTA)
+            numIcona(Icona.FIAMMA, attive, 129.5f, 259f, 53f, wmax = 172f)
+            rigaV(227f, 193f, 291f)
+            lbl("TOT", 324.5f, 208f, 28f, col = TC.ETICHETTA)
+            num(totali, 324.5f, 259f, 53f, wmax = 165f)
+            lbl("SERIE", 155f, 322f, 28f, col = TC.ETICHETTA)
+            lbl(verso, 303f, 322f, 28f, col = TC.ETICHETTA)
+            num(fatte, 155f, 366f, 42f, TC.BIANCO, wmax = 130f)
+            rigaV(227f, 308f, 392f)
+            num(scarto, 303f, 366f, 42f, colore, wmax = 135f)
+        },
+    )
+}
+
+/** Pagina Battito: attuale, media, massima, zona attuale col suo tempo. */
+@Composable
+private fun SchermataBattito(s: Stato, testa: String?) {
+    val ora = oraAdesso()
+    val angolo = angoloTacca(s)
+    val bpm = battitoTesto(s)
+    val media = s.battitoMedio?.toString() ?: "--"
+    val massimo = s.battitoMax?.toString() ?: "--"
+    val zona = s.zona.takeIf { it in 1..5 }
+    val nomeZona = zona?.let { Fisiologia.nomiZone[it - 1].uppercase() } ?: "ZONA"
+    val tempoZona = zona?.let { minSec(s.secondiPerZona[it - 1]) } ?: "--"
+    SchermataTela("Battito $bpm, media $media, massima $massimo, $nomeZona $tempoZona", disegna = {
+        testata(s, ora, testa)
+        numIcona(Icona.CUORE, bpm, 227f, 95f, 66f)
+        val quota = if (s.fcMax > 0) (s.battito ?: 0).toFloat() / s.fcMax else 0f
+        barraPiena(32f, 422f, 145f, 167f, quota, zona?.let { TC.ZONE[it - 1] } ?: TC.BORDO)
+        lbl("MEDIA", 129.5f, 199f, 28f, col = TC.ETICHETTA)
+        num(media, 129.5f, 249f, 53f)
+        rigaV(227f, 184f, 282f)
+        lbl("MASSIMA", 324.5f, 199f, 28f, col = TC.ETICHETTA)
+        num(massimo, 324.5f, 249f, 53f)
+        lbl(nomeZona, 227f, 311f, 26.7f, col = TC.ETICHETTA)
+        num(tempoZona, 227f, 361f, 52f)
+        if (!s.inPausa) arcoZone(if (angolo == null) -1 else s.zona - 1, angolo)
+    })
+}
+
+/** Pagina Zone: le 5 zone con barra, percentuale e tempo; la zona attuale nel riquadro. */
+@Composable
+private fun SchermataZone(s: Stato, testa: String?) {
+    val ora = oraAdesso()
+    val bpm = battitoTesto(s)
+    val percento = LogicaTela.percentuali(s.secondiPerZona)
+    val descrizione = "Battito $bpm. " + (4 downTo 0).joinToString(", ") {
+        "${Fisiologia.nomiZone[it]} ${percento[it]}% ${minSec(s.secondiPerZona[it])}"
+    }
+    SchermataTela(descrizione, disegna = {
+        testata(s, ora, testa)
+        numIcona(Icona.CUORE, bpm, 227f, 62f, 41f)
+        riga(76f, 378f, 94f)
+        for (z in 4 downTo 0) {
+            val cy = 128f + (4 - z) * 54f
+            val attiva = s.zona == z + 1
+            val colore = TC.ZONE[z]
+            if (attiva) contorno(56f, cy - 26f, 400f, cy + 26f, colore, 2f)
+            rettangolo(66f, cy - 17f, 72f, cy + 17f, colore)
+            lbl(Fisiologia.nomiZone[z].uppercase(), 84f, cy - 9f, 18.3f, if (attiva) TC.BIANCO else TC.ORAC, Allinea.SINISTRA)
+            rettangolo(84f, cy + 6f, 84f + 142f * percento[z] / 100f, cy + 17f, colore)
+            contorno(84f, cy + 6f, 226f, cy + 17f, if (attiva) TC.BORDO else TC.BORDO_SPENTO, 1.5f)
+            num("${percento[z]}%", 298f, cy, 22f, if (attiva) TC.NUMERI else TC.ORAC, wmax = 62f, al = Allinea.DESTRA)
+            num(minSec(s.secondiPerZona[z]), 388f, cy, 28f, wmax = 82f, al = Allinea.DESTRA)
+        }
+    })
+}
+
 /** Disegna una pagina con 1-6 campi: tutti i numeri della pagina hanno la STESSA grandezza. */
 @Composable
-fun PaginaDati(pagina: Pagina, s: Stato, onInserisci: () -> Unit = {}, testa: String? = null, etichettaTimer: String? = null, onDoppio: () -> Unit = {}) {
+fun PaginaDati(pagina: Pagina, s: Stato, testa: String? = null, etichettaTimer: String? = null, onDoppio: () -> Unit = {}) {
+    // Le pagine standard hanno la loro schermata disegnata (22/12); quelle personalizzate restano a campi.
+    if (pagina == Pagine.predefinite[1]) { SchermataTotali(s, testa); return }
+    if (pagina == Pagine.predefinite[3]) { SchermataBattito(s, testa); return }
     if (pagina.campi.size == 1 && pagina.campi[0] == Campo.ZONE) { PaginaZone(s, onDoppio, testa); return }
-    if (pagina.campi.size == 1 && pagina.campi[0] == Campo.INSERISCI) { PaginaInserisci(s, ultima = false); return }
+    if (pagina.campi.size == 1 && pagina.campi[0] == Campo.INSERISCI) { PaginaInserisci(s, testa = testa); return }
     if (pagina.campi.size == 1 && pagina.campi[0] == Campo.RIEPILOGO) { PaginaRiepilogo(s); return }
     // Zone e inserimento sono pagine intere: in una pagina a piu' campi diventano zona e scheda.
     val c = Disposizione.ordina(pagina.campi.map { when (it) { Campo.ZONE -> Campo.ZONA; Campo.INSERISCI -> Campo.RIPETIZIONI; Campo.RIEPILOGO -> Campo.SERIE; else -> it } })
@@ -282,7 +492,7 @@ fun PaginaDati(pagina: Pagina, s: Stato, onInserisci: () -> Unit = {}, testa: St
     // Stile Garmin (scelta utente 11/12 22:05, dopo aver visto la versione "tonda"): righe e colonne divise da
     // linee sottili, nessun riquadro arrotondato, numeri tutti della stessa grandezza nella pagina.
     // Dalla prova restano: margini in proporzione allo schermo, scritte che non si tagliano, zone ad arco in basso.
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
         val scala = LocalDensity.current.fontScale.coerceAtLeast(0.8f)
         val tondo = androidx.compose.ui.platform.LocalConfiguration.current.isScreenRound
         val W = maxWidth.value
@@ -338,14 +548,7 @@ fun PaginaDati(pagina: Pagina, s: Stato, onInserisci: () -> Unit = {}, testa: St
                     riga.forEachIndexed { k, i ->
                         if (k > 0) Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = 6.dp).background(G.bordo))
                         val campo = c.getOrNull(i) ?: Campo.ORA
-                        val tocca = campo == Campo.RIPETIZIONI || campo == Campo.PESO
-                        Box(
-                            Modifier.weight(1f).fillMaxHeight().then(
-                                if (tocca) Modifier.pointerInput(Unit) { detectTapGestures(onTap = { onInserisci() }, onDoubleTap = { onDoppio() }) }
-                                else Modifier,
-                            ),
-                            contentAlignment = Alignment.Center,
-                        ) {
+                        Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
                             if (campo == Campo.BATTITO) Battito(s, numeroRiga, etichetta)
                             else Valore(campo, s, numeroRiga, etichetta, scala, etichettaTimer, padEtichettaExtra)
                         }
@@ -474,8 +677,8 @@ private fun Valore(
             if (s.fase == Fase.RECUPERO) "PROSSIMO" else "ESERCIZIO", s.esercizio ?: "Libero", G.testo,
         )
         Campo.ZONA -> Triple("ZONA", if (s.zona > 0) "Z${s.zona}" else "—", G.testo)
-        Campo.CALORIE_TOTALI -> Triple("KCAL TOT.", s.calorieTotali?.toString() ?: "—", G.testo)
-        Campo.CALORIE_ATTIVE -> Triple("KCAL ATT.", s.calorieAttive?.toString() ?: "—", G.testo)
+        Campo.CALORIE_TOTALI -> Triple("TOT", s.calorieTotali?.toString() ?: "—", G.testo)
+        Campo.CALORIE_ATTIVE -> Triple("ATT", s.calorieAttive?.toString() ?: "—", G.testo)
         Campo.DISTANZA -> Triple("KM", distanzaTesto(s.distanzaM), G.testo)
         Campo.VELOCITA -> Triple(if (s.attivita == "bici") "KM/H" else "MIN/KM", velocitaTesto(s.velocitaMs, s.attivita), G.testo)
         Campo.ORA -> Triple("ORA", formatoOra.format(Date()), G.testo)
@@ -484,13 +687,13 @@ private fun Valore(
     val testuale = campo == Campo.ESERCIZIO || campo == Campo.SCHEDA
     val eCalorie = campo == Campo.CALORIE_TOTALI || campo == Campo.CALORIE_ATTIVE
     Column(Modifier.padding(vertical = 3.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)) {
-        Text(nome, style = G.etichetta(etichetta, if (eCalorie) G.testo else G.testoTenue), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 4.dp + padEtichettaExtra))
+        Text(nome, style = G.etichetta(etichetta, G.testoTenue), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 4.dp + padEtichettaExtra))
         if (eCalorie) {
-            TestoCalorie(valore, numero, coloreFiamma = if (campo == Campo.CALORIE_TOTALI) G.calorieTotali else G.calorie, modifier = Modifier.padding(horizontal = 4.dp))
+            TestoCalorie(valore, numero, coloreFiamma = if (campo == Campo.CALORIE_TOTALI) G.calorieTotali else G.calorie, modifier = Modifier.padding(horizontal = 4.dp), stile = G::numeroMedio)
         } else {
             Text(
                 valore,
-                style = G.numero(if (testuale) maxOf(numero.value * 0.78f, 14f / scala).sp else numero, colore),
+                style = G.numeroMedio(if (testuale) maxOf(numero.value * 0.78f, 14f / scala).sp else numero, colore),
                 textAlign = TextAlign.Center,
                 maxLines = if (testuale) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
@@ -503,82 +706,17 @@ private fun Valore(
 /** Cuore rosso e numero bianco anche con dato provvisorio o assente. */
 @Composable
 private fun Battito(s: Stato, numero: TextUnit, etichetta: TextUnit) {
-    TestoBattito((s.battito ?: s.battitoProvvisorio)?.toString() ?: "—", numero)
+    TestoBattito((s.battito ?: s.battitoProvvisorio)?.toString() ?: "—", numero, G::numeroMedio)
 }
 
-/**
- * Pagina delle zone cardiache: battito attuale e medio, poi le 5 zone dalla piu' alta alla piu'
- * bassa con nome, barra del tempo passato e la zona attuale evidenziata.
- */
-/**
- * Pagina battito come la foto di riferimento (richiesta utente 11/12, misure di Neon giro 5): ora in alto,
- * FC media | FC max affiancati, battito grande, cuore e tempo nella zona attuale, arco delle 5 zone in basso.
- * Un tocco alterna con il dettaglio dei tempi per zona.
- */
+/** Pagina zone: un tocco alterna l'elenco delle zone con la schermata Battito. */
 @Composable
 private fun PaginaZone(s: Stato, onDoppio: () -> Unit = {}, testa: String? = null) {
     var dettaglio by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
-    Box(Modifier.fillMaxSize().pointerInput(Unit) {
+    Box(Modifier.fillMaxSize().background(Color.Black).pointerInput(Unit) {
         detectTapGestures(onTap = { dettaglio = !dettaglio }, onDoubleTap = { onDoppio() })
     }) {
-        if (dettaglio) PaginaBattito(s, testa = testa) else PaginaZoneDettaglio(s, testa = testa)
-    }
-}
-
-@Composable
-fun PaginaBattito(s: Stato, testa: String? = null) {
-    val conf = androidx.compose.ui.platform.LocalConfiguration.current
-    val formatoOra = remember { SimpleDateFormat("HH:mm", Locale.ITALY) }
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val W = maxWidth.value
-        val tondo = conf.isScreenRound
-        if (tondo) ArcoZone(s, seg = 32.8f, buco = 6f, spessoDp = 5.5f, triAltezzaDp = 8.5f, triBaseDp = 10f)
-        val oraSize = spFisso((W * 0.056f).coerceIn(10.5f, 13f))
-        val etSize = spFisso((W * 0.048f).coerceIn(9.5f, 11f))
-        val boxNumSize = spFisso((W * 0.105f).coerceIn(19f, 24f))
-        val hrSize = spFisso((W * 0.27f).coerceIn(44f, 60f))
-        val cuoreSize = spFisso((W * 0.085f).coerceIn(16f, 20f))
-        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.fillMaxWidth().height((W * 0.14f).dp).padding(horizontal = (W * 0.20f).dp), contentAlignment = Alignment.BottomCenter) {
-                val coloreTesta = when {
-                    testa == null -> G.testo
-                    s.fase == Fase.RECUPERO && !s.inPausa && s.recuperoSec <= 3 -> G.errore
-                    else -> G.oro
-                }
-                val oraOra = oraAdesso()
-                Text(
-                    if (testa != null) "$oraOra · $testa" else oraOra,
-                    style = G.etichetta(if (testa != null) etSize else oraSize, coloreTesta),
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Row(Modifier.fillMaxWidth().height((W * 0.24f).dp).padding(horizontal = (W * 0.12f).dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                for ((nome, v) in listOf("FC media" to s.battitoMedio, "FC max" to s.battitoMax)) {
-                    Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(4.dp)).background(G.riquadro),
-                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                        Text(nome, style = G.etichetta(etSize, G.testo), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(v?.toString() ?: "—", style = G.numero(boxNumSize, G.testo), maxLines = 1)
-                    }
-                }
-            }
-            Column(
-                Modifier.weight(1f).fillMaxWidth().padding(bottom = (W * 0.11f).dp, start = (W * 0.12f).dp, end = (W * 0.12f).dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                val prov = s.battito == null && s.battitoProvvisorio != null
-                Text((s.battito ?: s.battitoProvvisorio)?.toString() ?: "—", style = G.numero(hrSize, G.testo), maxLines = 1)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Cuore(with(LocalDensity.current) { cuoreSize.toDp() }, Modifier.padding(end = 2.dp))
-                    Text(
-                        if (s.zona > 0) "${Fisiologia.nomiZone[s.zona - 1]} · ${minSec(s.secondiPerZona[s.zona - 1])}"
-                        else if (prov) "ultimo"
-                        else "bpm",
-                        style = G.etichetta(etSize, G.testo), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
+        if (dettaglio) SchermataBattito(s, testa) else PaginaZoneDettaglio(s, testa = testa)
     }
 }
 
@@ -594,6 +732,7 @@ internal fun zonaConPiuTempo(secondiPerZona: List<Long>): Int {
 
 @Composable
 fun PaginaZoneDettaglio(s: Stato, evidenziaPiuTempo: Boolean = false, testa: String? = null) {
+    if (!evidenziaPiuTempo) { SchermataZone(s, testa); return }
     val limiti = Fisiologia.limitiZone(s.fcMax, s.fcRiposo)
     val tot = s.secondiPerZona.sum().coerceAtLeast(1)
     val indiceMax = if (evidenziaPiuTempo) zonaConPiuTempo(s.secondiPerZona) else -1
@@ -691,53 +830,37 @@ private fun minSec(sec: Long): String = if (sec >= 3600) durata(sec) else "%d:%0
 
 /**
  * Ripetizioni e peso della serie (FACOLTATIVI, richiesta utente 11/12): vuoti finche' non li tocchi;
- * il primo tocco prende il valore della scheda. [ultima] = correggi la serie appena salvata.
+ * il primo tocco prende il valore della scheda.
  */
 @Composable
-fun PaginaInserisci(s: Stato, ultima: Boolean) {
-    val u = s.ultimaSerie
-    val rip = if (ultima) u?.ripetizioni else s.ripetizioniInserite
-    val kg = if (ultima) u?.pesoKg else s.pesoInserito
-    val titolo = if (ultima) {
-        if (s.aTempo) "GIRO FATTO ${u?.serie ?: ""}" else "SERIE FATTA ${u?.serie ?: ""}"
-    } else {
-        if (s.senzaTotali) "SERIE ${s.serie}" else "${if (s.aTempo) "GIRO" else "SERIE"} ${minOf(s.serie, s.serieEsercizio)} DI ${s.serieEsercizio}"
-    }
-    val scheda = if (ultima) "" else listOf(s.ripetizioni, s.carico).filter { it.isNotBlank() }.joinToString(" · ")
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val W = maxWidth.value
-        val H = maxHeight.value
-        val btn = minOf(W * 0.19f, H * 0.24f).coerceIn(30f, 38f)
-        val etSize = spFisso((W * 0.05f).coerceIn(9.5f, 11f))
-        val valSize = spFisso((W * 0.13f).coerceIn(20f, 26f))
-        Column(
-            Modifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
-        ) {
-            Text(titolo, style = G.etichetta(spFisso((W * 0.055f).coerceIn(10f, 12f)), G.oro), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(if (scheda.isNotBlank()) "scheda $scheda" else "facoltativi", style = G.etichetta(etSize), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            RigaValore("RIPETIZIONI", rip?.toString() ?: "—", btn, etSize, valSize,
-                { Sessione.comando(Comando.Ripetizioni(-1, ultima)) }, { Sessione.comando(Comando.Ripetizioni(+1, ultima)) })
-            RigaValore("PESO KG", kg?.let { Registro.peso(it) } ?: "—", btn, etSize, valSize,
-                { Sessione.comando(Comando.Peso(-1, ultima)) }, { Sessione.comando(Comando.Peso(+1, ultima)) })
-        }
-    }
-}
-
-@Composable
-private fun RigaValore(etichetta: String, valore: String, btnDp: Float, etSize: TextUnit, valSize: TextUnit, meno: () -> Unit, piu: () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(etichetta, style = G.etichetta(etSize), maxLines = 1)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Box(Modifier.size(btnDp.dp).clip(CircleShape).background(G.riquadro2).clickable(onClick = meno), contentAlignment = Alignment.Center) {
-                Text("−", style = G.numero(spFisso(btnDp * 0.56f), G.oro), maxLines = 1)
-            }
-            Text(valore, style = G.numero(valSize), textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.widthIn(min = 52.dp))
-            Box(Modifier.size(btnDp.dp).clip(CircleShape).background(G.riquadro2).clickable(onClick = piu), contentAlignment = Alignment.Center) {
-                Text("+", style = G.numero(spFisso(btnDp * 0.56f), G.oro), maxLines = 1)
-            }
-        }
+fun PaginaInserisci(
+    s: Stato,
+    testa: String? = null,
+) {
+    val ora = oraAdesso()
+    val rip = s.ripetizioniInserite?.toString() ?: "--"
+    val kg = s.pesoInserito?.let { Registro.peso(it) } ?: "--"
+    val titolo = if (s.senzaTotali) "SERIE ${s.serie}" else "${if (s.aTempo) "GIRO" else "SERIE"} ${minOf(s.serie, s.serieEsercizio)} DI ${s.serieEsercizio}"
+    SchermataTela(
+        "$titolo, ripetizioni $rip, peso $kg kg",
+        disegna = {
+            testata(s, ora, testa, 28f, 17f)
+            nome(titolo, 227f, 60f, 22f, 225f)
+            lbl("RIPETIZIONI", 227f, 102f, 22f, TC.ETICHETTA)
+            num(rip, 227f, 152f, 60f)
+            cerchioSegno(90f, 152f, 38f, piu = false)
+            cerchioSegno(364f, 152f, 38f, piu = true)
+            riga(60f, 394f, 202f)
+            lbl("PESO KG", 227f, 228f, 22f, TC.ETICHETTA)
+            num(kg, 227f, 278f, 60f, wmax = 190f)
+            cerchioSegno(90f, 278f, 38f, piu = false)
+            cerchioSegno(364f, 278f, 38f, piu = true)
+        },
+    ) {
+        AreaTela(44, 106, 136, 198, Modifier.clickable { Sessione.comando(Comando.Ripetizioni(-1)) }.semantics { contentDescription = "Meno ripetizioni" })
+        AreaTela(318, 106, 410, 198, Modifier.clickable { Sessione.comando(Comando.Ripetizioni(+1)) }.semantics { contentDescription = "Piu' ripetizioni" })
+        AreaTela(44, 232, 136, 324, Modifier.clickable { Sessione.comando(Comando.Peso(-1)) }.semantics { contentDescription = "Meno peso" })
+        AreaTela(318, 232, 410, 324, Modifier.clickable { Sessione.comando(Comando.Peso(+1)) }.semantics { contentDescription = "Piu' peso" })
     }
 }
 
@@ -769,7 +892,7 @@ private fun PaginaRiepilogo(s: Stato) {
             riga("Kcal attive", s.calorieAttive?.toString() ?: "—", conFiamma = true)
             riga("Kcal totali", s.calorieTotali?.toString() ?: "—", conFiamma = true, coloreFiamma = G.calorieTotali)
             riga("FC med/max", "${s.battitoMedio ?: "—"} / ${s.battitoMax ?: "—"}", G.testo)
-            riga("Serie", if (s.senzaTotali) "${s.serieFatte}" else "${s.serieFatte}/${s.totaleSerie}", G.testo, estremo = totZone == 0L)
+            riga(Crossfit.nomeSerie(s.formato), if (s.formato == "amrap") "${s.giri}" else if (s.senzaTotali) "${s.serieFatte}" else "${s.serieFatte}/${s.totaleSerie}", G.testo, estremo = totZone == 0L)
             if (totZone > 0L) {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = if (tondo) (W * 0.19f).dp else 12.dp).padding(top = 2.dp)

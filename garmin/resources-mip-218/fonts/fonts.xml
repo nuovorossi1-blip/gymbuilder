@@ -44,4 +44,34 @@
     <font id="mip_num_medium_l6" filename="mip_num_medium_l6.fnt" antialias="false" />
     <font id="mip_num_hot_l6" filename="mip_num_hot_l6.fnt" antialias="false" />
     <font id="mip_num_thai_l6" filename="mip_num_thai_l6.fnt" antialias="false" />
+    <font id="tela_num_84" filename="tela_num_84.fnt" antialias="true" />
+    <font id="tela_num_72" filename="tela_num_72.fnt" antialias="true" />
+    <font id="tela_num_66" filename="tela_num_66.fnt" antialias="true" />
+    <font id="tela_num_62" filename="tela_num_62.fnt" antialias="true" />
+    <font id="tela_num_53" filename="tela_num_53.fnt" antialias="true" />
+    <font id="tela_num_48" filename="tela_num_48.fnt" antialias="true" />
+    <font id="tela_num_45" filename="tela_num_45.fnt" antialias="true" />
+    <font id="tela_num_41" filename="tela_num_41.fnt" antialias="true" />
+    <font id="tela_num_36" filename="tela_num_36.fnt" antialias="true" />
+    <font id="tela_num_34" filename="tela_num_34.fnt" antialias="true" />
+    <font id="tela_num_28" filename="tela_num_28.fnt" antialias="true" />
+    <font id="tela_txt_40" filename="tela_txt_40.fnt" antialias="true" />
+    <font id="tela_txt_30" filename="tela_txt_30.fnt" antialias="true" />
+    <font id="tela_txt_28" filename="tela_txt_28.fnt" antialias="true" />
+    <font id="tela_txt_26" filename="tela_txt_26.fnt" antialias="true" />
+    <font id="tela_txt_24" filename="tela_txt_24.fnt" antialias="true" />
+    <font id="tela_txt_22" filename="tela_txt_22.fnt" antialias="true" />
+    <font id="tela_txt_20" filename="tela_txt_20.fnt" antialias="true" />
+    <font id="tela_txt_17" filename="tela_txt_17.fnt" antialias="true" />
+    <font id="tela_txt_15" filename="tela_txt_15.fnt" antialias="true" />
+    <font id="tela_etic_20" filename="tela_etic_20.fnt" antialias="true" />
+    <font id="tela_etic_19" filename="tela_etic_19.fnt" antialias="true" />
+    <font id="tela_etic_17" filename="tela_etic_17.fnt" antialias="true" />
+    <font id="tela_etic_15" filename="tela_etic_15.fnt" antialias="true" />
+    <font id="tela_etic_13" filename="tela_etic_13.fnt" antialias="true" />
+    <font id="tela_cart_50" filename="tela_cart_50.fnt" antialias="true" />
+    <font id="tela_cart_44" filename="tela_cart_44.fnt" antialias="true" />
+    <font id="tela_cart_38" filename="tela_cart_38.fnt" antialias="true" />
+    <font id="tela_cart_32" filename="tela_cart_32.fnt" antialias="true" />
+    <font id="tela_conto" filename="tela_conto.fnt" antialias="true" />
 </fonts>

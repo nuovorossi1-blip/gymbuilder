@@ -1,13 +1,13 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import type { GeneratedWorkout } from '../types'
+import type { CompletedWorkout, GeneratedWorkout } from '../types'
 import {
   CAMPI, PAGINE_PREDEFINITE, VECCHIE_PAGINE_PREDEFINITE, aggiornaFcRiposo, blocchiConRisultato, blocchiDaSoloRisultato, cambiaRiquadri,
   contaAllenamentiUltimi10Giorni, fcMax, fcMaxProfilo, fcRiposo, fcRiposoProfilo, giaNelloStorico,
   kcalAttiveMinuto, leggiPagine, limitiZone, metabolismoBasale, migraPagine, notaOrologio, paDaGiorni, paDaSessioni10Giorni,
-  problemiPagine, salvaPagine, schedaPerOrologio, vo2Jackson, vo2Profilo, vo2Stimato, vo2Uth, zonaCardio,
-  type ProfiloOrologio, type RisultatoOrologio,
+  problemiPagine, salvaPagine, schedaPerOrologio, chiaveSfida, obiettivoSfida, stimaDurataSec, vo2Jackson, vo2Profilo, vo2Stimato, vo2Uth, zonaCardio,
+  type ProfiloOrologio, type RisultatoOrologio, type SchedaOrologio,
 } from './orologio'
 
 const gambe: GeneratedWorkout = {
@@ -335,5 +335,81 @@ describe('Cardio orologio: distanza nella nota', () => {
     expect(notaOrologio(risultato)).not.toContain(' km')
     expect(notaOrologio({ ...risultato, distanzaM: NaN })).not.toContain('NaN')
     expect(notaOrologio({ ...risultato, distanzaM: -1 })).not.toContain(' km')
+  })
+})
+
+// ---------- La sfida ----------
+
+function scheda(esercizi: { serie?: number; ripetizioni?: string; recuperoSec?: number; lavoroSec?: number }[]): SchedaOrologio {
+  return {
+    id: 's', titolo: 'Spinta A',
+    esercizi: esercizi.map((e, i) => ({
+      nome: `E${i}`, serie: 1, ripetizioni: '10', carico: '', recuperoSec: 0, id: `e${i}`, posizione: `0:${i}`, nota: '', ...e,
+    })),
+  }
+}
+
+function fatto(nome: string, durataSec: number, serieTotali = 3, serieFatte = serieTotali, notes?: string): CompletedWorkout {
+  const dati = JSON.stringify({ v: 1, id: 'x', durataSec, serieFatte, serieTotali })
+  return {
+    id: 'c', name: nome, mode: 'bodybuilding', duration_sec: durataSec, rating: null, completed_at: '2026-12-01T10:00:00Z',
+    blocks: [], notes: notes ?? `Orologio [dati-orologio]${dati}[/dati-orologio]`,
+  }
+}
+
+describe('la sfida', () => {
+  const tre = scheda([{ serie: 3, ripetizioni: '8-10', recuperoSec: 60 }])
+  const stima = 3 * 40 + 2 * 60
+
+  it('sceglie il miglior tempo, con nome scritto in modo diverso', () => {
+    const storico = [fatto('Spinta A', 900), fatto('  SPINTA    a ', 700), fatto('Tirata', 100)]
+    expect(chiaveSfida('  SPINTA    a ')).toBe('spinta a')
+    expect(obiettivoSfida(tre, 'Spinta A', storico)).toBe(700)
+  })
+
+  it('ignora incompleti, serie diverse, tempi sotto 60 s e note rovinate', () => {
+    const storico = [
+      fatto('Spinta A', 100, 3, 2), fatto('Spinta A', 110, 4), fatto('Spinta A', 59),
+      fatto('Spinta A', 120, 3, 3, '[dati-orologio]{rotto[/dati-orologio]'), fatto('Spinta A', 130, 3, 3, ''),
+    ]
+    expect(obiettivoSfida(tre, 'Spinta A', storico)).toBe(stima)
+  })
+
+  it('stima il lavoro dal testo delle ripetizioni', () => {
+    const una = (ripetizioni: string) => stimaDurataSec(scheda([{ ripetizioni, recuperoSec: 90 }]))
+    expect(una('8-10')).toBe(40)
+    expect(una('30 s')).toBe(30)
+    expect(una('30 sec')).toBe(30)
+    expect(una('30"')).toBe(30)
+    expect(una('2 min')).toBe(120)
+    expect(una('20 min')).toBe(600)
+    expect(una('a cedimento')).toBe(40)
+    expect(una('2')).toBe(15)
+    expect(una('50')).toBe(120)
+  })
+
+  it('conta riscaldamento e recuperi, senza l\'ultimo recupero', () => {
+    const s = scheda([{ serie: 2, recuperoSec: 60 }, { serie: 2, recuperoSec: 30 }])
+    expect(stimaDurataSec(s)).toBe(2 * 100 + 2 * 70 - 30)
+    expect(stimaDurataSec({ ...s, riscaldamento: { durataMin: 8, voci: [] } })).toBe(480 + 310)
+    expect(stimaDurataSec({ ...s, riscaldamento: { durataMin: 0, voci: [] } })).toBe(300 + 310)
+  })
+
+  it('tabata ha l\'obiettivo, metcon e scheda vuota no', () => {
+    const tabata: GeneratedWorkout = { ...gambe, blocks: [{
+      kind: 'metcon', title: 'Tabata', format: 'tabata', interval_sec: 20, rounds: 8,
+      exercises: [{ exercise_id: 'corda', name: 'Corda', role: 'metcon', muscle: null, sets: 8, reps: 'max', rest_sec: 10 }],
+    }] }
+    expect(schedaPerOrologio(tabata, 't').obiettivoSec).toBe(300 + 8 * 30 - 10)
+    expect(schedaPerOrologio(gambe, 'g').obiettivoSec).toBeUndefined()
+    expect(schedaPerOrologio({ ...gambe, blocks: [] }, 'v').obiettivoSec).toBeUndefined()
+    expect(obiettivoSfida(scheda([]), 'Spinta A', [fatto('Spinta A', 700, 0)])).toBeUndefined()
+  })
+
+  it('limita l\'obiettivo fra 60 e 21600 e usa lo storico passato alla scheda', () => {
+    expect(obiettivoSfida(scheda([{ ripetizioni: '1' }]), 'x', [])).toBe(60)
+    expect(obiettivoSfida(scheda([{ serie: 20, lavoroSec: 600, recuperoSec: 900 }]), 'x', [])).toBe(21600)
+    const solo = { ...gambe, blocks: [gambe.blocks[1]] }
+    expect(schedaPerOrologio(solo, 's', undefined, {}, [fatto('gambe', 1234, 5)]).obiettivoSec).toBe(1234)
   })
 })

@@ -2,12 +2,12 @@ import { describe, expect, it, vi } from 'vitest'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { StaticRouter } from 'react-router-dom/server'
-import { estraiDatiOrologio, giaNelloStorico, notaLeggibile, PAGINE_PREDEFINITE, VECCHIE_PAGINE_PREDEFINITE, type PaginaOrologio } from './orologio'
+import { estraiDatiOrologio, giaNelloStorico, notaLeggibile, schedaPerOrologio, PAGINE_PREDEFINITE, VECCHIE_PAGINE_PREDEFINITE, type PaginaOrologio } from './orologio'
 import { normalizzaCartella } from '../features/cartella/cartella'
 import { costruisciRiepilogo, formattaDataOraStorico, provenienzaStorico, riepilogoSerieStorico } from './riepilogo'
-import type { CompletedWorkout } from '../types'
+import type { CompletedWorkout, GeneratedWorkout } from '../types'
 // @ts-expect-error modulo JS serverless in api/
-import { createGarminHandler, fcMaxDaProfilo, paginePerOrologio, PAGINE_OROLOGIO_PREDEFINITE, sha256Hex } from '../../api/garmin.js'
+import { costruisciElencoSedute, createGarminHandler, esercizioPrescrittoDaGarmin, fcMaxDaProfilo, normalizzaEserciziGarmin, paginePerOrologio, PAGINE_OROLOGIO_PREDEFINITE, sha256Hex } from '../../api/garmin.js'
 
 vi.mock('./supabase', () => ({
   supabase: { auth: { getSession: async () => ({ data: { session: null } }) } },
@@ -799,6 +799,240 @@ describe('Server api/garmin.js (abbinamento, sicurezza, sedute, storico idempote
     expect(cw2.completed_at).toBe('2026-12-13T18:17:21.000Z')
     const d2 = estraiDatiOrologio(cw2.notes)
     expect(d2?.inizioMs).toBe((fineSec - 240) * 1000)
+  })
+
+  it('loggedReps e loggedWeightsKg su risultato Garmin: con campi, senza campi, array troppo lungo e valori non validi', async () => {
+    const fake = creaFakeSupabase()
+    const token = 'gettone-logged-serie-1234567890'
+    await fake.store.creaDispositivo({
+      user_id: 'user-a',
+      token_hash: sha256Hex(token),
+      nome: 'FR255M',
+      ultimo_uso: '2026-12-13T18:00:00.000Z',
+    })
+    const handler = createGarminHandler({ store: fake.store, verificaUtente: async () => null })
+
+    // 1) Con campi validi (inclusi null parziali -> fallback a repNum o 0) e pesi con massimo > 0
+    const rCon = creaRes()
+    await handler({
+      method: 'POST',
+      query: { azione: 'risultato' },
+      headers: { authorization: `Bearer ${token}` },
+      body: {
+        id: 'garmin-log-1',
+        allenamentoId: 'coach-11111111-1111-1111-1111-111111111111-1',
+        titolo: 'Tirata A',
+        durataSec: 1200,
+        serieFatte: 5,
+        serieTotali: 6,
+        esercizi: [
+          {
+            id: 'rematore',
+            nome: 'Rematore manubrio',
+            serieFatte: 3,
+            serieTotali: 3,
+            ripetizioni: '10-12',
+            lavoroSec: 0,
+            recuperoSec: 90,
+            loggedReps: [12, null, 10],
+            loggedWeightsKg: [24, 26.5, null],
+          },
+          {
+            id: 'curl_ez',
+            nome: 'Curl EZ',
+            serieFatte: 2,
+            serieTotali: 3,
+            ripetizioni: '',
+            lavoroSec: 0,
+            recuperoSec: 60,
+            loggedReps: [null, 15],
+            loggedWeightsKg: [0, null],
+          },
+        ],
+      },
+    }, rCon)
+    expect(rCon.statusCode).toBe(200)
+    const cwCon = fake.completed[0] as unknown as CompletedWorkout
+    const exCon = cwCon.blocks[0].exercises
+    expect(exCon[0].logged_reps).toEqual([12, 11, 10])
+    expect(exCon[0].logged_weights_kg).toEqual([24, 26.5, null])
+    expect(exCon[0].logged_weight_kg).toBe(26.5)
+    // Fallback reps: per curl_ez dal piano Coach base.reps='10-12' -> 11; tutti i pesi <= 0/null -> niente logged_weight_kg
+    expect(exCon[1].logged_reps).toEqual([11, 15])
+    expect(exCon[1].logged_weights_kg).toEqual([0, null])
+    expect(exCon[1].logged_weight_kg).toBeUndefined()
+
+    // Fallback reps senza repNum (es. allenamento libero reps='') -> 0
+    const senzaRepNum = esercizioPrescrittoDaGarmin(null, normalizzaEserciziGarmin([
+      { id: 'libero_1', nome: 'Esercizio 1', serieFatte: 2, serieTotali: 2, ripetizioni: '', loggedReps: [null, 15] },
+    ])[0])
+    expect(senzaRepNum.logged_reps).toEqual([0, 15])
+
+    // 2) Senza campi nuovi -> uscita identica a oggi
+    const senza = esercizioPrescrittoDaGarmin(null, normalizzaEserciziGarmin([
+      { id: 'rematore', nome: 'Rematore', serieFatte: 3, serieTotali: 3, ripetizioni: '10-12', lavoroSec: 0, recuperoSec: 90 },
+    ])[0])
+    expect(senza.logged_reps).toEqual([11, 11, 11])
+    expect(senza.logged_weights_kg).toBeUndefined()
+    expect(senza.logged_weight_kg).toBeUndefined()
+
+    // 3) Array troppo lungo -> tagliato a serieFatte
+    const tagliati = normalizzaEserciziGarmin([
+      {
+        id: 'panca',
+        nome: 'Panca',
+        serieFatte: 2,
+        serieTotali: 4,
+        ripetizioni: '8',
+        loggedReps: [8, 9, 10, 11],
+        loggedWeightsKg: [60, 62.5, 65, 70],
+      },
+    ])
+    expect(tagliati[0].loggedReps).toEqual([8, 9])
+    expect(tagliati[0].loggedWeightsKg).toEqual([60, 62.5])
+    const prescrTagliato = esercizioPrescrittoDaGarmin(null, tagliati[0])
+    expect(prescrTagliato.logged_reps).toEqual([8, 9])
+    expect(prescrTagliato.logged_weights_kg).toEqual([60, 62.5])
+    expect(prescrTagliato.logged_weight_kg).toBe(62.5)
+
+    // 4) Valori non validi -> scartati/null; se non sono array o tutti invalidi, campi assenti
+    const invalidiMisti = normalizzaEserciziGarmin([
+      {
+        id: 'squat',
+        nome: 'Squat',
+        serieFatte: 4,
+        serieTotali: 4,
+        ripetizioni: '8',
+        loggedReps: [-1, 201, 10.5, 10],
+        loggedWeightsKg: [-5, 501, 'abc', 80.24],
+      },
+      {
+        id: 'stacco',
+        nome: 'Stacco',
+        serieFatte: 2,
+        serieTotali: 2,
+        ripetizioni: '5',
+        loggedReps: 'non-array',
+        loggedWeightsKg: [600, -10],
+      },
+    ])
+    expect(invalidiMisti[0].loggedReps).toEqual([null, null, null, 10])
+    expect(invalidiMisti[0].loggedWeightsKg).toEqual([null, null, null, 80.2])
+    expect(invalidiMisti[1].loggedReps).toBeUndefined()
+    expect(invalidiMisti[1].loggedWeightsKg).toBeUndefined()
+    const prescrStacco = esercizioPrescrittoDaGarmin(null, invalidiMisti[1])
+    expect(prescrStacco.logged_reps).toEqual([5, 5])
+    expect(prescrStacco.logged_weights_kg).toBeUndefined()
+  })
+
+  it('normalizzaEserciziGarmin gestisce formato emom/amrap, limiti serie 200 e lavoroSec 3600 per amrap', () => {
+    const out = normalizzaEserciziGarmin([
+      {
+        id: 'emom_1',
+        nome: 'EMOM',
+        formato: 'emom',
+        serieFatte: 60,
+        serieTotali: 250,
+        lavoroSec: 1200,
+        recuperoSec: 0,
+      },
+      {
+        id: 'amrap_1',
+        nome: 'AMRAP',
+        formato: 'amrap',
+        serieFatte: 120,
+        serieTotali: 250,
+        lavoroSec: 3600,
+        recuperoSec: 0,
+      },
+      {
+        id: 'amrap_over',
+        nome: 'AMRAP Lungo',
+        formato: 'amrap',
+        serieFatte: 250,
+        serieTotali: 40,
+        lavoroSec: 4000,
+        recuperoSec: 0,
+      },
+      {
+        id: 'altro',
+        nome: 'Tabata',
+        formato: 'tabata',
+        serieFatte: 80,
+        serieTotali: 90,
+        lavoroSec: 1000,
+        recuperoSec: 10,
+      },
+      {
+        id: 'maiusc',
+        nome: 'Non valido',
+        formato: 'EMOM',
+        serieFatte: 70,
+        serieTotali: 70,
+        lavoroSec: 700,
+        recuperoSec: 0,
+      },
+    ])
+
+    expect(out[0]).toMatchObject({ formato: 'emom', serieFatte: 60, serieTotali: 200, lavoroSec: 600 })
+    expect(out[1]).toMatchObject({ formato: 'amrap', serieFatte: 120, serieTotali: 200, lavoroSec: 3600 })
+    expect(out[2]).toMatchObject({ formato: 'amrap', serieFatte: 200, serieTotali: 40, lavoroSec: 3600 })
+    expect(out[3].formato).toBeUndefined()
+    expect(out[3]).toMatchObject({ serieFatte: 50, serieTotali: 50, lavoroSec: 600 })
+    expect(out[4].formato).toBeUndefined()
+    expect(out[4]).toMatchObject({ serieFatte: 50, serieTotali: 50, lavoroSec: 600 })
+  })
+
+  it('esercizioPrescrittoDaGarmin cancella logged_weight_kg se pesi <= 0 e formatta reps AMRAP come "AMRAP N min"', () => {
+    const baseConPeso = { exercise_id: 'panca', name: 'Panca', sets: 3, reps: '8', rest_sec: 90, logged_weight_kg: 60 }
+    const gZero = normalizzaEserciziGarmin([
+      { id: 'panca', nome: 'Panca', serieFatte: 2, serieTotali: 3, ripetizioni: '8', loggedWeightsKg: [0, 0] },
+    ])[0]
+    const outZero = esercizioPrescrittoDaGarmin(baseConPeso, gZero)
+    expect(outZero.logged_weights_kg).toEqual([0, 0])
+    expect(outZero.logged_weight_kg).toBeUndefined()
+    expect('logged_weight_kg' in outZero).toBe(false)
+
+    const gAmrap = normalizzaEserciziGarmin([
+      { id: 'amrap_1', nome: 'AMRAP', formato: 'amrap', serieFatte: 5, serieTotali: 5, lavoroSec: 720, recuperoSec: 0 },
+      { id: 'amrap_60', nome: 'AMRAP 60', formato: 'amrap', serieFatte: 8, serieTotali: 8, lavoroSec: 3600, recuperoSec: 0 },
+    ])
+    const outAmrap = esercizioPrescrittoDaGarmin(null, gAmrap[0])
+    expect(outAmrap.sets).toBe(5)
+    expect(outAmrap.reps).toBe('AMRAP 12 min')
+    expect(esercizioPrescrittoDaGarmin(null, gAmrap[1]).reps).toBe('AMRAP 60 min')
+  })
+})
+
+describe('La sfida: telefono e server danno lo stesso obiettivo', () => {
+  const blocks: GeneratedWorkout['blocks'] = [
+    { kind: 'warmup', title: 'Riscaldamento', duration_min: 5, exercises: [] },
+    { kind: 'main', title: 'Forza', exercises: [
+      { exercise_id: 'panca', name: 'Panca', role: 'compound', muscle: null, sets: 3, reps: '8-10', rest_sec: 120 },
+      { exercise_id: 'plank', name: 'Plank', role: 'isolation', muscle: null, sets: 2, reps: '30 s', rest_sec: 60 },
+    ] },
+  ]
+  const w: GeneratedWorkout = {
+    name: 'Spinta A', mode: 'bodybuilding', split: null, goal: 'hypertrophy', experience: 'intermediate',
+    duration_min: 45, warnings: [], blocks,
+  }
+  const salvate = [{ id: 's1', name: w.name, blocks }]
+  const tempo = {
+    id: 'c', name: 'spinta  a', blocks: [],
+    notes: '[dati-orologio]{"id":"x","durataSec":600,"serieFatte":5,"serieTotali":5}[/dati-orologio]',
+  } as unknown as CompletedWorkout
+
+  it.each([['senza miglior tempo', [], 900], ['con miglior tempo', [tempo], 600]])('%s', (_n, storico, atteso) => {
+    const telefono = schedaPerOrologio(w, 'x', undefined, {}, storico as CompletedWorkout[]).obiettivoSec
+    const [server] = costruisciElencoSedute({ piano: null, programma: null, salvate, storico })
+    expect(telefono).toBe(atteso)
+    expect(server.obiettivoSec).toBe(atteso)
+  })
+
+  it('il server non mette l\'obiettivo con un metcon non tabata', () => {
+    const conMetcon = [{ id: 's2', name: 'M', blocks: [...blocks, { kind: 'metcon', format: 'amrap', title: 'F', exercises: [] }] }]
+    const [server] = costruisciElencoSedute({ piano: null, programma: null, salvate: conMetcon, storico: [] })
+    expect(server.obiettivoSec).toBeUndefined()
   })
 })
 

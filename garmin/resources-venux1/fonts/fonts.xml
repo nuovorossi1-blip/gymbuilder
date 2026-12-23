@@ -1,0 +1,24 @@
+<fonts>
+    <font id="venu_num_100" filename="venu_num_100.fnt" antialias="true" />
+    <font id="venu_num_90" filename="venu_num_90.fnt" antialias="true" />
+    <font id="venu_num_77" filename="venu_num_77.fnt" antialias="true" />
+    <font id="venu_num_68" filename="venu_num_68.fnt" antialias="true" />
+    <font id="venu_num_58" filename="venu_num_58.fnt" antialias="true" />
+    <font id="venu_num_52" filename="venu_num_52.fnt" antialias="true" />
+    <font id="venu_num_46" filename="venu_num_46.fnt" antialias="true" />
+    <font id="venu_num_38" filename="venu_num_38.fnt" antialias="true" />
+    <font id="venu_num_34" filename="venu_num_34.fnt" antialias="true" />
+    <font id="venu_txt_43" filename="venu_txt_43.fnt" antialias="true" />
+    <font id="venu_txt_37" filename="venu_txt_37.fnt" antialias="true" />
+    <font id="venu_txt_32" filename="venu_txt_32.fnt" antialias="true" />
+    <font id="venu_txt_28" filename="venu_txt_28.fnt" antialias="true" />
+    <font id="venu_txt_26" filename="venu_txt_26.fnt" antialias="true" />
+    <font id="venu_txt_24" filename="venu_txt_24.fnt" antialias="true" />
+    <font id="venu_txt_20" filename="venu_txt_20.fnt" antialias="true" />
+    <font id="venu_txt_18" filename="venu_txt_18.fnt" antialias="true" />
+    <font id="venu_cart_52" filename="venu_cart_52.fnt" antialias="true" />
+    <font id="venu_cart_46" filename="venu_cart_46.fnt" antialias="true" />
+    <font id="venu_cart_40" filename="venu_cart_40.fnt" antialias="true" />
+    <font id="venu_cart_34" filename="venu_cart_34.fnt" antialias="true" />
+    <font id="venu_conto" filename="venu_conto.fnt" antialias="true" />
+</fonts>

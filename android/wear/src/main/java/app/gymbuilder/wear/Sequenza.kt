@@ -62,6 +62,16 @@ class Sequenza(
     val esercizio: Esercizio? get() = esercizi.getOrNull(indice)
     /** true se l'esercizio in corso e' a tempo (es. Tabata). */
     val aTempo: Boolean get() = (esercizio?.lavoroSec ?: 0) > 0
+    val emom: Boolean get() = esercizio?.formato == "emom"
+    val amrap: Boolean get() = esercizio?.formato == "amrap"
+    var giri = 0; private set
+
+    fun giro(): Boolean {
+        if (fase != Fase.ESERCIZIO || !amrap) return false
+        giri++
+        return true
+    }
+
     fun fatte(i: Int) = fattePerEsercizio.getOrElse(i) { 0 }
 
     /** true se la serie [serie] (1-based) dell'esercizio [i] e' gia' stata fatta. */
@@ -161,6 +171,7 @@ class Sequenza(
      */
     fun vaiA(nuovoIndice: Int, nuovaSerie: Int, oraMs: Long): Boolean {
         if (fase == Fase.FINITO || fase == Fase.LIBERO) return false
+        if (emom || amrap) return false
         val e = esercizi.getOrNull(nuovoIndice) ?: return false
         if (nuovaSerie < 1 || nuovaSerie > e.serie) return false
         indice = nuovoIndice

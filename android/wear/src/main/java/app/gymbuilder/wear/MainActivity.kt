@@ -1,5 +1,6 @@
 package app.gymbuilder.wear
 
+import java.util.Locale
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.Color
@@ -79,7 +80,9 @@ import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Text
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 class MainActivity : ComponentActivity() {
     private lateinit var archivio: Archivio
@@ -121,6 +124,8 @@ class MainActivity : ComponentActivity() {
         Sessione.pagine.value = archivio.pagine
         Sessione.schede.value = archivio.schede()
         Versione.inizializza(this)
+        if (savedInstanceState == null) Versione.aperture.value += 1
+        lifecycleScope.launch { Versione.controllaServer(this@MainActivity) }
         chiediPermessi()
         // 16/12: ascolto passivo CALORIES_DAILY rimesso come prima (spegnerlo all'avvio rallentava l'aggancio del battito).
         CalorieGiorno.assicuraRegistrazioneAsincrona(this, "avvio")
@@ -216,6 +221,10 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (intent.action == Intent.ACTION_MAIN) {
+            Versione.aperture.value += 1
+            lifecycleScope.launch { Versione.controllaServer(this@MainActivity) }
+        }
         sincronizzaAmbiente()
         avviaDaIntent(intent)
     }
@@ -305,7 +314,13 @@ fun azioneRapida(s: Stato): Comando = when {
 private fun App(archivio: Archivio, onPronto: () -> Unit = {}) {
     var avvio by remember { mutableStateOf(true) }
     // Schermata d'avvio solo se non c'e' gia' un allenamento in corso.
-    LaunchedEffect(Unit) { if (Sessione.stato.value != null) avvio = false else { delay(1200); avvio = false } }
+    LaunchedEffect(Unit) {
+        if (Sessione.stato.value != null) avvio = false else {
+            delay(1200)
+            withTimeoutOrNull(4500) { Versione.controllato.first { it } }
+            avvio = false
+        }
+    }
     val stato by Sessione.stato.collectAsState()
     val conto by Sessione.contoAvvio.collectAsState()
     val riepilogo by Sessione.riepilogo.collectAsState()
@@ -368,7 +383,7 @@ private fun Avvio() {
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text("GYMBUILDER", style = G.numero(spFisso((W * 0.13f).coerceIn(22f, 30f)), G.oro), maxLines = 1)
+            ScrittaGymBuilder(G.numero(spFisso((W * 0.13f).coerceIn(22f, 30f))))
             Text("sull'orologio", style = G.etichetta(spFisso((W * 0.055f).coerceIn(10f, 12.5f))), maxLines = 1)
         }
     }
@@ -381,6 +396,12 @@ private fun Avvio() {
 @Composable
 private fun SchermataAggiornamento() {
     val ctx = androidx.compose.ui.platform.LocalContext.current
+    val aperture by Versione.aperture.collectAsState()
+    val ciclo = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    LaunchedEffect(aperture) {
+        delay(1200)
+        Versione.apriPlayUnaVolta(ctx, ciclo.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED))
+    }
     BoxWithConstraints(Modifier.fillMaxSize().background(G.grafite)) {
         val W = maxWidth.value
         Column(
@@ -390,12 +411,7 @@ private fun SchermataAggiornamento() {
             verticalArrangement = Arrangement.spacedBy((W * 0.045f).dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(
-                "GYMBUILDER",
-                style = G.etichetta(spFisso((W * 0.055f).coerceIn(10f, 12.5f)), G.testoTenue),
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-            )
+            ScrittaGymBuilder(G.etichetta(spFisso((W * 0.055f).coerceIn(10f, 12.5f))))
             Text(
                 "AGGIORNAMENTO",
                 style = G.numero(spFisso((W * 0.105f).coerceIn(19f, 25f)), G.oro),
@@ -421,7 +437,7 @@ private fun SchermataAggiornamento() {
 /**
  * Schermata iniziale (richiesta utente 11/12): a destra l'elenco delle schede mandate dal telefono
  * (Push, Pull, Gambe...): si tocca una scheda, si vede cosa contiene e si avvia. Scorrendo da sinistra
- * a destra: le impostazioni (vibrazione). Le schede si creano e si cambiano solo sul telefono.
+ * a destra: le impostazioni (vibrazione e suono). Le schede si creano e si cambiano solo sul telefono.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -454,7 +470,7 @@ private fun VoceLista(
             .padding(horizontal = 14.dp, vertical = 9.dp),
         verticalArrangement = Arrangement.Center,
     ) {
-        Text(titolo, style = G.etichetta(spLimitato(14f, 1.15f), G.testo), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(titolo.uppercase(Locale.ITALIAN), style = G.etichetta(spLimitato(14f, 1.15f), G.testo), maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (sottotitolo.isNotBlank()) {
             Text(sottotitolo, style = G.etichetta(spLimitato(11f, 1.15f)), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
@@ -516,7 +532,8 @@ private fun ElencoSchede(archivio: Archivio) {
     val profilo = tutte.firstOrNull()?.allenamento?.profilo ?: ricevuto?.profilo ?: Profilo()
     if (sc != null) { DettaglioScheda(sc, archivio) { scelta = null }; return }
     if (pagina == "Personalizzato") { ImpostaLibero(archivio, profilo) { pagina = "" }; return }
-    if (pagina == "Tabata" || pagina == "HIIT") { ImpostaStandard(archivio, pagina, profilo) { pagina = "" }; return }
+    if (pagina == "Tabata") { ImpostaStandard(archivio, pagina, profilo) { pagina = "" }; return }
+    if (pagina in Crossfit.nomi) { ImpostaMinuti(archivio, pagina, profilo) { pagina = "" }; return }
     if (pagina in ConfigCardio.nomi) { ImpostaCardio(archivio, pagina, profilo) { pagina = "" }; return }
     if (pagina == "schede") androidx.activity.compose.BackHandler { pagina = "" }
     val listaStato = rememberScalingLazyListState(initialCenterItemIndex = 1)
@@ -528,7 +545,7 @@ private fun ElencoSchede(archivio: Archivio) {
             autoCentering = AutoCenteringParams(itemIndex = 1),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            item { Text("GYMBUILDER", style = G.numero(spLimitato(20f, 1.12f), G.oro), maxLines = 1) }
+            item { ScrittaGymBuilder(G.numero(spLimitato(20f, 1.12f))) }
             if (pagina == "schede") {
                 item { Text("LA MIA SCHEDA", style = G.etichetta(12.sp, G.oro)) }
                 items(tutte.size) { i ->
@@ -545,7 +562,9 @@ private fun ElencoSchede(archivio: Archivio) {
                 } }
                 item { VoceLista("Personalizzato", libero.riassunto(stretto), G.riquadro2) { pagina = "Personalizzato" } }
                 item { VoceLista("Tabata", archivio.standard("Tabata").sottotitolo(), G.riquadro2) { pagina = "Tabata" } }
-                item { VoceLista("HIIT", archivio.standard("HIIT").sottotitolo(), G.riquadro2) { pagina = "HIIT" } }
+                Crossfit.nomi.forEach { nome ->
+                    item { VoceLista(nome, Crossfit.sottotitolo(nome, archivio.minutiCrossfit(nome)), G.riquadro2) { pagina = nome } }
+                }
                 ConfigCardio.nomi.forEach { (id, nome) ->
                     item { VoceLista(nome, "Tempo, calorie, distanza, intervalli", G.riquadro2) { pagina = id } }
                 }
@@ -700,8 +719,25 @@ private fun ImpostaStandard(archivio: Archivio, nome: String, profilo: Profilo, 
 }
 
 @Composable
+private fun ImpostaMinuti(archivio: Archivio, nome: String, profilo: Profilo, onIndietro: () -> Unit) {
+    var m by remember(nome) { mutableStateOf(archivio.minutiCrossfit(nome)) }
+    fun cambia(n: Int) { m = Crossfit.normalizza(n); archivio.salvaMinutiCrossfit(nome, m) }
+    androidx.activity.compose.BackHandler(onBack = onIndietro)
+    val lista = rememberScalingLazyListState(initialCenterItemIndex = 1)
+    Scaffold(Modifier.scorriIndietro(onIndietro), positionIndicator = { PositionIndicator(scalingLazyListState = lista) }) {
+        ScalingLazyColumn(Modifier.fillMaxSize(), state = lista, contentPadding = margineLista(), autoCentering = AutoCenteringParams(itemIndex = 1)) {
+            item { Text("IMPOSTA ${nome.uppercase()}", style = G.numero(spLimitato(20f, 1.12f), G.oro)) }
+            item { Regola("Minuti", "$m", { cambia(m - 1) }, { cambia(m + 1) }) }
+            item { PulsanteOro("VIA", modifier = Modifier.fillMaxWidth().height(56.dp), dimensioneTesto = 22f) { val a = Crossfit.allenamento(nome, m, profilo); Sessione.chiediAvvio(a, a.aJson()) } }
+            item { PulsanteScuro("Indietro", modifier = Modifier.fillMaxWidth().height(48.dp), piccolo = true, onClick = onIndietro) }
+        }
+    }
+}
+
+@Composable
 private fun Impostazioni(archivio: Archivio) {
     var vib by remember { mutableStateOf(archivio.vibrazione) }
+    var suono by remember { mutableStateOf(archivio.suono) }
     var conto by remember { mutableStateOf(archivio.contoAllaRovescia) }
     val listaStato = rememberScalingLazyListState(initialCenterItemIndex = 1)
     Scaffold(positionIndicator = { PositionIndicator(scalingLazyListState = listaStato) }) {
@@ -723,8 +759,16 @@ private fun Impostazioni(archivio: Archivio) {
             }
             item {
                 VoceInterruttore(
+                    titolo = "Suono",
+                    sottotitolo = if (suono) "acceso" else "spento",
+                    acceso = suono,
+                    onCambia = { suono = it; archivio.suono = it },
+                )
+            }
+            item {
+                VoceInterruttore(
                     titolo = "Avviso 3-2-1",
-                    sottotitolo = "ultimi 3 s del recupero",
+                    sottotitolo = "ultimi secondi del recupero",
                     acceso = conto && vib,
                     abilitato = vib,
                     onCambia = { conto = it; archivio.contoAllaRovescia = it },
@@ -749,8 +793,6 @@ private fun Impostazioni(archivio: Archivio) {
 @Composable
 private fun Allenando(s: Stato, archivio: Archivio) {
     val pagine by Sessione.pagine.collectAsState()
-    var correggi by remember { mutableStateOf(false) }
-    var inserisci by remember { mutableStateOf(false) }
     val orizzontale = rememberPagerState(initialPage = Sessione.pagineSeduta.orizzontale.coerceIn(0, 2)) { 3 }
     val elencoRecupero = remember(pagine, s.daProgramma) { LogicaFineRecupero.pagineRecupero(pagine, s.daProgramma) }
     val verticaleRecupero = rememberPagerState(
@@ -813,22 +855,6 @@ private fun Allenando(s: Stato, archivio: Archivio) {
         return
     }
 
-    // Ripetizioni/peso: della serie appena fatta (dal recupero) o di quella in corso (toccando il riquadro).
-    if ((correggi && s.ultimaSerie != null) || inserisci) {
-        SideEffect { Sessione.indietro = { correggi = false; inserisci = false } }
-        BoxWithConstraints(Modifier.fillMaxSize().scorriIndietro { correggi = false; inserisci = false }) {
-            val W = maxWidth.value
-            Column(
-                Modifier.fillMaxSize().padding(top = (W * 0.07f).dp, bottom = (W * 0.06f).dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = (W * 0.11f).dp)) { PaginaInserisci(s, ultima = correggi) }
-                PulsanteOro("Fatto", compatto = true) { correggi = false; inserisci = false }
-            }
-        }
-        return
-    }
-
     val suDati = orizzontale.currentPage == 1
     SideEffect { Sessione.indietro = if (suDati) null else ({ scope.launch { orizzontale.animateScrollToPage(1) } }) }
     DisposableEffect(Unit) { onDispose { Sessione.indietro = null } }
@@ -838,9 +864,9 @@ private fun Allenando(s: Stato, archivio: Archivio) {
                 0 -> PaginaComandi(s, onNonSeiQui = { nonSeiQui = true })
                 2 -> PaginaMusica(attiva = orizzontale.currentPage == 2)
                 else -> if ((s.fase == Fase.RIPOSO || s.fase == Fase.RECUPERO) && !s.inPausa) {
-                    PagineRecupero(s, elencoRecupero, verticaleRecupero, attiva = orizzontale.currentPage == 1, onCorreggi = { correggi = true }, onInserisci = { inserisci = true })
+                    PagineRecupero(s, elencoRecupero, verticaleRecupero, attiva = orizzontale.currentPage == 1)
                 } else {
-                    PagineDati(s, pagine, attiva = orizzontale.currentPage == 1) { inserisci = true }
+                    PagineDati(s, pagine, attiva = orizzontale.currentPage == 1)
                 }
             }
         }
@@ -854,7 +880,7 @@ private fun Allenando(s: Stato, archivio: Archivio) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun PagineDati(s: Stato, pagine: List<Pagina>, attiva: Boolean = true, onInserisci: () -> Unit) {
+internal fun PagineDati(s: Stato, pagine: List<Pagina>, attiva: Boolean = true) {
     val conRiscaldamento = s.fase == Fase.RISCALDAMENTO
     // Esercizio a tempo (es. Tabata): pagina 0 = anello lavoro oro; a seguire pagine dati e "Dove sono".
     val conLavoro = s.fase == Fase.ESERCIZIO && s.aTempo
@@ -935,26 +961,19 @@ private fun PagineDati(s: Stato, pagine: List<Pagina>, attiva: Boolean = true, o
                         conRiscaldamento && p == 0 -> SchermataRiscaldamento(s)
                         conCardio && p == 0 -> SchermataCardio(s)
                         conLavoro && p == 0 -> SchermataLavoro(s)
-                        p == indiceDoveSono -> PaginaDoveSono(s, scrollState = doveSonoScroll, visibile = verticale.currentPage == indiceDoveSono)
-                        else -> PaginaDati(pagine.getOrElse(p - offsetPagine) { pagine.first() }, s, onInserisci, testa = testa) { Sessione.comando(azioneRapida(Sessione.stato.value ?: s)) }
+                        p == indiceDoveSono -> PaginaDoveSono(s, scrollState = doveSonoScroll, visibile = verticale.currentPage == indiceDoveSono, testa = testa)
+                        s.fase == Fase.ESERCIZIO && !s.aTempo && s.cardio == null && !s.esercizio.isNullOrBlank() &&
+                            pagine.getOrNull(p - offsetPagine) == Pagine.predefinite[0] ->
+                            SchermataSerie(s, testa = testa)
+                        else -> PaginaDati(pagine.getOrElse(p - offsetPagine) { pagine.first() }, s, testa = testa) { Sessione.comando(azioneRapida(Sessione.stato.value ?: s)) }
                     }
                 }
             }
             // Niente pulsante "Serie fatta" (richiesta utente 11/12): doppio tocco o tasto laterale.
         }
         if (s.inPausa) PulsanteOro("Riprendi", compatto = true, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp)) { Sessione.comando(Comando.Riprendi) }
-        // Puntini delle pagine sul bordo destro.
-        if (totalePagine > 1) Column(
-            Modifier.align(Alignment.CenterEnd).padding(end = 3.dp).then(
-                if (conLavoro && verticale.currentPage == 0) Modifier.clip(RoundedCornerShape(4.dp)).background(Color(0x991A1A1A)).padding(horizontal = 1.5.dp, vertical = 3.dp)
-                else Modifier,
-            ),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            repeat(totalePagine) { i ->
-                Box(Modifier.size(5.dp).clip(CircleShape).background(if (i == verticale.currentPage) G.oro else G.riquadro2))
-            }
-        }
+        PalliniPagine(totalePagine, verticale.currentPage, conAnello = (conLavoro || conCardio) && verticale.currentPage == 0)
+        ContoFinale(s)
     }
 }
 
@@ -978,7 +997,7 @@ private fun PaginaComandi(s: Stato, onNonSeiQui: () -> Unit = {}) {
         val stretto = W < 205f
         val conSalta = s.fase == Fase.RECUPERO && !s.inPausa
         // In pausa: Riprendi / Non sei qui? / Termina e salva / Annulla (richiesta utente 17/12), solo con una scheda.
-        val conNonSeiQui = s.inPausa && s.totaleEsercizi > 0 && s.cardio == null && !s.senzaTotali && s.fase != Fase.LIBERO
+        val conNonSeiQui = TestiNonSeiQui.mostraInPausa(s)
         val nTasti = if (conSalta || conNonSeiQui) 4 else 3
         val gap = if (conSalta || conNonSeiQui) 3f else 4f
         val padTop = if (tondo) W * 0.065f else 6f
@@ -1376,7 +1395,7 @@ private fun SchermataRiepilogo(r: Riepilogo, archivio: Archivio, onChiudi: () ->
                 item {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Dato("Durata", durata(r.durataSec))
-                        Dato("Serie", "${r.serieFatte}/${r.serieTotali}")
+                        Dato(Crossfit.nomeSerie(r.titolo.lowercase()), if (r.titolo == "AMRAP") "${r.serieFatte}" else "${r.serieFatte}/${r.serieTotali}")
                     }
                 }
                 item { Dato("Kcal totali", r.calorieTotali?.toString() ?: "—", conFiamma = true, coloreFiamma = G.calorieTotali) }

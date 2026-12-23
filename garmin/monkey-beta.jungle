@@ -1,0 +1,5 @@
+# Beta privata sul negozio Garmin (id diverso, solo Venu X1), per aggiornare senza cavo. 22/12/2026
+project.manifest = manifest-beta.xml
+base.sourcePath = source;source-sistema;source-novenu
+venux1.sourcePath = source;source-sistema;source-venux1
+venux1.resourcePath = $(venux1.resourcePath);resources-launcher-65;resources-venux1

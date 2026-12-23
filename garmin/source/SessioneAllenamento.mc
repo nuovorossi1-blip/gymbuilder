@@ -1,5 +1,6 @@
 import Toybox.Activity;
 import Toybox.ActivityRecording;
+import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.System;
 import Toybox.Time;
@@ -17,9 +18,12 @@ class SessioneAllenamento {
     private static var _offsetWrapTimerMs as Long = 0l;
     // Giri FIT chiesti al firmware (per i test: con "Suono: no" deve restare 0).
     private static var _lapFitChiesti as Number = 0;
+    // Registrazione che Garmin non ha lasciato chiudere fuori dall'app: si salva al rientro.
+    private static var _fitSospesa as ActivityRecording.Session? = null;
 
     private var _scheda as Scheda;
     private var _motore as MotoreSequenza;
+    private var _venu as Boolean; // schermo rettangolare (Venu X1)
     private var _session as ActivityRecording.Session?;
     private var _timer as Timer.Timer;
     private var _attiva as Boolean;
@@ -35,8 +39,21 @@ class SessioneAllenamento {
     // Cartello "ESERCIZIO N DI M" per 3 s all'inizio di un esercizio nuovo (17/12).
     private var _indiceAnnunciato as Number = -1;
     private var _fineCartelloMs as Long = 0l;
+    // Fuori dall'app (onInactive): niente avvio FIT ne' ridisegno, gli avvisi diventano notifiche.
+    private var _primoPiano as Boolean = true;
+    private var _avvisoRecuperoFuori as Boolean = false;
+    private var _menuRapido as Boolean = false;
+    // Ripetizioni dell'avviso di fine recupero: attive finche' _ripetizioniFine < 2.
+    private var _fineRecuperoMs as Long = 0l;
+    private var _ripetizioniFine as Number = 2;
+    private var _faseRipetizione as FaseAllenamento = FASE_ESERCIZIO;
+    private var _precaricaFinita as Boolean = false;
     private var _statHr as StatisticheBattito;
     private var _stimaCalorie as StimaCalorie;
+    private var _registro as RegistroSerie;
+    private var _sfoglio as SfoglioVenu;
+    // Cresce a ogni cambio di stato: invalida le azioni rimandate (KEY_ESC sospetto sul Venu).
+    private var _attesaGen as Number = 0;
 
     public function initialize(scheda as Scheda) {
         // Richiesta utente 13/12 sera: dopo il 3-2-1 parte SEMPRE il riscaldamento, per qualsiasi
@@ -51,6 +68,9 @@ class SessioneAllenamento {
             true,
             oraMs
         );
+        _motore.impostaSecAvvisoRecupero(2); // tre tocchi: 2, 1 e quello lungo allo zero
+        var ds = System.getDeviceSettings();
+        _venu = Grafica.rettangolare(ds.screenWidth, ds.screenHeight);
         _motore.impostaSenzaTotali(scheda.senzaTotali);
         _motore.impostaRiposoScheda(true);
         _session = null;
@@ -68,6 +88,8 @@ class SessioneAllenamento {
         _statHr = new StatisticheBattito(prof.fcMax, prof.fcRiposo);
         _statHr.impostaZoneGarmin(ZoneCardio.leggiZoneGarmin());
         _stimaCalorie = new StimaCalorie(prof);
+        _registro = new RegistroSerie(scheda.esercizi);
+        _sfoglio = new SfoglioVenu();
     }
 
     //! Normalizza System.getTimer() (intero 32-bit con segno: negativo oltre 24,8 giorni)
@@ -128,31 +150,69 @@ class SessioneAllenamento {
     //! Costruisce l'elenco compatto degli esercizi svolti (serie fatte > 0) per lo storico GymBuilder.
     public static function costruisciEserciziRisultato(
         scheda as Scheda,
-        motore as MotoreSequenza
+        motore as MotoreSequenza,
+        registro as RegistroSerie?
     ) as Array<Dictionary> {
         var out = new Array<Dictionary>[0];
         var lista = scheda.esercizi;
         for (var i = 0; i < lista.size(); i++) {
-            var fatte = motore.getFatteEsercizio(i);
+            var e = lista[i];
+            var isAmrap = e.formato.equals("amrap");
+            var fatte = isAmrap ? motore.getGiri() : motore.getFatteEsercizio(i);
             if (fatte > 0) {
-                var e = lista[i];
-                out.add({
+                var d = {
                     "id" => e.id,
                     "nome" => e.nome,
                     "serieFatte" => fatte,
-                    // Libero: nessun totale prefissato, lo storico mostra le serie fatte
-                    "serieTotali" => scheda.senzaTotali ? fatte : e.serie,
+                    // Libero e AMRAP: nessun totale prefissato, lo storico mostra le serie/giri fatti
+                    "serieTotali" => (scheda.senzaTotali || isAmrap) ? fatte : e.serie,
                     "ripetizioni" => e.ripetizioni,
                     "carico" => e.carico,
                     "lavoroSec" => e.lavoroSec,
                     "recuperoSec" => e.recuperoSec
-                } as Dictionary);
+                } as Dictionary;
+                if (e.formato.length() > 0) {
+                    d["formato"] = e.formato;
+                }
+                if (registro != null) {
+                    var r = registro.reps(i, fatte);
+                    if (r != null) {
+                        d["loggedReps"] = r;
+                    }
+                    var p = registro.pesi(i, fatte);
+                    if (p != null) {
+                        var kg = new Array<Float?>[p.size()];
+                        for (var k = 0; k < p.size(); k++) {
+                            var dec = p[k];
+                            kg[k] = (dec != null) ? (dec.toFloat() / 10.0f) : null;
+                        }
+                        d["loggedWeightsKg"] = kg;
+                    }
+                }
+                out.add(d);
             }
         }
         return out;
     }
 
+    //! Chiude e salva la registrazione rimasta aperta; se Garmin rifiuta ancora, si riprova la volta dopo.
+    public static function chiudiFitSospesa() as Void {
+        var f = _fitSospesa;
+        if (f == null) {
+            return;
+        }
+        try {
+            if (f.isRecording()) {
+                f.stop();
+            }
+            f.save();
+            _fitSospesa = null;
+        } catch (e) {
+        }
+    }
+
     private function creaSessioneFit() as Void {
+        chiudiFitSospesa();
         if ((Toybox has :ActivityRecording) && (_session == null)) {
             _session = ActivityRecording.createSession(opzioniSessioneFit(_scheda.titolo));
         }
@@ -160,7 +220,7 @@ class SessioneAllenamento {
 
     private function avviaRegistrazioneFit() as Void {
         creaSessioneFit();
-        if (_session != null && !_session.isRecording()) {
+        if (_primoPiano && _session != null && !_session.isRecording()) {
             _session.start();
         }
     }
@@ -199,7 +259,10 @@ class SessioneAllenamento {
         }
         _lapFitChiesti += 1;
         if (_session != null && _session.isRecording()) {
-            _session.addLap();
+            try {
+                _session.addLap();
+            } catch (e) {
+            }
         }
     }
 
@@ -218,31 +281,168 @@ class SessioneAllenamento {
 
         leggiSensori(dtMs);
 
+        // Venu: durante il riscaldamento si carica un carattere per tick, finche' ce ne sono.
+        if (_venu && !_precaricaFinita && _motore.getFase() == FASE_RISCALDAMENTO) {
+            _precaricaFinita = !FontVenu.precaricaUno();
+        }
+
+        var sfoglioAttivo = _sfoglio.attivo();
+        var fasePrima = _motore.getFase();
+        var indicePrima = _motore.getIndice();
+        var seriePrima = _motore.getSerie();
+        var cartelloPrima = (_fineCartelloMs > oraMs);
+        var exPrima = _motore.getEsercizio();
         var ev = _motore.aggiornaEvento(oraMs);
+        var sec321 = 0;
         if (ev == EVENTO_VIA) {
             fissaInizioSessione();
             Avvisi.via();
             _pagina = 0;
         } else if (ev == EVENTO_FINE_RECUPERO) {
-            Avvisi.fineRecupero();
+            Avvisi.fineRecuperoForte();
+            avviaRipetizioniFine(oraMs);
             _pagina = paginaAllenamento();
         } else if (ev == EVENTO_FINE_LAVORO) {
+            if (exPrima == null || !exPrima.formato.equals("amrap")) {
+                _registro.segna(indicePrima, seriePrima, exPrima);
+            }
+            if (_motore.getIndice() != indicePrima) {
+                _registro.cambiaEsercizio();
+            }
             aggiungiLapFit();
             if (_motore.getFase() == FASE_FINE) {
                 completaNaturalmente(oraMs);
                 return;
             }
-            Avvisi.fineLavoro();
+            avvisoFineLavoro();
             _pagina = paginaAllenamento();
         } else {
-            var sec321 = _motore.controllaAvviso321(oraMs);
+            sec321 = _motore.controllaAvviso321(oraMs);
             if (sec321 > 0) {
-                Avvisi.conto321();
+                avvisoConto(sec321);
             }
         }
 
+        ripetizioniFine(oraMs);
+        avvisiFuori(ev, sec321);
         controllaCartello(oraMs);
-        WatchUi.requestUpdate();
+        if (_motore.getFase() != fasePrima || _motore.getIndice() != indicePrima
+                || _motore.getSerie() != seriePrima || (_fineCartelloMs > oraMs) != cartelloPrima) {
+            _attesaGen += 1;
+            if (sfoglioAttivo) {
+                _sfoglio.annulla();
+            }
+        }
+        if (_primoPiano) {
+            WatchUi.requestUpdate();
+        }
+    }
+
+    //! Fine lavoro a tempo: suona solo in Tabata, vibra sempre.
+    public function avvisoFineLavoro() as Void {
+        Avvisi.fineLavoro(_scheda.id.equals("tabata"));
+    }
+
+    //! Tick 3-2-1: nel recupero e nel lavoro a tempo solo se l'avviso e' attivo nelle impostazioni.
+    public function avvisoConto(sec321 as Number) as Void {
+        if (_motore.getFase() == FASE_CONTO) {
+            Avvisi.conto321();
+        } else if (Archivio.leggiAvviso321()) {
+            var conSuono = (_motore.getFase() == FASE_RECUPERO) || _scheda.id.equals("tabata");
+            Avvisi.contoRecupero(sec321, conSuono);
+        }
+    }
+
+    // ---------- Ripetizione della fine recupero ----------
+
+    public static function ripetiFine(trascorsoMs as Long, fatte as Number) as Boolean {
+        return (fatte == 0 && trascorsoMs >= 1500l) || (fatte == 1 && trascorsoMs >= 3000l);
+    }
+
+    //! Il recupero e' scaduto da solo (non saltato a mano): parte il conto delle ripetizioni.
+    public function avviaRipetizioniFine(oraMs as Long) as Void {
+        _fineRecuperoMs = oraMs;
+        _ripetizioniFine = 0;
+        _faseRipetizione = _motore.getFase();
+    }
+
+    private function annullaRipetizioniFine() as Void {
+        _ripetizioniFine = 2;
+    }
+
+    //! Chiamata a ogni tick: al massimo 2 ripetizioni.
+    public function ripetizioniFine(oraMs as Long) as Void {
+        if (_ripetizioniFine >= 2) {
+            return;
+        }
+        if (_motore.isInPausa() || _motore.getFase() != _faseRipetizione) {
+            annullaRipetizioniFine();
+            return;
+        }
+        if (!ripetiFine(oraMs - _fineRecuperoMs, _ripetizioniFine)) {
+            return;
+        }
+        // Fuori dall'app niente ripetizioni: basta la notifica della fine (ogni notifica vibra).
+        if (_primoPiano) { Avvisi.ripetiSuonoFine(); }
+        _ripetizioniFine += 1;
+    }
+
+    // ---------- Fuori dall'app ----------
+
+    public function impostaPrimoPiano(v as Boolean) as Void {
+        _primoPiano = v;
+        if (v) {
+            WatchUi.requestUpdate();
+        } else {
+            _attesaGen += 1;
+            _sfoglio.annulla();
+        }
+    }
+
+    public function impostaMenuRapido(v as Boolean) as Void {
+        _menuRapido = v;
+    }
+
+    //! Quale notifica mandare fuori dall'app: 0 nessuna, 1 recupero in scadenza, 2 tocca a te, 3 giro finito.
+    public static function sceltaAvvisoFuori(
+        ev as EventoMotore,
+        fase as FaseAllenamento,
+        sec321 as Number,
+        giaPartito as Boolean
+    ) as Number {
+        if (ev == EVENTO_FINE_RECUPERO) {
+            return 2;
+        }
+        if (ev == EVENTO_FINE_LAVORO) {
+            return (fase == FASE_FINE) ? 0 : 3;
+        }
+        if (fase == FASE_RECUPERO && sec321 > 0 && !giaPartito) {
+            return 1;
+        }
+        return 0;
+    }
+
+    //! Chiamata a ogni tick dopo il motore; in primo piano aggiorna solo il segno "gia' partito".
+    public function avvisiFuori(ev as EventoMotore, sec321 as Number) as Void {
+        var fase = _motore.getFase();
+        if (fase != FASE_RECUPERO || ev == EVENTO_FINE_RECUPERO) {
+            _avvisoRecuperoFuori = false;
+        }
+        if (_primoPiano) {
+            return;
+        }
+        var conto = (fase == FASE_RECUPERO && !Archivio.leggiAvviso321()) ? 0 : sec321;
+        var scelta = sceltaAvvisoFuori(ev, fase, conto, _avvisoRecuperoFuori);
+        var e = _motore.getEsercizio();
+        var nome = (e != null) ? e.nome : "";
+        if (scelta == 1) {
+            _avvisoRecuperoFuori = true;
+            Avvisi.avvisoFuori("RECUPERO", (sec321 == 1) ? "Manca 1 secondo" : ("Mancano " + sec321.toString() + " secondi"));
+        } else if (scelta == 2) {
+            Avvisi.avvisoFuori("TOCCA A TE", (nome.length() > 0) ? nome : "Inizia la serie");
+        } else if (scelta == 3) {
+            Avvisi.avvisoFuori("GIRO FINITO", nome);
+        }
     }
 
     //! Apre il cartello quando si entra in un esercizio diverso dall'ultimo annunciato (schede con piu' esercizi).
@@ -268,9 +468,16 @@ class SessioneAllenamento {
 
     //! "Non sei qui?" dal menu della pausa: si sposta e riprende.
     public function vaiA(indice as Number, serie as Number) as Void {
+        _attesaGen += 1;
+        _sfoglio.annulla();
         var oraMs = oraCorrenteMs();
         var eraPausa = _motore.isInPausa();
+        annullaRipetizioniFine();
+        var indicePrima = _motore.getIndice();
         if (_motore.vaiA(indice, serie, oraMs)) {
+            if (_motore.getIndice() != indicePrima) {
+                _registro.cambiaEsercizio();
+            }
             if (eraPausa && _motore.isIniziato()) {
                 _ultimoTickMs = oraMs;
                 avviaRegistrazioneFit();
@@ -286,7 +493,7 @@ class SessioneAllenamento {
 
     private function leggiSensori(dtMs as Long) as Void {
         var attiva = !_motore.isInPausa() && _motore.isIniziato() && (_motore.getFase() != FASE_FINE);
-        if (attiva && _session != null && !_session.isRecording()) {
+        if (attiva && _primoPiano && _session != null && !_session.isRecording()) {
             _session.start();
         }
         var info = Activity.getActivityInfo();
@@ -302,6 +509,9 @@ class SessioneAllenamento {
 
     //! Tasto BACK/LAP: serie fatta / salta recupero / inizia.
     public function azioneLap() as Void {
+        _attesaGen += 1;
+        _sfoglio.annulla();
+        annullaRipetizioniFine();
         if (_motore.isInPausa()) {
             return;
         }
@@ -333,26 +543,49 @@ class SessioneAllenamento {
             return;
         }
 
+        if (fasePrima == FASE_ESERCIZIO) {
+            if (_motore.isEmom()) {
+                return;
+            }
+            if (_motore.isAmrap()) {
+                _motore.giro();
+                Avvisi.serieFatta();
+                WatchUi.requestUpdate();
+                return;
+            }
+        }
+
+        var indicePrima = _motore.getIndice();
+        var seriePrima = _motore.getSerie();
+        var exPrima = _motore.getEsercizio();
         var completata = _motore.serieFatta(oraMs);
         if (completata) {
+            _registro.segna(indicePrima, seriePrima, exPrima);
+            if (_motore.getIndice() != indicePrima) {
+                _registro.cambiaEsercizio();
+            }
             aggiungiLapFit();
             if (_motore.getFase() == FASE_FINE) {
                 completaNaturalmente(oraMs);
                 return;
             }
-            Avvisi.serieFatta();
+            // Riposo tra due esercizi: nessuna vibrazione ne' suono (scelta utente 22/12/2026).
+            if (_motore.getFase() != FASE_RIPOSO) { Avvisi.serieFatta(); }
             // La pagina Allenamento diventa il recupero (niente pagina recupero separata).
             _pagina = paginaAllenamento();
         } else if (fasePrima == FASE_RISCALDAMENTO || fasePrima == FASE_RIPOSO) {
-            Avvisi.via();
+            if (fasePrima == FASE_RISCALDAMENTO) { Avvisi.via(); }
             _pagina = 0;
         }
         WatchUi.requestUpdate();
     }
 
     public function mettiInPausa() as Void {
+        _attesaGen += 1;
+        _sfoglio.annulla();
         var oraMs = oraCorrenteMs();
         _motore.pausa(oraMs);
+        annullaRipetizioniFine();
         fermaRegistrazioneFit();
         WatchUi.requestUpdate();
     }
@@ -368,15 +601,24 @@ class SessioneAllenamento {
     }
 
     public function aggiungi15Sec() as Void {
+        annullaRipetizioniFine();
         if (_motore.aggiungiSec(15)) {
+            _avvisoRecuperoFuori = false;
             Avvisi.serieFatta();
         }
         WatchUi.requestUpdate();
     }
 
     public function saltaEsercizio() as Void {
+        _attesaGen += 1;
+        _sfoglio.annulla();
+        annullaRipetizioniFine();
         var oraMs = oraCorrenteMs();
+        var indicePrima = _motore.getIndice();
         if (_motore.saltaEsercizio(oraMs)) {
+            if (_motore.getIndice() != indicePrima) {
+                _registro.cambiaEsercizio();
+            }
             if (_motore.getFase() == FASE_FINE) {
                 completaNaturalmente(oraMs);
                 return;
@@ -387,16 +629,31 @@ class SessioneAllenamento {
         WatchUi.requestUpdate();
     }
 
-    public function paginaPrecedente() as Void {
+    public function spostaPagina(delta as Number) as Void {
+        _attesaGen += 1;
         var n = numeroPagine();
-        _pagina = (_pagina + n - 1) % n;
+        _pagina = (_pagina + delta + n) % n;
+    }
+
+    public function paginaPrecedente() as Void {
+        spostaPagina(-1);
         WatchUi.requestUpdate();
     }
 
     public function paginaSuccessiva() as Void {
-        var n = numeroPagine();
-        _pagina = (_pagina + 1) % n;
+        spostaPagina(1);
         WatchUi.requestUpdate();
+    }
+
+    //! Disegna una pagina diversa su [dc] senza aggiornare lo schermo ne' lasciare _pagina cambiato.
+    public function disegnaPagina(dc as Dc, pagina as Number, ora as Long) as Void {
+        var precedente = _pagina;
+        _pagina = pagina;
+        try {
+            VenuX1.disegna(dc, self, ora);
+        } finally {
+            _pagina = precedente;
+        }
     }
 
     //! Pagine scelte sul telefono + "Dove sono" solo se la scheda arriva da un programma.
@@ -427,8 +684,14 @@ class SessioneAllenamento {
 
     private function completaNaturalmente(oraMs as Long) as Void {
         Avvisi.fineAllenamento();
-        var ris = finalizzaESalva(oraMs);
+        if (!_primoPiano) { Avvisi.avvisoFuori("ALLENAMENTO FINITO", _scheda.titolo); }
+        var ris = finalizzaESalva(oraMs, true);
         getApp().setSessioneAttiva(null);
+        if (_menuRapido) {
+            // Sopra la vista c'e' solo il menu rapido: va chiuso, altrimenti sotto resta la vista morta.
+            _menuRapido = false;
+            WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
+        }
         WatchUi.switchToView(
             new RiepilogoView(ris, Archivio.contaCodaRisultati()),
             new RiepilogoDelegate(),
@@ -438,20 +701,38 @@ class SessioneAllenamento {
 
     //! Termina e salva (FIT + coda Storage) e restituisce il riepilogo.
     public function terminaESalva() as RisultatoSeduta {
-        return finalizzaESalva(oraCorrenteMs());
+        return finalizzaESalva(oraCorrenteMs(), true);
     }
 
-    private function finalizzaESalva(oraMs as Long) as RisultatoSeduta {
+    //! Il sistema sta chiudendo l'app (onStop): salva senza sincronizzare; se non c'e' quasi nulla scarta.
+    public function chiusuraDalSistema() as Void {
+        var oraMs = oraCorrenteMs();
+        if (_motore.isIniziato() && (_motore.getSerieFatte() > 0 || _motore.getGiri() > 0 || _motore.durataAttivaSec(oraMs) >= 60)) {
+            finalizzaESalva(oraMs, false);
+        } else {
+            annulla();
+        }
+    }
+
+    private function finalizzaESalva(oraMs as Long, conSincro as Boolean) as RisultatoSeduta {
+        _attesaGen += 1;
+        _sfoglio.annulla();
         arrestaTimerSicuro();
+        annullaRipetizioniFine();
         leggiSensori(0l);
         if (_motore.getFase() != FASE_FINE) {
             _motore.termina(oraMs);
         }
         if (_session != null) {
-            if (_session.isRecording()) {
-                _session.stop();
+            // Fuori dall'app Garmin puo' rifiutare: il risultato GymBuilder va salvato comunque.
+            try {
+                if (_session.isRecording()) {
+                    _session.stop();
+                }
+                _session.save();
+            } catch (e) {
+                _fitSospesa = _session;
             }
-            _session.save();
             _session = null;
         }
 
@@ -466,7 +747,8 @@ class SessioneAllenamento {
         var secZone = _statHr.getSecondiPerZona();
         var calorie = _stimaCalorie.getCalorie();
 
-        var eserciziSvolti = costruisciEserciziRisultato(_scheda, _motore);
+        var eserciziSvolti = costruisciEserciziRisultato(_scheda, _motore, _registro);
+        var isAmrap = _motore.isAmrap();
         var ris = new RisultatoSeduta(
             "garmin-" + fineSec.toString(),
             _scheda.id,
@@ -474,8 +756,8 @@ class SessioneAllenamento {
             inizioSec,
             fineSec,
             durataSec,
-            _motore.getSerieFatte(),
-            _scheda.senzaTotali ? _motore.getSerieFatte() : _motore.getTotaleSerie(),
+            isAmrap ? _motore.getGiri() : _motore.getSerieFatte(),
+            isAmrap ? _motore.getGiri() : (_scheda.senzaTotali ? _motore.getSerieFatte() : _motore.getTotaleSerie()),
             avgHr,
             maxHr,
             calorie,
@@ -484,13 +766,18 @@ class SessioneAllenamento {
         );
         ris.calorieFonte = _stimaCalorie.isStimaBattito() ? "battito" : "orologio";
         Archivio.aggiungiRisultato(ris);
-        Sincro.sincronizzaTutto();
+        if (conSincro) {
+            Sincro.sincronizzaTutto();
+        }
         return ris;
     }
 
     //! Annulla seduta: scarta sessione FIT senza salvare in coda.
     public function annulla() as Void {
+        _attesaGen += 1;
+        _sfoglio.annulla();
         arrestaTimerSicuro();
+        annullaRipetizioniFine();
         if (_session != null) {
             if (_session.isRecording()) {
                 _session.stop();
@@ -504,6 +791,23 @@ class SessioneAllenamento {
 
     public function getScheda() as Scheda { return _scheda; }
     public function getMotore() as MotoreSequenza { return _motore; }
+    public function getRegistro() as RegistroSerie { return _registro; }
+    public function getSfoglio() as SfoglioVenu { return _sfoglio; }
+
+    public function getAttesaGen() as Number { return _attesaGen; }
+
+    public function invalidaAttese() as Void { _attesaGen += 1; }
+
+    public function correggiRip(delta as Number) as Void {
+        _registro.correggiRip(delta);
+        WatchUi.requestUpdate();
+    }
+
+    public function correggiPeso(verso as Number) as Void {
+        _registro.correggiPeso(verso);
+        WatchUi.requestUpdate();
+    }
+
     public function getPagina() as Number { return _pagina; }
     public function getBattitoAttuale() as Number? { return _statHr.getAttuale(); }
     public function getBattitoMin() as Number? { return _statHr.getMin(); }

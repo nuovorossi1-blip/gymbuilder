@@ -1,49 +1,33 @@
 package app.gymbuilder.wear
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInParent
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
+import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 /** Stato di un singolo pallino serie nella pagina "Dove sono". */
 enum class StatoPallino { FATTA, ATTUALE, DA_FARE }
@@ -254,311 +238,178 @@ object LogicaDoveSono {
     }
 }
 
-private val COLORE_PALLINO_VUOTO = Color(0xFF6E6E6E)
-private val COLORE_FATTO = Color(0xFF8C8C8C)
+private val DESCRIZIONE_STATO = mapOf(StatoVoce.FATTA to "fatto", StatoVoce.IN_CORSO to "in corso", StatoVoce.DA_FARE to "da fare")
+
+private const val LISTA_ALTO = 62f
+
+/** Calcolo puro di righe, posizioni e larghezza massima del percorso (senza Android). */
+object LogicaPercorso {
+    data class Posto(val cima: Float, val centro: Float, val alto: Float, val righe: List<String>)
+
+    fun righe(nome: String, inCorso: Boolean): List<String> {
+        val t = nome.trim().uppercase().replace(Regex("\\s+"), " ")
+        val limite = if (inCorso) 14 else 17
+        if (t.length <= limite) return listOf(t)
+        val (a, b) = LogicaTela.dividiNome(t)
+        return listOfNotNull(a, b)
+    }
+
+    fun posti(voci: List<VoceDoveSono>): List<Posto> {
+        var cima = 0f
+        return voci.map { v ->
+            val inCorso = v.stato == StatoVoce.IN_CORSO
+            val r = righe(v.nome, inCorso)
+            val due = r.size >= 2
+            val conDettaglio = !v.dettaglio.isNullOrBlank()
+            val (centroRel, alto) = when {
+                inCorso && due -> 49f to if (conDettaglio) 133f else 98f
+                inCorso -> 43f to if (conDettaglio) 110f else 86f
+                due -> 40f to 80f
+                else -> 27f to 54f
+            }
+            val p = Posto(cima = cima, centro = cima + centroRel, alto = alto, righe = r)
+            cima += alto
+            p
+        }
+    }
+
+    fun altezza(posti: List<Posto>): Float {
+        var somma = 0f
+        for (p in posti) somma += p.alto
+        return somma + 8f
+    }
+
+    fun meta(posti: List<Posto>, i: Int): Float {
+        val p = posti.getOrNull(i) ?: return 0f
+        return maxOf(0f, p.centro - (212f - LISTA_ALTO))
+    }
+
+    fun largo(yVideo: Float, cap: Float): Float {
+        val y = yVideo.coerceIn(88f, 360f)
+        val dy = abs(y - 227f) + cap / 2f
+        val sotto = maxOf(0f, 217f * 217f - dy * dy)
+        return min(318f, 227f + sqrt(sotto) - 114f)
+    }
+}
 
 /**
- * Pagina "Dove sono" (tutta la scheda con freccia "sei qui"):
- * - in alto piccolo: "ESERCIZIO 3 DI 6" (oro, Barlow Condensed);
- * - elenco completo scorrevole con dito/ghiera di tutta la scheda (riscaldamento compreso se presente):
- *   fatti in grigio con spunta ✓, in corso in oro con freccia ▶ e "Serie 2 di 4", da fare con "3x10 · 24 kg";
- * - all'apertura scorre da sola centrando l'esercizio in corso;
- * - in fondo: "Mancano 3 esercizi · 11 serie" oppure "Ultimo esercizio";
- * - nomi lunghi: il carattere si restringe a scatti e va su 2 righe invece dei puntini.
+ * Pagina "Dove sono" (tutta la scheda), stile percorso (B1):
+ * - elenco scorrevole con linea e tappe a sinistra, testi allineati a x 114;
+ * - all'apertura scorre da sola fino all'esercizio in corso.
  */
 @Composable
 fun PaginaDoveSono(
     s: Stato,
     scrollState: ScrollState = rememberScrollState(),
     visibile: Boolean = true,
+    testa: String? = null,
 ) {
     val dati = LogicaDoveSono.calcola(s)
-    val tondo = LocalConfiguration.current.isScreenRound
-    var viewportH by remember { mutableIntStateOf(0) }
-    var rigaCorrenteY by remember { mutableIntStateOf(-1) }
-    var rigaCorrenteH by remember { mutableIntStateOf(0) }
+    val ora = oraAdesso()
+    val posti = LogicaPercorso.posti(dati.voci)
+    val altezza = LogicaPercorso.altezza(posti)
+    val meta = if (dati.indiceInCorso >= 0) LogicaPercorso.meta(posti, dati.indiceInCorso) else 0f
     var centratoPer by remember { mutableStateOf<Int?>(null) }
-
-    LaunchedEffect(visibile) {
-        if (!visibile) centratoPer = null
+    val densita = LocalDensity.current
+    val fondo = if (!dati.libero && !dati.ultimoEsercizio && dati.serieRimaste > 0) {
+        "MANCANO ${dati.serieRimaste} SERIE"
+    } else {
+        dati.testoFondo?.uppercase()
     }
-    LaunchedEffect(visibile, dati.indiceInCorso, rigaCorrenteY, rigaCorrenteH, viewportH, scrollState.maxValue) {
-        val targetIdx = dati.indiceInCorso
-        if (visibile && targetIdx >= 0 && centratoPer != targetIdx && rigaCorrenteY >= 0 && viewportH > 0) {
-            val yTarget = (rigaCorrenteY - (viewportH - rigaCorrenteH) / 2).coerceIn(0, scrollState.maxValue)
-            scrollState.scrollTo(yTarget)
-            centratoPer = targetIdx
-        }
+    val fine = if (s.inPausa) 330f else 392f
+    val contenuto = if (dati.voci.isEmpty()) {
+        listOfNotNull(dati.titolo, dati.sottotitolo).joinToString(", ")
+    } else {
+        dati.voci.joinToString(", ") { "${it.nome} ${DESCRIZIONE_STATO[it.stato]}" }
     }
+    val descrizione = "${dati.intestazione}. $contenuto" + (fondo?.let { ". $it" } ?: "")
 
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val W = maxWidth.value
-        val stretto = W < 205f
-        val padTop = if (tondo) (W * 0.072f).dp else 6.dp
-        val padBottom = when {
-            s.inPausa -> (W * 0.24f).dp
-            tondo -> (W * 0.088f).dp
-            else -> 6.dp
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
+        val lato = minOf(maxWidth.value, maxHeight.value)
+        val k = lato / 454f
+        val pxPerUnita = with(densita) { k.dp.toPx() }
+
+        LaunchedEffect(visibile) {
+            if (!visibile) centratoPer = null
         }
-        val padTesta = if (tondo) (W * 0.19f).dp else 8.dp
-        val padCentro = if (tondo) (W * 0.15f).dp else 8.dp
-        val padListaSx = if (tondo) (W * 0.105f).dp else 8.dp
-        val padListaDx = if (tondo) (W * 0.115f).dp else 10.dp
-        val padFondo = if (tondo) (W * 0.17f).dp else 8.dp
+        LaunchedEffect(visibile, dati.indiceInCorso, scrollState.maxValue) {
+            val i = dati.indiceInCorso
+            if (visibile && i >= 0 && centratoPer != i && scrollState.maxValue != Int.MAX_VALUE) {
+                val target = LogicaPercorso.meta(posti, i)
+                scrollState.scrollTo((target * pxPerUnita).roundToInt().coerceIn(0, scrollState.maxValue))
+                centratoPer = i
+            }
+        }
 
-        val testaSize = spFisso((W * 0.058f).coerceIn(10.5f, 13f))
-        val nomeLiberoSize = spLimitato((W * 0.082f).coerceIn(15f, 18.5f), maxScala = 1.08f)
-        val serieSize = spFisso((W * 0.064f).coerceIn(11.5f, 14f))
-        val voceCorrSize = spLimitato((W * 0.058f).coerceIn(10.5f, 13f), maxScala = 1.08f)
-        val voceSize = spLimitato((W * 0.052f).coerceIn(9.5f, 11.5f), maxScala = 1.08f)
-        val dettSize = spLimitato((W * 0.046f).coerceIn(8.5f, 10.5f), maxScala = 1.08f)
-        val fondoSize = spFisso((W * 0.055f).coerceIn(10f, 12f))
-
-        Column(
-            Modifier.fillMaxSize().padding(top = padTop, bottom = padBottom),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            TestoAdattivo(
-                testo = dati.intestazione,
-                stileBase = G.numero(testaSize, G.oro).copy(fontWeight = FontWeight.Bold),
-                textAlign = TextAlign.Center,
-                maxRighe = 1,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = padTesta),
-            )
-
+        Disegno(descrizione) {
+            testata(s, ora, testa)
             if (dati.voci.isEmpty()) {
-                // Allenamento libero / senza totali / cardio continuo
-                Column(
-                    Modifier.weight(1f).fillMaxWidth().padding(horizontal = padCentro),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(if (stretto) 4.dp else 5.dp, Alignment.CenterVertically),
-                ) {
-                    TestoAdattivo(
-                        testo = dati.titolo,
-                        stileBase = G.numero(nomeLiberoSize, G.testo).copy(lineHeight = nomeLiberoSize * 1.06f),
-                        textAlign = TextAlign.Center,
-                        maxRighe = 2,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    dati.sottotitolo?.let { sub ->
-                        TestoAdattivo(
-                            testo = sub,
-                            stileBase = G.numero(serieSize, G.oro).copy(fontWeight = FontWeight.Bold),
-                            textAlign = TextAlign.Center,
-                            maxRighe = 1,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                }
-            } else {
-                Spacer(Modifier.height(if (stretto) 2.dp else 3.dp))
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .onGloballyPositioned { viewportH = it.size.height },
-                ) {
-                    Column(
-                        Modifier
-                            .fillMaxSize()
-                            .verticalScroll(scrollState)
-                            .padding(start = padListaSx, end = padListaDx, top = 4.dp, bottom = 4.dp),
-                        verticalArrangement = Arrangement.spacedBy(if (stretto) 3.dp else 4.dp),
-                    ) {
-                        dati.voci.forEachIndexed { idx, voce ->
-                            val isCorrente = idx == dati.indiceInCorso
-                            val modPos = if (isCorrente) {
-                                Modifier.onGloballyPositioned { coords ->
-                                    rigaCorrenteY = coords.positionInParent().y.roundToInt()
-                                    rigaCorrenteH = coords.size.height
-                                }
-                            } else {
-                                Modifier
-                            }
-                            RigaVoceDoveSono(
-                                voce = voce,
-                                pallini = if (isCorrente) dati.pallini else emptyList(),
-                                voceCorrSize = voceCorrSize,
-                                voceSize = voceSize,
-                                dettSize = dettSize,
-                                stretto = stretto,
-                                W = W,
-                                modifier = modPos,
-                            )
-                        }
-                    }
-                    if (scrollState.canScrollBackward) {
-                        Box(
-                            Modifier
-                                .align(Alignment.TopCenter)
-                                .fillMaxWidth()
-                                .height(10.dp)
-                                .background(Brush.verticalGradient(listOf(G.grafite, Color.Transparent))),
-                        )
-                    }
-                    if (scrollState.canScrollForward) {
-                        Box(
-                            Modifier
-                                .align(Alignment.BottomCenter)
-                                .fillMaxWidth()
-                                .height(10.dp)
-                                .background(Brush.verticalGradient(listOf(Color.Transparent, G.grafite))),
-                        )
-                    }
-                }
-            }
-
-            dati.testoFondo?.let { fondo ->
-                Spacer(Modifier.height(2.dp))
-                TestoAdattivo(
-                    testo = fondo,
-                    stileBase = G.numero(fondoSize, if (dati.ultimoEsercizio) G.oro else G.testoTenue)
-                        .copy(fontWeight = FontWeight.Bold),
-                    textAlign = TextAlign.Center,
-                    maxRighe = 2,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = padFondo),
-                )
+                lbl(dati.intestazione, 227f, 47f, 21f, TC.ARANCIO, wmax = 260f)
+                nome(dati.titolo, 227f, 200f, 36f, 340f, TC.NUMERI)
+                dati.sottotitolo?.let { lbl(it.uppercase(), 227f, 252f, 22f, TC.ARANCIO, wmax = 340f) }
+                if (fondo != null) lbl(fondo, 227f, 408f, 18f, if (dati.ultimoEsercizio) TC.ARANCIO else TC.ORAC, wmax = 270f)
             }
         }
-    }
-}
 
-@Composable
-private fun RigaVoceDoveSono(
-    voce: VoceDoveSono,
-    pallini: List<StatoPallino>,
-    voceCorrSize: androidx.compose.ui.unit.TextUnit,
-    voceSize: androidx.compose.ui.unit.TextUnit,
-    dettSize: androidx.compose.ui.unit.TextUnit,
-    stretto: Boolean,
-    W: Float,
-    modifier: Modifier = Modifier,
-) {
-    val forma = RoundedCornerShape(8.dp)
-    val modBox = when (voce.stato) {
-        StatoVoce.IN_CORSO -> modifier
-            .fillMaxWidth()
-            .clip(forma)
-            .background(G.riquadro)
-            .border(1.2.dp, G.oro, forma)
-            .padding(horizontal = 7.dp, vertical = if (stretto) 4.dp else 5.dp)
-        StatoVoce.DA_FARE -> modifier
-            .fillMaxWidth()
-            .clip(forma)
-            .background(G.riquadro)
-            .padding(horizontal = 7.dp, vertical = if (stretto) 3.dp else 3.5.dp)
-        StatoVoce.FATTA -> modifier
-            .fillMaxWidth()
-            .padding(horizontal = 7.dp, vertical = if (stretto) 2.dp else 2.5.dp)
-    }
-
-    Row(
-        modifier = modBox,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        when (voce.stato) {
-            StatoVoce.FATTA -> IconaSpunta(11.dp, COLORE_FATTO)
-            StatoVoce.IN_CORSO -> IconaFrecciaDestra(11.dp, G.oro)
-            StatoVoce.DA_FARE -> Spacer(Modifier.width(11.dp))
-        }
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(1.5.dp),
-        ) {
-            val stileNome = when (voce.stato) {
-                StatoVoce.IN_CORSO -> G.etichetta(voceCorrSize, G.oro).copy(fontWeight = FontWeight.Bold)
-                StatoVoce.DA_FARE -> G.etichetta(voceSize, G.testo)
-                StatoVoce.FATTA -> G.etichetta(voceSize, COLORE_FATTO)
-            }
-            TestoAdattivo(
-                testo = voce.nome,
-                stileBase = stileNome,
-                maxRighe = 2,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            voce.dettaglio?.takeIf { it.isNotBlank() }?.let { dett ->
-                TestoAdattivo(
-                    testo = dett,
-                    stileBase = G.etichetta(
-                        dettSize,
-                        if (voce.stato == StatoVoce.IN_CORSO) G.testo else G.testoTenue,
-                    ),
-                    maxRighe = 2,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            if (pallini.isNotEmpty()) {
-                Spacer(Modifier.height(1.dp))
-                PalliniSerie(pallini, W)
-            }
-        }
-    }
-}
-
-@Composable
-private fun IconaSpunta(dim: Dp, colore: Color) {
-    Canvas(Modifier.size(dim)) {
-        val w = size.width
-        val h = size.height
-        val path = Path().apply {
-            moveTo(w * 0.14f, h * 0.54f)
-            lineTo(w * 0.40f, h * 0.80f)
-            lineTo(w * 0.88f, h * 0.22f)
-        }
-        drawPath(
-            path = path,
-            color = colore,
-            style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
-        )
-    }
-}
-
-@Composable
-private fun IconaFrecciaDestra(dim: Dp, colore: Color) {
-    Canvas(Modifier.size(dim)) {
-        val w = size.width
-        val h = size.height
-        val tri = Path().apply {
-            moveTo(w * 0.18f, h * 0.12f)
-            lineTo(w * 0.90f, h * 0.50f)
-            lineTo(w * 0.18f, h * 0.88f)
-            close()
-        }
-        drawPath(tri, colore)
-    }
-}
-
-@Composable
-private fun PalliniSerie(pallini: List<StatoPallino>, W: Float) {
-    val tanti = pallini.size > 8
-    val diametro: Dp = (if (tanti) 5.5f else (W * 0.032f).coerceIn(6.5f, 8f)).dp
-    val spazio: Dp = if (tanti) 3.dp else 4.dp
-    val righe = pallini.chunked(10)
-    Column(
-        horizontalAlignment = Alignment.Start,
-        verticalArrangement = Arrangement.spacedBy(2.5.dp),
-    ) {
-        righe.forEach { riga ->
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(spazio, Alignment.Start),
-                verticalAlignment = Alignment.CenterVertically,
+        if (dati.voci.isNotEmpty()) {
+            Box(
+                Modifier.offset(((maxWidth.value - lato) / 2f).dp, ((maxHeight.value - lato) / 2f + LISTA_ALTO * k).dp)
+                    .size(lato.dp, ((fine - LISTA_ALTO) * k).dp),
             ) {
-                riga.forEach { stato ->
-                    Canvas(Modifier.size(diametro)) {
-                        val r = size.minDimension / 2f
-                        when (stato) {
-                            StatoPallino.FATTA -> drawCircle(color = G.oro, radius = r)
-                            StatoPallino.ATTUALE -> {
-                                val sp = 1.8.dp.toPx()
-                                drawCircle(color = G.oro, radius = (r - sp / 2f).coerceAtLeast(1f), style = Stroke(width = sp))
+                Column(Modifier.fillMaxSize().verticalScroll(scrollState)) {
+                    Disegno("Elenco esercizi", Modifier.fillMaxWidth().height((altezza * k).dp), aLarghezza = true) {
+                        val yInizio = maxOf(0f, posti.first().centro - 20f)
+                        val yFine = posti.last().centro + 27f
+                        if (dati.indiceInCorso >= 0) {
+                            val yCorso = posti[dati.indiceInCorso].centro
+                            rettangolo(77.5f, yInizio, 82.5f, yCorso, TC.ARANCIO)
+                            rettangolo(77.5f, yCorso, 82.5f, yFine, TC.LINEA)
+                        } else {
+                            rettangolo(77.5f, yInizio, 82.5f, yFine, TC.ARANCIO)
+                        }
+
+                        dati.voci.forEachIndexed { i, v ->
+                            val p = posti[i]
+                            val centro = p.centro
+                            val yRiposo = LISTA_ALTO + centro - meta
+                            val due = p.righe.size >= 2
+                            tappa(80f, centro, v.stato)
+
+                            val colNome = when (v.stato) {
+                                StatoVoce.FATTA -> 0xFFC8C8C8.toInt()
+                                StatoVoce.IN_CORSO -> TC.ARANCIO
+                                StatoVoce.DA_FARE -> TC.NUMERI
                             }
-                            StatoPallino.DA_FARE -> {
-                                val sp = 1.3.dp.toPx()
-                                drawCircle(color = COLORE_PALLINO_VUOTO, radius = (r - sp / 2f).coerceAtLeast(1f), style = Stroke(width = sp))
+                            val cap = when {
+                                v.stato == StatoVoce.IN_CORSO && due -> 30f
+                                v.stato == StatoVoce.IN_CORSO -> 40f
+                                due -> 22f
+                                else -> 25f
+                            }
+                            val wmax = LogicaPercorso.largo(yRiposo, cap)
+                            if (due) {
+                                val delta = if (v.stato == StatoVoce.IN_CORSO) 19f else 14f
+                                num(p.righe[0], 114f, centro - delta, cap, colNome, wmax = wmax, al = Allinea.SINISTRA)
+                                num(p.righe[1], 114f, centro + delta, cap, colNome, wmax = wmax, al = Allinea.SINISTRA)
+                            } else {
+                                num(p.righe[0], 114f, centro, cap, colNome, wmax = wmax, al = Allinea.SINISTRA)
+                            }
+
+                            if (v.stato == StatoVoce.IN_CORSO) {
+                                v.dettaglio?.takeIf { it.isNotBlank() }?.let { d ->
+                                    val yDett = centro + if (due) 57f else 40f
+                                    lbl(d.uppercase(), 114f, yDett, 32f, TC.BIANCO, al = Allinea.SINISTRA, wmax = 270f)
+                                }
                             }
                         }
                     }
+                }
+                val alto = (10f * k).dp
+                if (scrollState.canScrollBackward) {
+                    Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(alto).background(Brush.verticalGradient(listOf(Color.Black, Color.Transparent))))
+                }
+                if (scrollState.canScrollForward) {
+                    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(alto).background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black))))
                 }
             }
         }

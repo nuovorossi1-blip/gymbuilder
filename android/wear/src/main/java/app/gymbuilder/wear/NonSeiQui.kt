@@ -6,7 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -40,6 +40,10 @@ internal object TestiNonSeiQui {
     }
 
     fun intestazioneCartello(indice: Int, totale: Int) = "ESERCIZIO ${indice + 1} DI $totale"
+
+    fun mostraInPausa(s: Stato): Boolean =
+        s.inPausa && s.totaleEsercizi > 0 && s.cardio == null && !s.senzaTotali &&
+            s.fase != Fase.LIBERO && s.formato != "emom" && s.formato != "amrap"
 }
 
 /**
@@ -137,32 +141,16 @@ private fun RigaScelta(titolo: String, destra: String, attuale: Boolean, onClick
  */
 @Composable
 fun CartelloEsercizio(s: Stato, onChiudi: () -> Unit) {
-    BoxWithConstraints(
-        Modifier.fillMaxSize().background(G.grafite).clickable(onClick = onChiudi),
-        contentAlignment = Alignment.Center,
+    val ora = oraAdesso()
+    val intestazione = TestiNonSeiQui.intestazioneCartello(s.indiceEsercizio, s.totaleEsercizi).uppercase()
+    val nome = s.esercizio.orEmpty()
+    val serieTxt = if (s.senzaTotali) "Serie ${s.serie}" else "Serie ${s.serie} di ${s.serieEsercizio}"
+    val dettaglio = listOf(serieTxt, s.carico).filter { it.isNotBlank() }.joinToString(" · ")
+    Disegno(
+        "$intestazione, $nome, $dettaglio",
+        Modifier.fillMaxSize().background(Color.Black).clickable(onClick = onChiudi),
     ) {
-        val W = maxWidth.value
-        Column(
-            Modifier.fillMaxWidth().padding(horizontal = (W * 0.10f).dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
-        ) {
-            Text(oraAdesso(), style = G.etichetta(spFisso((W * 0.048f).coerceIn(9.5f, 11f)), G.testoTenue), maxLines = 1)
-            Text(
-                TestiNonSeiQui.intestazioneCartello(s.indiceEsercizio, s.totaleEsercizi),
-                style = G.etichetta(spFisso((W * 0.058f).coerceIn(11f, 13f)), G.testoTenue), maxLines = 1,
-            )
-            Text(
-                (s.esercizio ?: "").uppercase(),
-                style = G.numero(spFisso((W * 0.13f).coerceIn(24f, 30f)), G.oro),
-                maxLines = 3, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-            )
-            val serieTxt = if (s.senzaTotali) "Serie ${s.serie}" else "Serie ${s.serie} di ${s.serieEsercizio}"
-            Text(
-                listOf(serieTxt, s.carico).filter { it.isNotBlank() }.joinToString(" · "),
-                style = G.etichetta(spFisso((W * 0.055f).coerceIn(10.5f, 12.5f)), G.testo), maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+        lbl(ora, 227f, 24f, 24f, TC.ORAC)
+        cartello(intestazione, nome, dettaglio)
     }
 }

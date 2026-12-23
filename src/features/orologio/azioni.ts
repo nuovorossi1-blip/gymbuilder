@@ -6,7 +6,7 @@ import {
 import { ultimiPesiPerEsercizio } from '../../engine/weightHistory'
 import { elencoStorico } from '../../lib/api'
 import { Orologio } from '../../native/orologio'
-import type { GeneratedWorkout } from '../../types'
+import type { CompletedWorkout, GeneratedWorkout } from '../../types'
 
 /** Profilo per zone e calorie: eta/peso/altezza/sesso dal Profilo, sedute reali ultimi 10 giorni dallo storico, extra dalla pagina Orologio. */
 export async function profiloOrologio(userId: string): Promise<ProfiloOrologio> {
@@ -46,7 +46,7 @@ function idPer(nome: string): string {
   return `${nome.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 30)}-${Date.now()}`
 }
 
-export type DatiOrologio = { profilo: ProfiloOrologio; pesi: Record<string, number> }
+export type DatiOrologio = { profilo: ProfiloOrologio; pesi: Record<string, number>; storico: CompletedWorkout[] }
 export type StatoCollegamento = { conApp: number; collegati: number }
 const CACHE_TTL_MS = 60_000
 const CACHE_STATO_TTL_MS = 20_000
@@ -74,18 +74,22 @@ export async function statoOrologioRapido(forza = false): Promise<StatoCollegame
   return p
 }
 
-async function pesi(userId: string): Promise<Record<string, number>> {
-  try { return ultimiPesiPerEsercizio(await elencoStorico(userId)) } catch { return {} }
+/** Storico (letto una volta sola) e ultimi pesi; se non si legge, liste vuote. */
+async function storicoEPesi(userId: string): Promise<Pick<DatiOrologio, 'pesi' | 'storico'>> {
+  try {
+    const storico = await elencoStorico(userId)
+    return { storico, pesi: ultimiPesiPerEsercizio(storico) }
+  } catch { return { storico: [], pesi: {} } }
 }
 
-/** Carica profilo e pesi in parallelo con cache breve (60 s), riusata al tocco di "Avvia sull'orologio". */
+/** Carica profilo, pesi e storico in parallelo con cache breve (60 s), riusata al tocco di "Avvia sull'orologio". */
 export async function preparaDatiOrologio(userId: string, forza = false): Promise<DatiOrologio> {
   if (!forza && cacheDati && cacheDati.userId === userId && Date.now() - cacheDati.ora < CACHE_TTL_MS) {
     return cacheDati.dati
   }
   if (!forza && inCorso && inCorso.userId === userId) return inCorso.p
-  const p = Promise.all([profiloOrologio(userId), pesi(userId)]).then(([profilo, pesiRecenti]) => {
-    const dati = { profilo, pesi: pesiRecenti }
+  const p = Promise.all([profiloOrologio(userId), storicoEPesi(userId)]).then(([profilo, letti]) => {
+    const dati = { profilo, ...letti }
     cacheDati = { userId, ora: Date.now(), dati }
     return dati
   }).finally(() => {
@@ -96,19 +100,19 @@ export async function preparaDatiOrologio(userId: string, forza = false): Promis
 }
 
 /** "Avvia sull'orologio": la scheda parte sull'orologio. */
-export async function avviaSuOrologio(userId: string, w: GeneratedWorkout, datiPronti?: DatiOrologio): Promise<{ aperto: boolean }> {
+export async function avviaSuOrologio(userId: string, w: GeneratedWorkout, datiPronti?: Omit<DatiOrologio, 'storico'> & { storico?: CompletedWorkout[] }): Promise<{ aperto: boolean }> {
   const id = idPer(w.name)
   ricordaScheda(id, w)
-  const { profilo, pesi: p } = datiPronti ?? await preparaDatiOrologio(userId)
-  const s = schedaPerOrologio(w, id, profilo, p)
+  const { profilo, pesi: p, storico } = datiPronti ?? await preparaDatiOrologio(userId)
+  const s = schedaPerOrologio(w, id, profilo, p, storico)
   const r = await Orologio.avvia({ allenamento: s })
   return { aperto: r.aperto }
 }
 
 /** Manda all'orologio l'elenco delle schede (Libreria), da scegliere e avviare dal polso. */
 export async function inviaSchede(userId: string, schede: { id: string; w: GeneratedWorkout }[]): Promise<number> {
-  const { profilo, pesi: p } = await preparaDatiOrologio(userId, true)
-  const lista: SchedaOrologio[] = schede.slice(0, 40).map(({ id, w }) => { ricordaScheda(id, w); return schedaPerOrologio(w, id, profilo, p) })
+  const { profilo, pesi: p, storico } = await preparaDatiOrologio(userId, true)
+  const lista: SchedaOrologio[] = schede.slice(0, 40).map(({ id, w }) => { ricordaScheda(id, w); return schedaPerOrologio(w, id, profilo, p, storico) })
     .filter((s) => s.esercizi.length > 0)
   await Orologio.inviaSchede({ schede: lista })
   return lista.length

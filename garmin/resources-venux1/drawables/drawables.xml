@@ -1,0 +1,5 @@
+<drawables>
+    <bitmap id="v_spettro_33" filename="fiamma_33.png" />
+    <bitmap id="v_spettro_26" filename="fiamma_26.png" />
+    <bitmap id="v_titolo" filename="titolo_venu.png" />
+</drawables>

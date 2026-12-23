@@ -45,6 +45,8 @@ export interface SchedaOrologio {
   esercizi: EsercizioOrologio[]
   riscaldamento?: { durataMin: number; voci: string[] }
   profilo?: ProfiloOrologio
+  /** La sfida: tempo da battere in secondi (miglior tempo, altrimenti durata stimata). */
+  obiettivoSec?: number
 }
 
 const FORMATI: Record<string, string> = {
@@ -70,7 +72,7 @@ function pulisci(o: ProfiloOrologio | undefined): ProfiloOrologio | undefined {
  * i metcon nella prima versione diventano un esercizio da 1 "serie" con il formato nel testo (cronometro).
  * [pesi] = ultimo peso usato per esercizio (per partire dal carico giusto).
  */
-export function schedaPerOrologio(w: GeneratedWorkout, id: string, profilo?: ProfiloOrologio, pesi: Record<string, number> = {}): SchedaOrologio {
+export function schedaPerOrologio(w: GeneratedWorkout, id: string, profilo?: ProfiloOrologio, pesi: Record<string, number> = {}, storico: CompletedWorkout[] = []): SchedaOrologio {
   const esercizi: EsercizioOrologio[] = []
   let durataRisc = 0
   const voci: string[] = []
@@ -125,7 +127,58 @@ export function schedaPerOrologio(w: GeneratedWorkout, id: string, profilo?: Pro
   if (esercizi.length) s.riscaldamento = { durataMin: durataRisc, voci: voci.slice(0, 12) }
   const p = pulisci(profilo)
   if (p) s.profilo = p
+  const obiettivo = obiettivoSfida(s, w.name, storico)
+  if (obiettivo !== undefined) s.obiettivoSec = obiettivo
   return s
+}
+
+// ---------- La sfida: tempo da battere (stesse regole in api/garmin.js) ----------
+
+/** Nome della scheda per il confronto con lo storico. */
+export function chiaveSfida(nome: string | null | undefined): string {
+  return String(nome ?? '').trim().replace(/\s+/g, ' ').toLowerCase().slice(0, 40)
+}
+
+/** Secondi di lavoro di una serie: lavoroSec, oppure ricavati dal testo delle ripetizioni. */
+function lavoroSerieSec(e: EsercizioOrologio): number {
+  if ((e.lavoroSec ?? 0) > 0) return e.lavoroSec as number
+  const testo = String(e.ripetizioni ?? '')
+  const minuti = testo.match(/(\d+(?:[.,]\d+)?)\s*min/i)
+  if (minuti) return Math.min(600, Number(minuti[1].replace(',', '.')) * 60)
+  const secondi = testo.match(/(\d+)\s*(?:"|″|”|sec|s(?![a-z]))/i)
+  if (secondi) return Number(secondi[1])
+  const numeri = testo.match(/\d+/g)
+  return numeri ? Math.min(120, Math.max(15, Math.max(...numeri.map(Number)) * 4)) : 40
+}
+
+/** Durata stimata: riscaldamento + lavoro e recupero di ogni serie, senza l'ultimo recupero. */
+export function stimaDurataSec(scheda: SchedaOrologio): number {
+  const r = scheda.riscaldamento
+  let totale = r ? (r.durataMin > 0 ? r.durataMin * 60 : 300) : 0
+  scheda.esercizi.forEach((e, i) => {
+    totale += e.serie * (lavoroSerieSec(e) + e.recuperoSec)
+    if (i === scheda.esercizi.length - 1) totale -= e.recuperoSec
+  })
+  return totale
+}
+
+/**
+ * Tempo da battere: la durata piu' bassa fra gli allenamenti completi con lo stesso nome e lo stesso numero
+ * di serie, altrimenti la durata stimata. Niente obiettivo senza esercizi o con un metcon diverso da tabata.
+ */
+export function obiettivoSfida(scheda: SchedaOrologio, nome: string, storico: CompletedWorkout[]): number | undefined {
+  if (!scheda.esercizi.length || scheda.esercizi.some((e) => e.posizione?.endsWith(':m'))) return undefined
+  const chiave = chiaveSfida(nome)
+  const serie = scheda.esercizi.reduce((n, e) => n + e.serie, 0)
+  let migliore: number | null = null
+  for (const w of storico) {
+    if (chiaveSfida(w.name) !== chiave) continue
+    const d = estraiDatiOrologio(w.notes)
+    if (!d || !((d.serieTotali ?? 0) > 0) || (d.serieFatte ?? 0) < (d.serieTotali as number)) continue
+    if (d.serieTotali !== serie || !(d.durataSec >= 60)) continue
+    if (migliore === null || d.durataSec < migliore) migliore = d.durataSec
+  }
+  return Math.min(21600, Math.max(60, Math.round(migliore ?? stimaDurataSec(scheda))))
 }
 
 // ---------- Risultato dell'orologio -> storico ----------

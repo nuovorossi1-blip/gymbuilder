@@ -73,4 +73,17 @@ Prima di cambiare una pubblicazione Funnel controlla che le altre (Guacamole e l
 - Firma: Play App Signing (la chiave dell'app la tiene Google). Chiave di caricamento `upload.jks` fuori da git
   (`%LOCALAPPDATA%\gymbuilder-firma\`), password nella variabile utente `GYMBUILDER_UPLOAD_PASS`. Se manca su un PC
   nuovo: chiedere all'utente la copia; se persa, si chiede a Google di sostituirla (Play Console -> Integrita' app).
+- Aggiornamento obbligatorio dell'orologio Wear OS (23/12/2026): all'apertura l'orologio legge `orologio` da
+  `/api/versione-minima` (indirizzo in `android/wear/.../Versione.kt`, `SERVER_URL`: cambiarlo se cambia il server) e, se la sua
+  versione e' minore, mostra solo "AGGIORNAMENTO". DOPO ogni pubblicazione, e solo quando il Play Store dell'orologio offre
+  davvero la versione nuova, scrivere il suo numero in `api/_versione-minima.json` (campo `orologio`, niente riavvio).
+  NON usare `play-bundle.ps1 -AlzaMinima` per l'orologio: alza il numero prima della pubblicazione e blocca l'app. 0 = spento.
 - Dettagli e fasi: PIANO.md, "Mappa 11/12/2026 ore 21:30".
+
+## Garmin: caratteri, prove e copia (23/12/2026)
+- Caratteri e icone bitmap si rigenerano con Python 3 + Pillow: `python garmin/tools/genera_caratteri_venu.py` (Venu X1) e `python garmin/tools/genera_tela_mip.py` (255/955). Font in `garmin/tools/font` (Rajdhani e Barlow: licenza OFL). Un glifo Garmin non puo' superare 255 px di larghezza.
+- `monkey.jungle`: Venu usa `source-venux1`, i MIP `source-mip`, gli altri AMOLED `source-novenu` + `source-titolo`. `monkey-beta.jungle` + `manifest-beta.xml` = beta privata, solo Venu X1.
+- Compilare al massimo 2 modelli insieme: WSL ha 6 GB e ospita altri servizi (5 insieme lo hanno bloccato). La chiave di firma sviluppatore sta fuori da git: su un PC nuovo CHIEDERLA all'utente.
+- Prove: `monkeyc ... -t` e `monkeydo <prg> <modello> -t` nel simulatore, su venux1, fr255m, fr255s.
+- Copia col cavo: file `GYMBUILD.PRG` in `GARMIN/Apps` dell'orologio; Windows chiede di confermare "Copia e sostituisci"; poi rileggere il file e confrontare l'impronta.
+- La sfida (obiettivo di durata) sui Garmin arriva da `api/garmin.js`: dopo una modifica il server va riavviato, con ok dell'utente.

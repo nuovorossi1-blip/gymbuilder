@@ -45,6 +45,9 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.rotary.onRotaryScrollEvent
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -113,7 +116,7 @@ object LogicaFineRecupero {
 }
 
 private fun testaRecupero(s: Stato): String =
-    if (s.fase == Fase.RIPOSO) "RIPOSO ${durata(s.riposoSec.toLong())}"
+    if (s.fase == Fase.RIPOSO) "RECUPERO ${durata(s.riposoSec.toLong())}"
     else "RECUPERO ${durata(s.recuperoSec.toLong())}"
 
 /**
@@ -128,8 +131,6 @@ fun PagineRecupero(
     elenco: List<VocePaginaRecupero>,
     verticale: PagerState,
     attiva: Boolean,
-    onCorreggi: () -> Unit,
-    onInserisci: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val fuoco = remember { FocusRequester() }
@@ -168,35 +169,31 @@ fun PagineRecupero(
         ) { p ->
             when (val voce = elenco.getOrElse(p) { VocePaginaRecupero.Recupero }) {
                 VocePaginaRecupero.Recupero ->
-                    if (s.fase == Fase.RIPOSO) SchermataRiposo(s, onCorreggi) else SchermataRecupero(s, onCorreggi)
+                    if (s.fase == Fase.RIPOSO) SchermataRiposo(s) else SchermataRecupero(s)
                 VocePaginaRecupero.DoveSono -> Box(Modifier.fillMaxSize().pointerInput(Unit) {
                     detectTapGestures(onDoubleTap = { Sessione.comando(azioneRapida(Sessione.stato.value ?: s)) })
                 }) {
-                    PaginaDoveSono(s, scrollState = doveSonoScroll, visibile = verticale.currentPage == p)
+                    PaginaDoveSono(s, scrollState = doveSonoScroll, visibile = verticale.currentPage == p, testa = testa)
                 }
                 is VocePaginaRecupero.Dati -> Box(Modifier.fillMaxSize().pointerInput(Unit) {
                     detectTapGestures(onDoubleTap = { Sessione.comando(azioneRapida(Sessione.stato.value ?: s)) })
                 }) {
-                    PaginaDati(voce.pagina, s, onInserisci = onInserisci, testa = testa) {
+                    PaginaDati(voce.pagina, s, testa = testa) {
                         Sessione.comando(azioneRapida(Sessione.stato.value ?: s))
                     }
                 }
             }
         }
-        // Puntini sul bordo destro (leggero sfondo scuro per restare leggibili sull'anello del recupero).
-        if (elenco.size > 1) {
-            Column(
-                Modifier.align(Alignment.CenterEnd).padding(end = 3.dp)
-                    .clip(RoundedCornerShape(4.dp)).background(Color(0x991A1A1A))
-                    .padding(horizontal = 1.5.dp, vertical = 3.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                repeat(elenco.size) { i ->
-                    Box(Modifier.size(5.dp).clip(CircleShape).background(if (i == verticale.currentPage) G.oro else G.riquadro2))
-                }
-            }
-        }
+        PalliniPagine(elenco.size, verticale.currentPage, conAnello = s.fase == Fase.RECUPERO && verticale.currentPage == 0)
+        ContoFinale(s)
     }
+}
+
+/** Puntini delle pagine sul bordo destro (piu' dentro quando c'e' l'anello). */
+@Composable
+internal fun PalliniPagine(totale: Int, attiva: Int, conAnello: Boolean) {
+    if (totale <= 1) return
+    Disegno("Pagina ${attiva + 1} di $totale") { pallini(totale, attiva, if (conAnello) 424f else 445f) }
 }
 
 /** Avviso grande oro per 2 s a fine recupero/riposo quando l'utente non era sulla pagina 1 del recupero (R2). */
@@ -250,168 +247,89 @@ fun AvvisoFineRecupero(s: Stato, onChiudi: () -> Unit) {
 }
 
 /**
- * Schermata del recupero: conto alla rovescia grande AL CENTRO dello schermo, cerchio sul bordo
- * che si consuma con i secondi; sopra la prossima serie/esercizio, sotto battito, calorie attive
- * e i pulsanti, piu' piccoli ma leggibili. Doppio tocco salta il recupero.
+ * Schermata del recupero (22/12): anello che si consuma, scritta azzurra RECUPERO al posto dell'ora (in pausa IN PAUSA),
+ * conto alla rovescia dello stesso colore dell'anello, prossima serie con ripetizioni e peso, +15 e SALTA. Doppio tocco salta il recupero.
  */
 @Composable
-fun SchermataRecupero(s: Stato, onCorreggi: () -> Unit) {
+fun SchermataRecupero(s: Stato) {
     val frazioneAnimata by animateFloatAsState(
         targetValue = s.recuperoFrazione,
         animationSpec = tween(durationMillis = 260, easing = LinearEasing),
         label = "cerchio",
     )
     val frazione = if (s.inPausa) s.recuperoFrazione else frazioneAnimata
-    val trascorso = (1f - frazione).coerceIn(0f, 1f)
-    val coloreCerchio = ColoreGhiera.coloreRecupero(trascorso)
-    val coloreNumero = ColoreGhiera.coloreNumeroRecupero(trascorso)
-    BoxWithConstraints(
-        Modifier.fillMaxSize()
-            .pointerInput(Unit) { detectTapGestures(onDoubleTap = { Sessione.comando(Comando.SaltaRecupero) }) },
+    val colore = ColoreGhiera.coloreRecupero((1f - frazione).coerceIn(0f, 1f)).toArgb()
+    val ora = oraAdesso()
+    val nome = s.esercizio.orEmpty()
+    val tempo = durata(s.recuperoSec.toLong())
+    val serie = serieTesto(s)
+    val rip = ripetizioniTesto(s)
+    val kg = pesoTesto(s)
+    val bpm = (s.battito ?: s.battitoProvvisorio)?.toString() ?: "--"
+    val saltaDoppio = Modifier.pointerInput(Unit) { detectTapGestures(onDoubleTap = { Sessione.comando(Comando.SaltaRecupero) }) }
+    SchermataTela(
+        "Recupero $tempo, $nome, ${if (s.aTempo) "giro" else "serie"} $serie, ripetizioni $rip, peso ${kg ?: "--"} kg, battito $bpm",
+        modifier = saltaDoppio,
+        disegna = {
+            anello(frazione, colore)
+            if (s.inPausa) testata(s, ora, null, 30f, 24f) else lbl("RECUPERO", 227f, 30f, 24f, TC.AZZURRO)
+            nome(nome, 227f, 58f, 24f, 300f, scarto = 3f)
+            num(tempo, 227f, 113f, 72f, colore, fisso = true)
+            if (!s.senzaTotali) barraSerie(38f, 416f, 156f, 176f, s.serieEsercizio, LogicaTela.serieFatteBarra(s.serieSegnate, s.indiceEsercizio))
+            lbl(if (s.aTempo) "GIRO" else "SERIE", 129.5f, 206f, 28f, col = TC.ETICHETTA)
+            num(serie, 129.5f, 253f, 49f, wmax = 160f)
+            rigaV(227f, 193f, 281f)
+            lbl("RIPETIZIONI", 324.5f, 206f, 28f, col = TC.ETICHETTA, wmax = 185f)
+            num(rip, 324.5f, 253f, 49f, wmax = 160f)
+            if (kg != null) num(kg, 172f, 305f, 27f, TC.PESO, "KG")
+            numIcona(Icona.CUORE, bpm, 282f, 305f, 27f)
+            pulsanti()
+        },
     ) {
-        val W = maxWidth.value
-        val stretto = W < 205f
-        val spessoreDp = (W * 0.035f).coerceIn(6f, 8f)
-        Canvas(Modifier.fillMaxSize().padding(3.dp)) {
-            val spessore = spessoreDp.dp.toPx()
-            val lato = size.minDimension - spessore
-            val alto = Offset((size.width - lato) / 2, (size.height - lato) / 2)
-            drawArc(G.riquadro2, 0f, 360f, false, alto, Size(lato, lato), style = Stroke(spessore))
-            drawArc(
-                coloreCerchio, -90f + 360f * (1f - frazione), 360f * frazione, false, alto, Size(lato, lato),
-                style = Stroke(spessore, cap = StrokeCap.Round),
-            )
-        }
-        val etSize = spFisso((W * 0.046f).coerceIn(9f, 10.5f))
-        val timerSize = spFisso((W * 0.19f).coerceIn(34f, 43f))
-        val numPiccolo = spFisso((W * 0.115f).coerceIn(20f, 26f))
-        Column(
-            Modifier.fillMaxSize().padding(horizontal = (W * 0.11f).dp, vertical = (W * 0.06f).dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            // Sopra: pillola e prossima serie ben dentro l'arco superiore.
-            Column(
-                Modifier.weight(1.05f).fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.Bottom),
-            ) {
-                Text(oraAdesso(), style = G.etichetta(etSize, G.testoTenue), maxLines = 1)
-                val u = s.ultimaSerie
-                if (u != null) {
-                    val fatto = listOfNotNull(u.ripetizioni?.let { "$it rip" }, u.pesoKg?.let { "${Registro.peso(it)} kg" })
-                        .joinToString(" · ").ifBlank { "+ rip. e peso" }
-                    Text(
-                        "$fatto  ✎", style = G.etichetta(etSize, G.oro), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(horizontal = (W * 0.10f).dp)
-                            .clip(androidx.compose.foundation.shape.CircleShape).background(G.riquadro2)
-                            .clickable(onClick = onCorreggi).padding(horizontal = 8.dp, vertical = 2.dp),
-                    )
-                }
-                val prossimo = when {
-                    s.nuovoEsercizio -> "Prossimo esercizio"
-                    s.aTempo -> "Prossimo giro ${s.serie}/${s.serieEsercizio}"
-                    else -> if (s.senzaTotali) "Serie ${s.serie}" else "Prossima ${s.serie}/${s.serieEsercizio}"
-                }
-                Text(
-                    "$prossimo · ${durata(s.trascorsoSec)}", style = G.etichetta(etSize, G.testo),
-                    textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = (W * 0.04f).dp),
-                )
-                Text(
-                    s.esercizio ?: "", style = G.etichetta(etSize, G.oro), textAlign = TextAlign.Center,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = (W * 0.04f).dp),
-                )
-            }
-            Text(durata(s.recuperoSec.toLong()), style = G.numero(timerSize, coloreNumero), maxLines = 1)
-            // Sotto: battito, calorie, barra zone e pulsanti ben dentro l'arco inferiore.
-            Column(
-                Modifier.weight(1.15f).fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.Top),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        TestoBattito((s.battito ?: s.battitoProvvisorio)?.toString() ?: "—", numPiccolo)
-                        Text(" bpm", style = G.etichetta(etSize, G.testo), maxLines = 1, modifier = Modifier.padding(bottom = 2.dp))
-                    }
-                    Box(Modifier.width(1.dp).height(16.dp).background(G.bordo))
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        TestoCalorie(s.calorieAttive?.toString() ?: "—", numPiccolo)
-                        Text(if (stretto) " kcal" else " kcal att.", style = G.etichetta(etSize, G.testo), maxLines = 1, modifier = Modifier.padding(bottom = 2.dp))
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
-                    G.zone.forEachIndexed { i, c ->
-                        val attiva = s.zona == i + 1
-                        Box(Modifier.width(if (attiva) 15.dp else 10.dp).height(if (attiva) 5.dp else 4.dp)
-                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(2.dp))
-                            .background(if (attiva || s.zona == 0) c else c.copy(alpha = 0.25f)))
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 1.dp)) {
-                    PulsanteScuro("+15", compatto = true) { Sessione.comando(Comando.Piu15) }
-                    PulsanteOro("Salta", compatto = true) { Sessione.comando(Comando.SaltaRecupero) }
-                }
-            }
-        }
+        AreaTela(116, 324, 216, 396, Modifier.clickable { Sessione.comando(Comando.Piu15) }.semantics { contentDescription = "Più 15 secondi" })
+        AreaTela(218, 324, 338, 396, Modifier.clickable { Sessione.comando(Comando.SaltaRecupero) }.semantics { contentDescription = "Salta recupero" })
     }
 }
 
 /**
- * Riposo tra un esercizio e l'altro (libero dall'11/12, anche nelle schede dal 17/12): niente conto alla rovescia,
- * il tempo passato dall'ultima serie sale; doppio tocco o tasto laterale = esercizio dopo.
- * Disposizione approvata dall'utente (esempio 3, 17/12): ora, RIPOSO TRA ESERCIZI, tempo, PROSSIMO, nome in oro,
- * "Serie 1 di 4 · carico", "durata · kcal attive", battito. La matita corregge rip./peso dell'ultima serie.
+ * Recupero tra un esercizio e l'altro (22/12): scritta azzurra RECUPERO, tempo che sale (senza conto
+ * alla rovescia, vibrazione o fine automatica), prossimo esercizio con serie, ripetizioni e peso.
+ * Doppio tocco o tasto laterale = inizia.
  */
 @Composable
-fun SchermataRiposo(s: Stato, onCorreggi: () -> Unit) {
+fun SchermataRiposo(s: Stato) {
     val ora = oraAdesso()
-    BoxWithConstraints(
-        Modifier.fillMaxSize()
-            .pointerInput(Unit) { detectTapGestures(onDoubleTap = { Sessione.comando(Comando.SerieFatta) }) },
-    ) {
-        val W = maxWidth.value
-        val etSize = spFisso((W * 0.048f).coerceIn(9.5f, 11f))
-        val timerSize = spFisso((W * 0.15f).coerceIn(28f, 36f))
-        val nomeSize = spFisso((W * 0.072f).coerceIn(13f, 17f))
-        Column(
-            Modifier.fillMaxSize().padding(horizontal = (W * 0.10f).dp, vertical = (W * 0.07f).dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
-        ) {
-            Text(ora, style = G.etichetta(etSize, G.testoTenue), maxLines = 1)
-            Text("RIPOSO TRA ESERCIZI", style = G.etichetta(etSize, G.testoTenue), maxLines = 1, modifier = Modifier.padding(top = 2.dp))
-            Text(durata(s.riposoSec.toLong()), style = G.numero(timerSize, G.testo), maxLines = 1)
-            Text("PROSSIMO", style = G.etichetta(etSize, G.testoTenue), maxLines = 1)
-            Text(
-                (s.esercizio ?: "").uppercase(), style = G.numero(nomeSize, G.oro),
-                maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = (W * 0.02f).dp),
-            )
-            val serieTxt = if (s.senzaTotali) "Serie ${s.serie}" else "Serie ${s.serie} di ${s.serieEsercizio}"
-            Text(
-                listOf(serieTxt, s.carico).filter { it.isNotBlank() }.joinToString(" · "),
-                style = G.etichetta(etSize, G.testo), maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 3.dp)) {
-                Text("${durata(s.trascorsoSec)} · ", style = G.etichetta(etSize, G.testo), maxLines = 1)
-                Text("${s.calorieAttive?.toString() ?: "—"} kcal", style = G.etichetta(etSize, G.calorie), maxLines = 1)
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("♥ ${(s.battito ?: s.battitoProvvisorio)?.toString() ?: "—"}", style = G.etichetta(etSize, G.battito), maxLines = 1)
-                if (s.ultimaSerie != null) Text(
-                    "✎", style = G.etichetta(etSize, G.oro), maxLines = 1,
-                    modifier = Modifier.clip(CircleShape).background(G.riquadro2)
-                        .clickable(onClick = onCorreggi).padding(horizontal = 7.dp, vertical = 1.dp),
-                )
-            }
-        }
-    }
+    val nome = s.esercizio.orEmpty()
+    val serie = "${if (s.senzaTotali) s.serie else s.serieEsercizio}"
+    val rip = ripetizioniTesto(s)
+    val kg = pesoTesto(s)
+    val bpm = (s.battito ?: s.battitoProvvisorio)?.toString() ?: "--"
+    val tempo = durata(s.riposoSec.toLong())
+    val inizia = Modifier.pointerInput(Unit) { detectTapGestures(onDoubleTap = { Sessione.comando(Comando.SerieFatta) }) }
+    SchermataTela(
+        "Recupero $tempo, prossimo esercizio $nome, serie $serie, ripetizioni $rip, peso ${kg ?: "--"} kg, battito $bpm. Doppio tocco per iniziare",
+        modifier = inizia,
+        disegna = {
+            testata(s, ora, null, 24f, 24f)
+            nome("RECUPERO", 227f, 53f, 28f, 230f, TC.AZZURRO)
+            num(tempo, 227f, 99f, 45f, fisso = true)
+            lbl("PROSSIMO ESERCIZIO", 227f, 138f, 26.7f, TC.ETICHETTA)
+            nomeProssimo(nome, 227f)
+            indicatore("INIZIA")
+            lbl("SERIE", 122f, 249f, 28f, col = TC.ETICHETTA)
+            num(serie, 122f, 299f, 55f, wmax = 160f)
+            rigaV(227f, 240f, 328f)
+            lbl("RIPETIZIONI", 322f, 249f, 28f, col = TC.ETICHETTA, wmax = 185f)
+            num(rip, 322f, 299f, 55f, wmax = 176f)
+            if (kg != null) num(kg, 150f, 361f, 36f, TC.PESO, "KG")
+            numIcona(Icona.CUORE, bpm, 310f, 361f, 36f)
+            lbl("o doppio tocco", 227f, 415f, 21f, TC.ORAC)
+        },
+    )
 }
 
 /**
- * Fase ESERCIZIO a tempo (es. Tabata): conto alla rovescia grande al centro con anello arancione lungo il bordo
- * (rosso negli ultimi 3 s), "GIRO n DI N" e nome del movimento sopra, battito/kcal/zone sotto.
+ * Fase ESERCIZIO a tempo (es. Tabata): anello arancione -> rosso, conto alla rovescia, giro e battito.
  * Parte da solo; doppio tocco o tasto laterale chiude il giro subito.
  */
 @Composable
@@ -422,94 +340,50 @@ fun SchermataLavoro(s: Stato) {
         label = "cerchioLavoro",
     )
     val frazione = if (s.inPausa) s.lavoroFrazione else frazioneAnimata
-    val coloreAccento = ColoreGhiera.coloreLavoro((1f - frazione).coerceIn(0f, 1f))
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val W = maxWidth.value
-        val stretto = W < 205f
-        val spessoreDp = (W * 0.035f).coerceIn(6f, 8f)
-        Canvas(Modifier.fillMaxSize().padding(3.dp)) {
-            val spessore = spessoreDp.dp.toPx()
-            val lato = size.minDimension - spessore
-            val alto = Offset((size.width - lato) / 2, (size.height - lato) / 2)
-            drawArc(G.riquadro2, 0f, 360f, false, alto, Size(lato, lato), style = Stroke(spessore))
-            drawArc(
-                coloreAccento, -90f + 360f * (1f - frazione), 360f * frazione, false, alto, Size(lato, lato),
-                style = Stroke(spessore, cap = StrokeCap.Round),
-            )
-        }
-        val etSize = spFisso((W * 0.046f).coerceIn(9f, 10.5f))
-        val giroSize = spFisso((W * 0.056f).coerceIn(10.5f, 13f))
-        val timerSize = spFisso((W * 0.23f).coerceIn(40f, 52f))
-        val numPiccolo = spFisso((W * 0.115f).coerceIn(20f, 26f))
-        val giroCorr = minOf(s.serie, s.serieEsercizio.coerceAtLeast(1))
-        Column(
-            Modifier.fillMaxSize().padding(horizontal = (W * 0.11f).dp, vertical = (W * 0.085f).dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Column(
-                Modifier.weight(0.95f).fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.Bottom),
-            ) {
-                Text(
-                    oraAdesso() + " · " + (if (s.inPausa) "IN PAUSA" else if (s.cardio != null && s.avviso != null) s.avviso else "LAVORO · ${durata(s.trascorsoSec)}"),
-                    style = G.etichetta(etSize, if (s.inPausa) G.oro else G.testoTenue),
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = (W * 0.10f).dp),
-                )
-                Text(
-                    "GIRO $giroCorr DI ${s.serieEsercizio}",
-                    style = G.numero(giroSize, coloreAccento),
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = (W * 0.06f).dp),
-                )
-                Text(
-                    s.esercizio ?: "",
-                    style = G.etichetta(etSize, G.testo),
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = (W * 0.04f).dp),
-                )
-            }
-            Text(
-                durata(s.lavoroSec.toLong()),
-                style = G.numero(timerSize, coloreAccento),
-                maxLines = 1,
-            )
-            Column(
-                Modifier.weight(1.05f).fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.Top),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        TestoBattito((s.battito ?: s.battitoProvvisorio)?.toString() ?: "—", numPiccolo)
-                        Text(" bpm", style = G.etichetta(etSize, G.testo), maxLines = 1, modifier = Modifier.padding(bottom = 2.dp))
-                    }
-                    Box(Modifier.width(1.dp).height(16.dp).background(G.bordo))
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        TestoCalorie(s.calorieAttive?.toString() ?: "—", numPiccolo)
-                        Text(if (stretto) " kcal" else " kcal att.", style = G.etichetta(etSize, G.testo), maxLines = 1, modifier = Modifier.padding(bottom = 2.dp))
-                    }
-                }
-                if (!s.inPausa) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
-                        G.zone.forEachIndexed { i, c ->
-                            val attiva = s.zona == i + 1
-                            Box(
-                                Modifier.width(if (attiva) 15.dp else 10.dp).height(if (attiva) 5.dp else 4.dp)
-                                    .clip(RoundedCornerShape(2.dp))
-                                    .background(if (attiva || s.zona == 0) c else c.copy(alpha = 0.25f)),
-                            )
-                        }
-                    }
-                }
-            }
-        }
+    val colore = ColoreGhiera.coloreLavoro((1f - frazione).coerceIn(0f, 1f)).toArgb()
+    val ora = oraAdesso()
+    val nome = s.esercizio.orEmpty()
+    val emom = s.formato == "emom"
+    val amrap = s.formato == "amrap"
+    val tempo = if (amrap && s.lavoroSec == 3600) "60:00" else durata(s.lavoroSec.toLong())
+    val giri = s.serieEsercizio.coerceAtLeast(1)
+    val valore = when {
+        amrap -> "${s.giri}"
+        s.senzaTotali -> "${s.serie}"
+        else -> "${minOf(s.serie, giri)}/$giri"
     }
+    val etichetta = when {
+        emom -> "MINUTO"
+        amrap -> "GIRI"
+        else -> "GIRO"
+    }
+    val descValore = when {
+        emom -> "minuto $valore"
+        amrap -> "giri $valore"
+        else -> "giro $valore"
+    }
+    val bpm = (s.battito ?: s.battitoProvvisorio)?.toString() ?: "--"
+    val avviso = s.avviso?.takeIf { s.cardio != null }
+    val fineTra = s.fineTraSec.coerceAtLeast(0)
+    val poi = avviso ?: when {
+        emom -> "FINE TRA ${fineTra / 60}:${"%02d".format(fineTra % 60)}"
+        amrap -> "DOPPIO TOCCO = +1 GIRO"
+        s.recuperoPrevistoSec > 0 && (s.senzaTotali || s.serie < s.serieEsercizio) -> "POI RECUPERO ${s.recuperoPrevistoSec} S"
+        else -> null
+    }
+    val wmaxPoi = if (amrap) 330f else 300f
+    SchermataTela("$nome, $tempo, $descValore, battito $bpm${poi?.let { ", $it" } ?: ""}", disegna = {
+        anello(frazione, colore)
+        testata(s, ora, null, 28f, 24f)
+        nome(nome, 227f, 60f, 22f, 225f)
+        if (amrap) num(tempo, 227f, 154f, 90f, colore, wmax = 330f, fisso = true)
+        else num(tempo, 227f, 140f, 84f, colore, fisso = true)
+        if (!s.senzaTotali && !amrap) barraSerie(46f, 408f, 204f, 224f, s.serieEsercizio, LogicaTela.serieFatteBarra(s.serieSegnate, s.indiceEsercizio))
+        lbl(etichetta, 129.5f, 254f, 28f, col = TC.ETICHETTA)
+        num(valore, 129.5f, 304f, 50f, wmax = 160f)
+        rigaV(227f, 242f, 336f)
+        lbl("BATTITO", 324.5f, 254f, 28f, col = TC.ETICHETTA)
+        numIcona(Icona.CUORE, bpm, 324.5f, 304f, 46f)
+        if (poi != null) lbl(poi, 227f, 366f, 24f, wmax = wmaxPoi)
+    })
 }

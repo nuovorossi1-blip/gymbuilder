@@ -9,7 +9,6 @@ class Contratto51Test {
             ConfigLibero().allenamento(Profilo()),
             ConfigLibero(nome = "Personalizzato", serie = listOf(2, 3), lavoroSec = 30).allenamento(Profilo()),
             ConfigStandard.base("Tabata").allenamento("Tabata", Profilo()),
-            ConfigStandard.base("HIIT").allenamento("HIIT", Profilo()),
             ConfigStandard.libero(Profilo()),
             Allenamento.libero(),
             ConfigCardio("corsa").allenamento(Profilo()),

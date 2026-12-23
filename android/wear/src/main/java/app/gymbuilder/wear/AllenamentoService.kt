@@ -119,6 +119,11 @@ data class Stato(
     val serieSegnate: List<List<Boolean>> = emptyList(),
     /** Cartello "ESERCIZIO N DI M" a tutto schermo per 3 s all'inizio di un esercizio nuovo (17/12). */
     val cartello: Boolean = false,
+    val formato: String = "",
+    val giri: Int = 0,
+    val fineTraSec: Int = 0,
+    /** Secondi da battere, solo quando la sfida e' attiva. */
+    val obiettivoSec: Int? = null,
 ) {
     /** true se l'esercizio in corso e' a tempo (es. Tabata). */
     val aTempo: Boolean get() = lavoroPrevistoSec > 0
@@ -158,8 +163,35 @@ internal data class PianoChiusura(
     val vibraFine: Boolean,
 )
 
+internal data class ConteggioRiepilogo(
+    val serieFatte: Int,
+    val serieTotali: Int,
+    val esercizi: List<Pair<String, Int>>,
+)
+
 /** Logica pura di chiusura e ricerca esercizio (senza Android, per i test JVM). */
 internal object LogicaAllenamento {
+    fun conteggioRiepilogo(
+        esercizi: List<Esercizio>,
+        serieFatte: Int,
+        serieTotali: Int,
+        fattePerEsercizio: List<Int>,
+        giriAmrap: Int,
+    ): ConteggioRiepilogo =
+        if (esercizi.any { it.formato == "amrap" }) {
+            ConteggioRiepilogo(
+                serieFatte = giriAmrap,
+                serieTotali = giriAmrap,
+                esercizi = esercizi.map { it.nome to giriAmrap },
+            )
+        } else {
+            ConteggioRiepilogo(
+                serieFatte = serieFatte,
+                serieTotali = serieTotali,
+                esercizi = esercizi.mapIndexed { i, e -> e.nome to fattePerEsercizio.getOrElse(i) { 0 } },
+            )
+        }
+
     fun pianoChiusura(salva: Boolean, inPausa: Boolean): PianoChiusura = PianoChiusura(
         inviaRiprendi = false,
         salvaRiepilogo = salva,
@@ -190,6 +222,9 @@ internal object LogicaAllenamento {
         if (corrente.id.isNotBlank() && registrata.id.isNotBlank()) return corrente.id == registrata.id
         return corrente.nome == registrata.esercizio
     }
+
+    fun suonaFineLavoro(id: String, titolo: String): Boolean =
+        id.startsWith("standard-") && titolo == "Tabata"
 
     const val TOLLERANZA_PRE_AVVIO_MS = 10_000L
 
@@ -357,6 +392,7 @@ class AllenamentoService : LifecycleService() {
     private val campioni = mutableListOf<Pair<Long, Int>>()
     private var ultimoCampione = -10L
     private var ultimoAvvisoSec = -1
+    private val suono by lazy { SuonoFine(applicationContext) }
     private var avviso: String? = null
     private var profiloEffettivo = Profilo()
     private var fcMax = Fisiologia.FC_MAX_PREDEFINITA
@@ -371,6 +407,12 @@ class AllenamentoService : LifecycleService() {
 
     private val client by lazy { HealthServices.getClient(applicationContext).exerciseClient }
     private val diario by lazy { DiarioSensori(applicationContext) }
+
+    override fun onCreate() {
+        super.onCreate()
+        // Se l'app si era chiusa mentre suonava, il volume sveglia torna com'era.
+        suono.ripristinaRimasto()
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
@@ -668,14 +710,16 @@ class AllenamentoService : LifecycleService() {
             when (seq.aggiornaEvento(ora)) {
                 EventoSequenza.FINE_RECUPERO -> {
                     ultimoAvvisoSec = -1
-                    vibra(Vibrazione.FINE_RECUPERO)
+                    vibra(Vibrazione.PARTENZA)
                     fineRec = true
                 }
                 EventoSequenza.FINE_LAVORO -> {
                     ultimoAvvisoSec = -1
-                    esPrima?.let {
-                        registro += SerieRegistrata(it.nome, seriePrima, ripetizioni, peso, it.id, it.posizione)
-                        ultimoIndiceEsercizio = idxPrima
+                    if (esPrima?.formato != "amrap") {
+                        esPrima?.let {
+                            registro += SerieRegistrata(it.nome, seriePrima, ripetizioni, peso, it.id, it.posizione)
+                            ultimoIndiceEsercizio = idxPrima
+                        }
                     }
                     if (seq.indice != idxPrima) preimposta()
                     if (seq.fase == Fase.FINITO) { fine(); return true }
@@ -684,13 +728,18 @@ class AllenamentoService : LifecycleService() {
                 }
                 EventoSequenza.NESSUNO -> Unit
             }
-            val resta = when {
-                seq.fase == Fase.RECUPERO -> seq.restanteSec(ora)
-                seq.fase == Fase.ESERCIZIO && seq.aTempo -> seq.restanteLavoroSec(ora)
-                else -> 0
+            val esito = when {
+                seq.fase == Fase.RECUPERO -> AvvisiConto.valuta(
+                    seq.restanteSec(ora), ultimoAvvisoSec, AvvisiConto.SEC_RECUPERO, (seq.durataRecuperoMs / 1000).toInt(),
+                )
+                seq.fase == Fase.ESERCIZIO && seq.aTempo -> AvvisiConto.valuta(
+                    seq.restanteLavoroSec(ora), ultimoAvvisoSec, AvvisiConto.SEC_LAVORO, (seq.durataLavoroMs / 1000).toInt(),
+                )
+                else -> null
             }
-            if (resta in 1..3 && resta != ultimoAvvisoSec) {
-                ultimoAvvisoSec = resta; vibra(Vibrazione.TIC)
+            if (esito != null) {
+                ultimoAvvisoSec = esito.ultimo
+                if (esito.tic) vibra(Vibrazione.TIC, esito.ultimo)
             }
             val b = integratore.battitoCorrente
             val sec = trascorsoMs(ora) / 1000
@@ -721,6 +770,10 @@ class AllenamentoService : LifecycleService() {
             seq.durataLavoroMs <= 0L -> lavPrev * 1000L
             else -> (seq.fineLavoroMs - oraEff).coerceAtLeast(0L)
         }
+        val lavSec = seq.restanteLavoroSec(oraEff)
+        val formato = e?.formato ?: ""
+        val serieEs = e?.serie ?: 0
+        val fineTraSec = if (formato == "emom") ((serieEs - seq.serie) * 60 + lavSec).coerceAtLeast(0) else 0
         val b = integratore.battitoCorrente
         if (LogicaCartello.daMostrare(seq.fase, seq.indice, indiceAnnunciato, seq.totaleEsercizi, pausaDa > 0L)) {
             indiceAnnunciato = seq.indice
@@ -732,7 +785,7 @@ class AllenamentoService : LifecycleService() {
             fase = seq.fase,
             esercizio = e?.nome,
             serie = seq.serie,
-            serieEsercizio = e?.serie ?: 0,
+            serieEsercizio = serieEs,
             ripetizioni = e?.ripetizioni ?: "",
             carico = e?.carico ?: "",
             recuperoSec = seq.restanteSec(oraEff),
@@ -766,7 +819,7 @@ class AllenamentoService : LifecycleService() {
             haRiscaldamento = seq.haRiscaldamento,
             riscaldamento = allenamento.riscaldamento,
             lavoroPrevistoSec = lavPrev,
-            lavoroSec = seq.restanteLavoroSec(oraEff),
+            lavoroSec = lavSec,
             lavoroFrazione = seq.frazioneLavoro(oraEff),
             senzaTotali = allenamento.senzaTotali,
             attivita = allenamento.attivita, cardio = allenamento.cardio,
@@ -780,6 +833,12 @@ class AllenamentoService : LifecycleService() {
             daProgramma = allenamento.daProgramma,
             serieSegnate = seq.serieSegnate(),
             cartello = cartelloFinoMs > ora,
+            formato = formato,
+            giri = seq.giri,
+            fineTraSec = fineTraSec,
+            obiettivoSec = allenamento.obiettivoSec.takeIf {
+                Sfida.attiva(it, allenamento.senzaTotali, allenamento.cardio != null, formato, seq.totaleSerie)
+            },
         )
         Sessione.chiudiConto()
     }
@@ -801,29 +860,48 @@ class AllenamentoService : LifecycleService() {
             Comando.ChiudiCartello -> Unit
             is Comando.VaiA -> {
                 if (pausaDa > 0) comando(Comando.Riprendi)
-                val prima = seq.indice
-                if (seq.vaiA(c.indice, c.serie, SystemClock.elapsedRealtime())) {
-                    ultimoAvvisoSec = -1
-                    if (seq.indice != prima) preimposta()
-                    vibra(Vibrazione.CONFERMA)
+                if (!seq.emom && !seq.amrap) {
+                    val prima = seq.indice
+                    if (seq.vaiA(c.indice, c.serie, SystemClock.elapsedRealtime())) {
+                        ultimoAvvisoSec = -1
+                        if (seq.indice != prima) preimposta()
+                        vibra(Vibrazione.CONFERMA)
+                    }
                 }
             }
             Comando.SerieFatta -> {
                 if (pausaDa > 0 || (seq.fase != Fase.RISCALDAMENTO && allenamento.cardio != null && allenamento.cardio?.obiettivo != "intervalli")) return
+                if (seq.fase == Fase.ESERCIZIO) {
+                    if (seq.emom) return
+                    if (seq.amrap) {
+                        seq.giro()
+                        seq.esercizio?.let {
+                            registro += SerieRegistrata(it.nome, seq.giri, null, null, it.id, it.posizione)
+                        }
+                        vibra(Vibrazione.CONFERMA)
+                        pubblica()
+                        Diretta.forse(this, Sessione.stato.value, allenamento.id, subito = true)
+                        return
+                    }
+                }
+                suono.ferma()
                 if (seq.fase == Fase.ESERCIZIO) seq.esercizio?.let {
                     registro += SerieRegistrata(it.nome, seq.serie, ripetizioni, peso, it.id, it.posizione)
                     ultimoIndiceEsercizio = seq.indice
                 }
                 val prima = seq.indice
+                val eraRiposo = seq.fase == Fase.RIPOSO
                 seq.serieFatta(ora); ultimoAvvisoSec = -1
                 // Stesso esercizio: si tengono i valori appena usati. Esercizio nuovo: quelli della scheda.
                 if (seq.indice != prima) preimposta()
-                vibra(Vibrazione.CONFERMA)
+                // Riposo tra due esercizi: nessuna vibrazione, ne' all'inizio ne' alla fine (scelta utente 22/12/2026).
+                if (!eraRiposo && seq.fase != Fase.RIPOSO) vibra(Vibrazione.CONFERMA)
                 if (seq.fase == Fase.FINITO) { fine(); return }
             }
             Comando.SaltaRecupero -> { seq.saltaRecupero(ora); ultimoAvvisoSec = -1 }
             Comando.Piu15 -> seq.aggiungiSec(15)
             Comando.Pausa -> if (pausaDa == 0L) {
+                suono.ferma()
                 pausaDa = ora
                 integratore.impostaPausa(true, ora)
                 if (esercizioSensori) lifecycleScope.launch { runCatching { client.pauseExerciseAsync().await() } }
@@ -862,6 +940,7 @@ class AllenamentoService : LifecycleService() {
 
     private fun fine(salva: Boolean = true) {
         if (!avviato) return
+        suono.ferma()
         val piano = LogicaAllenamento.pianoChiusura(salva, inPausa = pausaDa > 0)
         val ora = SystemClock.elapsedRealtime()
         val dtFinale = if (ultimoPasso == 0L) 0L else (ora - ultimoPasso).coerceAtLeast(0L)
@@ -881,6 +960,13 @@ class AllenamentoService : LifecycleService() {
             if (misurata != null && agg != null) arch.fcRiposoMisurata = agg
             agg
         } else null
+        val conteggio = LogicaAllenamento.conteggioRiepilogo(
+            esercizi = allenamento.esercizi,
+            serieFatte = seq.serieFatte,
+            serieTotali = seq.totaleSerie,
+            fattePerEsercizio = seq.fattePerEsercizio(),
+            giriAmrap = seq.giri,
+        )
         val r = if (piano.salvaRiepilogo) Riepilogo(
             id = "${allenamento.id}-$inizioMuro",
             allenamentoId = allenamento.id,
@@ -894,9 +980,9 @@ class AllenamentoService : LifecycleService() {
             calorieTotali = integratore.calorieTotaliInt ?: calorieTot?.roundToInt(),
             calorieAttive = integratore.calorieAttiveInt,
             secondiPerZona = integratore.secondiPerZona,
-            serieFatte = seq.serieFatte,
-            serieTotali = seq.totaleSerie,
-            esercizi = allenamento.esercizi.mapIndexed { i, e -> e.nome to seq.fatte(i) },
+            serieFatte = conteggio.serieFatte,
+            serieTotali = conteggio.serieTotali,
+            esercizi = conteggio.esercizi,
             campioniBattito = campioni.toList(),
             serieDettaglio = registro.toList(),
             calorieOrologio = calorieTot?.roundToInt(),
@@ -972,28 +1058,36 @@ class AllenamentoService : LifecycleService() {
     override fun onDestroy() {
         // Se il sistema chiude il servizio a meta', si salva quello che c'e'.
         if (avviato) fine()
+        suono.ferma()
         wakeLock?.let { if (it.isHeld) it.release() }
         super.onDestroy()
     }
 
-    private enum class Vibrazione { CONFERMA, TIC, FINE_LAVORO, FINE_RECUPERO }
+    private enum class Vibrazione { CONFERMA, TIC, FINE_LAVORO, FINE_RECUPERO, PARTENZA }
 
-    private fun vibra(v: Vibrazione) {
-        // Impostazioni dell'orologio: vibrazione spenta, oppure tic 3-2-1 spenti.
+    /** [secRecupero] = secondi rimasti per il tic del recupero o del lavoro a tempo. */
+    private fun vibra(v: Vibrazione, secRecupero: Int? = null) {
+        // Impostazioni dell'orologio: vibrazione e suono sono separati; i tic 3-2-1 si possono spegnere.
         val arch = Archivio(this)
-        if (!arch.vibrazione) return
-        if (v == Vibrazione.TIC && !arch.contoAllaRovescia) return
+        val fineSuono = v == Vibrazione.PARTENZA ||
+            (v == Vibrazione.FINE_LAVORO && LogicaAllenamento.suonaFineLavoro(allenamento.id, allenamento.titolo))
+        val u = AvvisiConto.uscite(arch.vibrazione, arch.suono, v == Vibrazione.TIC, arch.contoAllaRovescia, fineSuono)
+        // Fine recupero automatica: il suono forte, anche con la vibrazione spenta.
+        if (u.suona) suono.suona()
+        if (!u.vibra) return
         val vib: Vibrator = if (Build.VERSION.SDK_INT >= 31)
             (getSystemService(VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
         else @Suppress("DEPRECATION") (getSystemService(VIBRATOR_SERVICE) as Vibrator)
         val effetto = when (v) {
             Vibrazione.CONFERMA -> VibrationEffect.createOneShot(70, 200)
-            Vibrazione.TIC -> VibrationEffect.createOneShot(90, 160)
-            Vibrazione.FINE_LAVORO -> VibrationEffect.createWaveform(
-                longArrayOf(0, 220, 100, 220), intArrayOf(0, 255, 0, 255), -1,
-            )
+            Vibrazione.TIC -> if (secRecupero == null) VibrationEffect.createOneShot(90, 160)
+                else AvvisiConto.colpo(secRecupero).let { VibrationEffect.createOneShot(it.ms, it.forza) }
             Vibrazione.FINE_RECUPERO -> VibrationEffect.createWaveform(
                 longArrayOf(0, 500, 150, 500, 150, 800), intArrayOf(0, 255, 0, 255, 0, 255), -1,
+            )
+            // Fine lavoro = fine recupero: si riconosce senza guardare lo schermo.
+            Vibrazione.PARTENZA, Vibrazione.FINE_LAVORO -> VibrationEffect.createWaveform(
+                AvvisiConto.FINE_TEMPI, AvvisiConto.FINE_FORZE, -1,
             )
         }
         // Tipo "sveglia": si sente anche se la vibrazione al tocco e' spenta nelle impostazioni.

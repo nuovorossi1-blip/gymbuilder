@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Solo debug: anteprima delle schermate di allenamento con dati finti. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity
+            android:name=".AnteprimaActivity"
+            android:exported="true"
+            android:theme="@style/TemaGymBuilder" />
+    </application>
+</manifest>

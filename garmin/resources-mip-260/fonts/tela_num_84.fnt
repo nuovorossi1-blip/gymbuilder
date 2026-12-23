@@ -1,0 +1,23 @@
+info face="Rajdhani-Medium" size=74 bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=1 aa=1 padding=0,0,0,0 spacing=1,1
+common lineHeight=67 base=51 scaleW=512 scaleH=50 pages=1 packed=0
+page id=0 file="tela_num_84.png"
+chars count=19
+char id=48 x=1 y=1 width=30 height=48 xoffset=4 yoffset=3 xadvance=38 page=0 chnl=15
+char id=49 x=32 y=1 width=16 height=48 xoffset=2 yoffset=3 xadvance=24 page=0 chnl=15
+char id=50 x=49 y=1 width=28 height=48 xoffset=4 yoffset=3 xadvance=36 page=0 chnl=15
+char id=51 x=78 y=1 width=29 height=48 xoffset=4 yoffset=3 xadvance=37 page=0 chnl=15
+char id=52 x=108 y=1 width=34 height=48 xoffset=3 yoffset=3 xadvance=39 page=0 chnl=15
+char id=53 x=143 y=1 width=29 height=48 xoffset=4 yoffset=3 xadvance=36 page=0 chnl=15
+char id=54 x=173 y=1 width=29 height=48 xoffset=4 yoffset=3 xadvance=37 page=0 chnl=15
+char id=55 x=203 y=1 width=27 height=48 xoffset=1 yoffset=3 xadvance=29 page=0 chnl=15
+char id=56 x=231 y=1 width=31 height=48 xoffset=4 yoffset=3 xadvance=39 page=0 chnl=15
+char id=57 x=263 y=1 width=29 height=48 xoffset=4 yoffset=3 xadvance=37 page=0 chnl=15
+char id=58 x=293 y=1 width=6 height=38 xoffset=4 yoffset=13 xadvance=14 page=0 chnl=15
+char id=47 x=300 y=1 width=22 height=48 xoffset=4 yoffset=3 xadvance=30 page=0 chnl=15
+char id=45 x=323 y=1 width=17 height=5 xoffset=3 yoffset=25 xadvance=23 page=0 chnl=15
+char id=46 x=341 y=1 width=6 height=11 xoffset=4 yoffset=40 xadvance=14 page=0 chnl=15
+char id=44 x=348 y=1 width=6 height=19 xoffset=4 yoffset=40 xadvance=14 page=0 chnl=15
+char id=37 x=355 y=1 width=47 height=48 xoffset=3 yoffset=3 xadvance=54 page=0 chnl=15
+char id=215 x=403 y=1 width=25 height=24 xoffset=6 yoffset=15 xadvance=37 page=0 chnl=15
+char id=43 x=429 y=1 width=30 height=30 xoffset=5 yoffset=12 xadvance=40 page=0 chnl=15
+char id=32 x=0 y=0 width=0 height=0 xoffset=0 yoffset=0 xadvance=19 page=0 chnl=15

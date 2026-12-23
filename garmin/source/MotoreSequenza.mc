@@ -58,8 +58,13 @@ class MotoreSequenza {
     private var _senzaTotali as Boolean = false;
     // Schede (17/12): tra un esercizio e l'altro RIPOSO col tempo che sale (non per esercizi a tempo).
     private var _riposoScheda as Boolean = false;
+    // Da quanti secondi parte il conto a fine recupero (3 di base, 5 sul Venu).
+    private var _secAvvisoRecupero as Number;
     // Serie gia' fatte (o saltate con "Salta esercizio") per ciascun esercizio: per "Non sei qui?".
     private var _segnate as Array<Array<Boolean> >;
+    // Solo le serie fatte davvero (non le saltate): evita di contare due volte una serie rifatta.
+    private var _compiute as Array<Array<Boolean> >;
+    private var _giri as Number = 0;
 
     public function initialize(
         esercizi as Array<Esercizio>,
@@ -93,15 +98,19 @@ class MotoreSequenza {
         _totaleSerie = 0;
         _fattePerEsercizio = new Array<Number>[esercizi.size()];
         _segnate = new Array<Array<Boolean> >[esercizi.size()];
+        _compiute = new Array<Array<Boolean> >[esercizi.size()];
         for (var i = 0; i < esercizi.size(); i++) {
             _fattePerEsercizio[i] = 0;
             _totaleSerie += esercizi[i].serie;
             var n = (esercizi[i].serie > 0) ? esercizi[i].serie : 1;
             var a = new Array<Boolean>[n];
-            for (var k = 0; k < n; k++) { a[k] = false; }
+            var b = new Array<Boolean>[n];
+            for (var k = 0; k < n; k++) { a[k] = false; b[k] = false; }
             _segnate[i] = a;
+            _compiute[i] = b;
         }
         _ultimoSecAvviso = -1;
+        _secAvvisoRecupero = 3;
 
         if (conConto) {
             _fase = FASE_CONTO;
@@ -154,6 +163,10 @@ class MotoreSequenza {
         _riposoScheda = v;
     }
 
+    public function impostaSecAvvisoRecupero(n as Number) as Void {
+        _secAvvisoRecupero = n;
+    }
+
     //! true se la serie [n] (1-based) dell'esercizio [i] e' fatta (o saltata col menu).
     public function serieSegnata(i as Number, n as Number) as Boolean {
         if (i < 0 || i >= _segnate.size()) { return false; }
@@ -192,6 +205,28 @@ class MotoreSequenza {
     public function isATempo() as Boolean {
         var e = getEsercizio();
         return (e != null) && (e.lavoroSec > 0);
+    }
+
+    public function isEmom() as Boolean {
+        var e = getEsercizio();
+        return (e != null) && e.formato.equals("emom");
+    }
+
+    public function isAmrap() as Boolean {
+        var e = getEsercizio();
+        return (e != null) && e.formato.equals("amrap");
+    }
+
+    public function getGiri() as Number {
+        return _giri;
+    }
+
+    public function giro() as Boolean {
+        if (_inPausa || _fase != FASE_ESERCIZIO || !isAmrap()) {
+            return false;
+        }
+        _giri += 1;
+        return true;
     }
 
     public function getFatteEsercizio(i as Number) as Number {
@@ -266,6 +301,14 @@ class MotoreSequenza {
         return ceilSec(_fineRecuperoMs - tempoEffettivo(oraMs));
     }
 
+    public function restanteRecuperoMs(oraMs as Long) as Long {
+        if (_fase != FASE_RECUPERO) {
+            return 0l;
+        }
+        var diff = _fineRecuperoMs - tempoEffettivo(oraMs);
+        return (diff > 0l) ? diff : 0l;
+    }
+
     public function frazioneRecupero(oraMs as Long) as Float {
         if (_fase != FASE_RECUPERO || _durataRecuperoMs <= 0l) {
             return 0.0f;
@@ -282,6 +325,18 @@ class MotoreSequenza {
             return e.lavoroSec;
         }
         return ceilSec(_fineLavoroMs - tempoEffettivo(oraMs));
+    }
+
+    public function restanteLavoroMs(oraMs as Long) as Long {
+        var e = getEsercizio();
+        if (_fase != FASE_ESERCIZIO || e == null || e.lavoroSec <= 0) {
+            return 0l;
+        }
+        if (_durataLavoroMs <= 0l) {
+            return e.lavoroSec.toLong() * 1000l;
+        }
+        var diff = _fineLavoroMs - tempoEffettivo(oraMs);
+        return (diff > 0l) ? diff : 0l;
     }
 
     public function frazioneLavoro(oraMs as Long) as Float {
@@ -308,23 +363,31 @@ class MotoreSequenza {
 
     // ---------- Avvisi 3-2-1 ----------
 
-    //! Restituisce 3, 2 o 1 una sola volta quando un conto alla rovescia (3-2-1 iniziale,
-    //! recupero o lavoro a tempo) entra in quel secondo; 0 altrimenti.
+    //! Restituisce il secondo (3, 2, 1) una sola volta quando un conto alla rovescia (3-2-1 iniziale,
+    //! recupero o lavoro a tempo) entra in quel secondo; 0 altrimenti. Nel recupero il conto parte da
+    //! _secAvvisoRecupero (es. 5): oltre 3 non suona nell'istante in cui il recupero parte.
     public function controllaAvviso321(oraMs as Long) as Number {
         if (_inPausa) {
             return 0;
         }
         var rem = 0;
+        var limite = 3;
         if (_fase == FASE_CONTO) {
             rem = restanteContoSec(oraMs);
         } else if (_fase == FASE_RECUPERO) {
             rem = restanteRecuperoSec(oraMs);
+            limite = _secAvvisoRecupero;
         } else if (_fase == FASE_ESERCIZIO && isATempo() && _durataLavoroMs > 0l) {
             rem = restanteLavoroSec(oraMs);
+            limite = (_secAvvisoRecupero < 3) ? _secAvvisoRecupero : 3;
         } else {
             return 0;
         }
-        if (rem >= 1 && rem <= 3 && rem != _ultimoSecAvviso) {
+        if (limite > 3 && rem > limite) {
+            _ultimoSecAvviso = -1;
+            return 0;
+        }
+        if (rem >= 1 && rem <= limite && (limite <= 3 || rem < _durataRecuperoMs / 1000) && rem != _ultimoSecAvviso) {
             _ultimoSecAvviso = rem;
             return rem;
         }
@@ -421,8 +484,15 @@ class MotoreSequenza {
             return false;
         }
         var e = _esercizi[_indice];
-        _serieFatte += 1;
-        _fattePerEsercizio[_indice] = _fattePerEsercizio[_indice] + 1;
+        // Serie rifatta con "Non sei qui?": non si conta due volte.
+        var fatte = _compiute[_indice];
+        var pos = _serie - 1;
+        var gia = pos >= 0 && pos < fatte.size() && fatte[pos];
+        if (!gia) {
+            _serieFatte += 1;
+            _fattePerEsercizio[_indice] = _fattePerEsercizio[_indice] + 1;
+            if (pos >= 0 && pos < fatte.size()) { fatte[pos] = true; }
+        }
         segna(_indice, _serie);
         azzeraLavoro();
         resetAvviso321();
@@ -482,6 +552,7 @@ class MotoreSequenza {
     //! Le serie fatte restano; quelle saltate restano da fare. false se la posizione non esiste.
     public function vaiA(indice as Number, serie as Number, oraMs as Long) as Boolean {
         if (_fase == FASE_FINE || _fase == FASE_LIBERO || _fase == FASE_CONTO) { return false; }
+        if (isEmom() || isAmrap()) { return false; }
         if (indice < 0 || indice >= _esercizi.size()) { return false; }
         if (serie < 1 || serie > _esercizi[indice].serie) { return false; }
         if (_inPausa) { riprendi(oraMs); }
@@ -544,9 +615,10 @@ class MotoreSequenza {
             // Esercizio saltato col menu: le sue serie non si ripropongono piu'.
             var sk = _segnate[_indice];
             for (var k = 0; k < sk.size(); k++) { sk[k] = true; }
-            if (_indice + 1 < _esercizi.size()) {
-                _indice += 1;
-                _serie = 1;
+            var dest = prossimaDaFare(_indice, _serie);
+            if (dest != null) {
+                _indice = dest[0];
+                _serie = dest[1];
                 _fase = FASE_ESERCIZIO;
                 avviaLavoro(oraMs);
             } else {

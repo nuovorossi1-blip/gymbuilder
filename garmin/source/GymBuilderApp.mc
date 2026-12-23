@@ -37,11 +37,34 @@ class GymBuilderApp extends Application.AppBase {
         WatchUi.requestUpdate();
     }
 
-    public function onStop(state as Dictionary?) as Void {
+    public function onInactive(state as Dictionary?) as Void {
         if (_sessioneAttiva != null) {
-            _sessioneAttiva.arrestaTimerSicuro();
+            _sessioneAttiva.impostaPrimoPiano(false);
+        }
+    }
+
+    public function onActive(state as Dictionary?) as Void {
+        SessioneAllenamento.chiudiFitSospesa();
+        if (_sessioneAttiva != null) {
+            _sessioneAttiva.impostaPrimoPiano(true);
+        }
+    }
+
+    public function onStop(state as Dictionary?) as Void {
+        var s = _sessioneAttiva;
+        if (s != null) {
+            try {
+                s.chiusuraDalSistema();
+            } catch (e) {
+            }
+            s.arrestaTimerSicuro();
             _sessioneAttiva = null;
         }
+        SessioneAllenamento.chiudiFitSospesa();
+    }
+
+    public function haSessioneAttiva() as Boolean {
+        return _sessioneAttiva != null;
     }
 
     public function setSessioneAttiva(s as SessioneAllenamento?) as Void {

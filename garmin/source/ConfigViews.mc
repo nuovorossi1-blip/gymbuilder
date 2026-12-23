@@ -5,7 +5,9 @@ import Toybox.WatchUi;
 
 enum TipoConfig {
     CONFIG_PERSONALIZZATO,
-    CONFIG_TABATA
+    CONFIG_TABATA,
+    CONFIG_EMOM,
+    CONFIG_AMRAP
 }
 
 //! Schermata di regolazione coi tasti fisici per Personalizzato e Tabata.
@@ -14,6 +16,7 @@ class ConfigView extends WatchUi.View {
     private var _tipo as TipoConfig;
     private var _pers as ConfigPersonalizzato;
     private var _tabata as ConfigTabata;
+    private var _minuti as Number;
     private var _sel as Number;
     private var _inModifica as Boolean;
     private var _scorri as Scorrimento = new Scorrimento();
@@ -24,6 +27,8 @@ class ConfigView extends WatchUi.View {
         _tipo = tipo;
         _pers = Archivio.caricaPersonalizzato();
         _tabata = Archivio.caricaTabata();
+        _minuti = (_tipo == CONFIG_EMOM) ? Archivio.caricaMinuti("EMOM")
+            : ((_tipo == CONFIG_AMRAP) ? Archivio.caricaMinuti("AMRAP") : 10);
         _sel = 0;
         _inModifica = false;
     }
@@ -40,7 +45,9 @@ class ConfigView extends WatchUi.View {
     }
 
     public function numVoci() as Number {
-        return (_tipo == CONFIG_PERSONALIZZATO) ? 6 : 5;
+        if (_tipo == CONFIG_PERSONALIZZATO) { return 6; }
+        if (_tipo == CONFIG_TABATA) { return 5; }
+        return 2;
     }
 
     public function isVoceAvvia() as Boolean {
@@ -64,8 +71,10 @@ class ConfigView extends WatchUi.View {
     public function regolaValore(delta as Number) as Void {
         if (_tipo == CONFIG_PERSONALIZZATO) {
             regolaPersonalizzato(delta);
-        } else {
+        } else if (_tipo == CONFIG_TABATA) {
             regolaTabata(delta);
+        } else {
+            _minuti = Crossfit.limita(_minuti + delta);
         }
         salva();
         WatchUi.requestUpdate();
@@ -120,8 +129,12 @@ class ConfigView extends WatchUi.View {
     public function salva() as Void {
         if (_tipo == CONFIG_PERSONALIZZATO) {
             Archivio.salvaPersonalizzato(_pers);
-        } else {
+        } else if (_tipo == CONFIG_TABATA) {
             Archivio.salvaTabata(_tabata);
+        } else if (_tipo == CONFIG_EMOM) {
+            Archivio.salvaMinuti("EMOM", _minuti);
+        } else {
+            Archivio.salvaMinuti("AMRAP", _minuti);
         }
     }
 
@@ -130,10 +143,19 @@ class ConfigView extends WatchUi.View {
         if (_tipo == CONFIG_PERSONALIZZATO) {
             return _pers.costruisciScheda();
         }
-        return _tabata.costruisciScheda();
+        if (_tipo == CONFIG_TABATA) {
+            return _tabata.costruisciScheda();
+        }
+        if (_tipo == CONFIG_EMOM) {
+            return Crossfit.scheda("EMOM", _minuti);
+        }
+        return Crossfit.scheda("AMRAP", _minuti);
     }
 
     private function etichettaVoce(idx as Number) as String {
+        if (_tipo == CONFIG_EMOM || _tipo == CONFIG_AMRAP) {
+            return (idx == 0) ? "Minuti" : "AVVIA";
+        }
         if (_tipo == CONFIG_PERSONALIZZATO) {
             if (idx == 0) { return "Esercizi"; }
             if (idx == 1) { return "Serie"; }
@@ -150,6 +172,9 @@ class ConfigView extends WatchUi.View {
     }
 
     private function valoreVoce(idx as Number) as String {
+        if (_tipo == CONFIG_EMOM || _tipo == CONFIG_AMRAP) {
+            return (idx == 0) ? _minuti.toString() : "";
+        }
         if (_tipo == CONFIG_PERSONALIZZATO) {
             if (idx == 0) { return _pers.esercizi.toString(); }
             if (idx == 1) { return _pers.serie.toString(); }
@@ -227,7 +252,9 @@ class ConfigView extends WatchUi.View {
             return;
         }
 
-        var titolo = (_tipo == CONFIG_PERSONALIZZATO) ? "PERSONALIZZATO" : "TABATA";
+        var titolo = (_tipo == CONFIG_PERSONALIZZATO) ? "PERSONALIZZATO"
+            : ((_tipo == CONFIG_TABATA) ? "TABATA"
+            : ((_tipo == CONFIG_EMOM) ? "EMOM" : "AMRAP"));
         dc.setColor(ZoneCardio.COLORE_ORO, Graphics.COLOR_TRANSPARENT);
         Caratteri.testo(dc, cx, VenuX1.py(dc, 7), Graphics.FONT_XTINY, titolo, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         VenuX1.lineaOro(dc, VenuX1.px(dc, 6), VenuX1.py(dc, 12), VenuX1.px(dc, 88));
@@ -277,7 +304,9 @@ class ConfigView extends WatchUi.View {
         dc.clear();
 
         // Titolo in alto
-        var titolo = (_tipo == CONFIG_PERSONALIZZATO) ? "PERSONALIZZATO" : "TABATA";
+        var titolo = (_tipo == CONFIG_PERSONALIZZATO) ? "PERSONALIZZATO"
+            : ((_tipo == CONFIG_TABATA) ? "TABATA"
+            : ((_tipo == CONFIG_EMOM) ? "EMOM" : "AMRAP"));
         dc.setColor(ZoneCardio.COLORE_ORO, Graphics.COLOR_TRANSPARENT);
         Caratteri.testo(dc, cx, (h * 12) / 100, Graphics.FONT_XTINY, titolo, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.drawLine((w * 24) / 100, (h * 19) / 100, (w * 76) / 100, (h * 19) / 100);

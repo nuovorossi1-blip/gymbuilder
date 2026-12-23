@@ -341,21 +341,24 @@ module PagineOrologio {
         var serSucc = 0;
         for (var j = 0; j < totEs; j++) {
             var ej = lista[j];
-            if (finito || j < idx) {
+            if (finito || (j != idx && motore.contaSegnate(j) >= ej.serie)) {
                 voci.add(new VoceDoveSono(ej.nome, null, VOCE_FATTA));
             } else if (j == idx) {
-                var prefVoce = (ej.lavoroSec > 0) ? "Giro " : "Serie ";
-                var dettCorr = prefVoce + serieCorr.toString() + " di " + ej.serie.toString();
+                var prefVoce = ej.formato.equals("emom") ? "Minuto " : (ej.formato.equals("amrap") ? "Giri " : ((ej.lavoroSec > 0) ? "Giro " : "Serie "));
+                var dettCorr = ej.formato.equals("amrap")
+                    ? (prefVoce + motore.getGiri().toString())
+                    : (prefVoce + serieCorr.toString() + " di " + ej.serie.toString());
                 indiceInCorso = voci.size();
                 voci.add(new VoceDoveSono(ej.nome, dettCorr, VOCE_IN_CORSO));
             } else {
                 var dettS = dettaglioEsercizio(ej);
                 succ2.add(ej.nome + " · " + dettS);
                 voci.add(new VoceDoveSono(ej.nome, dettS, VOCE_DA_FARE));
-                serSucc += ej.serie;
+                serSucc += ej.serie - motore.contaSegnate(j);
             }
         }
-        var esRimasti = finito ? 0 : (totEs - numEs);
+        // Voci da fare: quelle in successivi (vuoto di fatto se finito).
+        var esRimasti = finito ? 0 : succ2.size();
         var serieRimCorr = finito ? 0 : (e.serie - fatteCorr);
         if (serieRimCorr < 0) {
             serieRimCorr = 0;
@@ -363,11 +366,14 @@ module PagineOrologio {
         var serRimaste = finito ? 0 : (serieRimCorr + serSucc);
         var ultimo = !finito && esRimasti == 0;
         var fondo = finito ? "Allenamento completato" : (ultimo ? "Ultimo esercizio" : testoRimanenti(esRimasti, serRimaste));
-        var pref = (e.lavoroSec > 0) ? "GIRO " : "SERIE ";
+        var pref = e.formato.equals("emom") ? "MINUTO " : (e.formato.equals("amrap") ? "GIRI " : ((e.lavoroSec > 0) ? "GIRO " : "SERIE "));
+        var sotto = e.formato.equals("amrap")
+            ? (pref + motore.getGiri().toString())
+            : (pref + serieCorr.toString() + " DI " + e.serie.toString());
         return new DatiDoveSono(
             "ESERCIZIO " + numEs.toString() + " DI " + totEs.toString(),
             e.nome,
-            pref + serieCorr.toString() + " DI " + e.serie.toString(),
+            sotto,
             finito ? ([] as Array<String>) : succ2,
             fondo,
             ultimo,

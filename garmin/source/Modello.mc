@@ -9,6 +9,7 @@ class Esercizio {
     public var carico as String;
     public var recuperoSec as Number;
     public var lavoroSec as Number;
+    public var formato as String = "";
 
     public function initialize(
         id as String,
@@ -38,6 +39,8 @@ class Scheda {
     public var esercizi as Array<Esercizio>;
     //! Allenamento "Libero" (come Wear OS senzaTotali): niente "x/y", solo la serie in corso.
     public var senzaTotali as Boolean;
+    //! Obiettivo di durata in secondi per "La sfida" (0 = nessuno).
+    public var obiettivoSec as Number = 0;
 
     public function initialize(
         id as String,
@@ -83,7 +86,7 @@ class Scheda {
         if (esercizi.size() == 0 || senzaTotali || riposoTraEsercizi) {
             return false;
         }
-        if (id.equals("libero") || id.equals("personalizzato") || id.equals("tabata")) {
+        if (id.equals("libero") || id.equals("personalizzato") || id.equals("tabata") || id.equals("emom") || id.equals("amrap")) {
             return false;
         }
         return true;
@@ -197,6 +200,35 @@ class ConfigTabata {
             );
         }
         return new Scheda("tabata", "Tabata", false, false, lista);
+    }
+}
+
+//! Configurazione locale EMOM e AMRAP (allineata a Wear OS Crossfit.kt).
+class Crossfit {
+    public static function minutiBase(nome as String) as Number {
+        return nome.equals("EMOM") ? 10 : 12;
+    }
+
+    public static function limita(minuti as Number) as Number {
+        return ConfigPersonalizzato.clampNum(minuti, 1, 60);
+    }
+
+    public static function scheda(nome as String, minuti as Number) as Scheda {
+        var m = limita(minuti);
+        var isEmom = nome.equals("EMOM");
+        var id = isEmom ? "emom" : "amrap";
+        var titolo = isEmom ? "EMOM" : "AMRAP";
+        var e = new Esercizio(
+            id + "_1",
+            titolo,
+            isEmom ? m : 1,
+            "",
+            "",
+            0,
+            isEmom ? 60 : m * 60
+        );
+        e.formato = id;
+        return new Scheda(id, titolo, false, false, [e] as Array<Esercizio>);
     }
 }
 

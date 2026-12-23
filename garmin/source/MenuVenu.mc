@@ -5,6 +5,16 @@ import Toybox.Graphics;
 
 //! Venu X1: liste di sistema Garmin (Menu2, schede blu) come "La mia scheda". Scelta utente 20/12/2026.
 module MenuVenu {
+    const ORDINE_HOME = [
+        HomeMenuView.VOCE_SCHEDA,
+        HomeMenuView.VOCE_LIBERO,
+        HomeMenuView.VOCE_PERSONALIZZATO,
+        HomeMenuView.VOCE_TABATA,
+        HomeMenuView.VOCE_EMOM,
+        HomeMenuView.VOCE_AMRAP,
+        HomeMenuView.VOCE_COLLEGA,
+        HomeMenuView.VOCE_IMPOSTAZIONI
+    ];
     var _home as WatchUi.CustomMenu or Null = null;
     var _config as WatchUi.Menu2 or Null = null;
     var _tipoConfig as TipoConfig = CONFIG_PERSONALIZZATO;
@@ -13,8 +23,9 @@ module MenuVenu {
         var altezza = System.getDeviceSettings().screenHeight * 27 / 100;
         var m = new WatchUi.CustomMenu(altezza, Graphics.COLOR_BLACK, {:title => new TitoloHome()});
         var hv = new HomeMenuView();          // calcola i sottotitoli come oggi
-        for (var i = 0; i < 6; i++) {
-            m.addItem(new VoceHomeOro(i, HomeMenuView.titoloVoce(i), hv.sottotitolo(i)));
+        for (var i = 0; i < ORDINE_HOME.size(); i++) {
+            var id = ORDINE_HOME[i];
+            m.addItem(new VoceHomeOro(id, HomeMenuView.titoloVoce(id), hv.sottotitolo(id)));
         }
         _home = m;
         return m;
@@ -24,9 +35,10 @@ module MenuVenu {
         var m = _home;
         if (m == null) { return; }
         var hv = new HomeMenuView();
-        for (var i = 0; i < 6; i++) {
+        for (var i = 0; i < ORDINE_HOME.size(); i++) {
+            var id = ORDINE_HOME[i];
             var it = m.getItem(i);
-            if (it instanceof VoceHomeOro) { (it as VoceHomeOro).impostaSotto(hv.sottotitolo(i)); }
+            if (it instanceof VoceHomeOro) { (it as VoceHomeOro).impostaSotto(hv.sottotitolo(id)); }
         }
         WatchUi.requestUpdate();
     }
@@ -34,13 +46,16 @@ module MenuVenu {
         var m = new WatchUi.Menu2({:title => "Impostazioni"});
         m.addItem(new WatchUi.MenuItem("Suono", siNo(Archivio.leggiSuonoAttivo()), 0, null));
         m.addItem(new WatchUi.MenuItem("Vibrazione", siNo(Archivio.leggiVibrazioneAttiva()), 1, null));
+        m.addItem(new WatchUi.MenuItem("Avviso 3-2-1", siNo(Archivio.leggiAvviso321()), 2, null));
         return m;
     }
 
     function siNo(b as Boolean) as String { return b ? "Si'" : "No"; }
 
     function config(tipo as TipoConfig) as WatchUi.Menu2 {
-        var titolo = (tipo == CONFIG_PERSONALIZZATO) ? "Personalizzato" : "Tabata";
+        var titolo = (tipo == CONFIG_PERSONALIZZATO) ? "Personalizzato"
+            : ((tipo == CONFIG_TABATA) ? "Tabata"
+            : ((tipo == CONFIG_EMOM) ? "EMOM" : "AMRAP"));
         var m = new WatchUi.Menu2({:title => titolo});
         var cv = new ConfigView(tipo);
         var n = cv.numVoci();
@@ -96,6 +111,9 @@ class ImpostazioniMenu2Delegate extends WatchUi.Menu2InputDelegate {
         } else if (id == 1) {
             Archivio.salvaVibrazioneAttiva(!Archivio.leggiVibrazioneAttiva());
             item.setSubLabel(MenuVenu.siNo(Archivio.leggiVibrazioneAttiva()));
+        } else if (id == 2) {
+            Archivio.salvaAvviso321(!Archivio.leggiAvviso321());
+            item.setSubLabel(MenuVenu.siNo(Archivio.leggiAvviso321()));
         }
         WatchUi.requestUpdate();
     }
@@ -162,8 +180,13 @@ class VoceHomeOro extends WatchUi.CustomMenuItem {
         dc.drawRoundedRectangle(4, 4, w - 8, h - 8, 22);
         dc.setPenWidth(1);
         var allinea = Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER;
+        var nomeMaiuscolo = TelaVenu.maiuscolo(_nome);
+        var fontNome = Graphics.FONT_MEDIUM;
+        if (Caratteri.larghezza(dc, nomeMaiuscolo, fontNome) > w - 52) {
+            fontNome = Graphics.FONT_SMALL;
+        }
         dc.setColor(0xF5A623, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(26, h * 30 / 100, Graphics.FONT_MEDIUM, Grafica.troncaTesto(dc, _nome, Graphics.FONT_MEDIUM, w - 52), allinea);
+        dc.drawText(26, h * 30 / 100, fontNome, Grafica.troncaTesto(dc, nomeMaiuscolo, fontNome, w - 52), allinea);
         if (_sotto.length() > 0) {
             dc.setColor(0xB8B8B8, Graphics.COLOR_TRANSPARENT);
             dc.drawText(26, h * 68 / 100, Graphics.FONT_SMALL, Grafica.troncaTesto(dc, _sotto, Graphics.FONT_SMALL, w - 52), allinea);
@@ -178,7 +201,6 @@ class TitoloHome extends WatchUi.Drawable {
     }
 
     public function draw(dc as Dc) as Void {
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(dc.getWidth() / 2, dc.getHeight() / 2, Graphics.FONT_SMALL, "GymBuilder", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        Titolo.disegna(dc, dc.getWidth() / 2, dc.getHeight() / 2);
     }
 }

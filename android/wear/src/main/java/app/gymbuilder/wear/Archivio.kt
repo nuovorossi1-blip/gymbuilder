@@ -55,6 +55,10 @@ class Archivio(ctx: Context) {
         get() = sp.getBoolean("vibrazione", true)
         set(v) { sp.edit().putBoolean("vibrazione", v).apply() }
 
+    var suono: Boolean
+        get() = sp.getBoolean("suono", false)
+        set(v) { sp.edit().putBoolean("suono", v).apply() }
+
     var contoAllaRovescia: Boolean
         get() = sp.getBoolean("conto", true)
         set(v) { sp.edit().putBoolean("conto", v).apply() }
@@ -78,6 +82,9 @@ class Archivio(ctx: Context) {
 
     fun standard(nome: String): ConfigStandard = ConfigStandard.daJson(sp.getString("standard-$nome", null), nome)
     fun salvaStandard(nome: String, c: ConfigStandard) { sp.edit().putString("standard-$nome", c.aJson()).apply() }
+
+    fun minutiCrossfit(nome: String): Int = Crossfit.normalizza(sp.getInt("minuti$nome", Crossfit.minutiBase(nome)))
+    fun salvaMinutiCrossfit(nome: String, minuti: Int) { sp.edit().putInt("minuti$nome", Crossfit.normalizza(minuti)).apply() }
 
     private fun leggiLiberiSalvati(): List<ConfigLibero> =
         ConfigLibero.lista(sp.getString("liberiSalvati", null))

@@ -5,7 +5,7 @@ import org.junit.Test
 
 class StandardTest {
     @Test fun valoriIniziali() {
-        for ((nome, attesi) in listOf("Tabata" to listOf(8,20,10), "HIIT" to listOf(10,40,20))) {
+        for ((nome, attesi) in listOf("Tabata" to listOf(8,20,10))) {
             val a = ConfigStandard.base(nome).allenamento(nome, Profilo())
             assertEquals(1, a.esercizi.size)
             val e = a.esercizi.single()
@@ -19,7 +19,7 @@ class StandardTest {
         val c = ConfigStandard(999,999,999).normalizzata()
         assertEquals(ConfigStandard(600,600,50), c)
         assertEquals(c, ConfigStandard.daJson(c.aJson(), "Tabata"))
-        val a = c.allenamento("HIIT", Profilo())
+        val a = c.allenamento("Tabata", Profilo())
         assertEquals(50, Allenamento.daJson(a.aJson()).esercizi.single().serie)
         assertEquals(ConfigStandard(25,15,9), ConfigStandard.daJson(ConfigStandard(25,15,9).aJson(), "Tabata"))
     }

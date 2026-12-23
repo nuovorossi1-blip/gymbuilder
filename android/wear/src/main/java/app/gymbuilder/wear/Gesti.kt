@@ -10,7 +10,7 @@ import kotlin.math.abs
 /**
  * Scorrere da sinistra verso destra = Indietro, dentro l'app (12/12, segnalazione utente).
  * Il gesto di sistema "scorri per uscire" e' spento (themes.xml: durante l'allenamento lo stesso
- * gesto apre i comandi), quindi le pagine interne (scheda, impostazioni, riepilogo, ripetizioni/peso)
+ * gesto apre i comandi), quindi le pagine interne (scheda, impostazioni, riepilogo)
  * lo riconoscono da sole. Lo scorrimento verticale delle liste resta libero: il gesto vale solo se
  * parte dalla meta' sinistra, va verso destra per almeno il 25% dello schermo ed e' soprattutto orizzontale.
  */

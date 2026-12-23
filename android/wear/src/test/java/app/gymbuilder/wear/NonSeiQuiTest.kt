@@ -107,4 +107,28 @@ class NonSeiQuiTest {
         val st = Stato("t", Fase.RIPOSO, "Croci", 1, 2, "", "", 0, 0f, 0, false, null, 0, 190, null, null, 2, 5, null)
         assertEquals(Comando.SerieFatta, azioneRapida(st))
     }
+
+    @Test fun nienteNonSeiQuiSuEmomEAmrap() {
+        val emom = Sequenza.perAllenamento(Crossfit.allenamento("EMOM", 3, Profilo()))
+        assertFalse(emom.vaiA(0, 1, 1_000L))
+        assertEquals(Fase.RISCALDAMENTO, emom.fase)
+        emom.serieFatta(1_000L)
+        assertFalse(emom.vaiA(0, 2, 2_000L))
+        assertEquals(1, emom.serie)
+
+        val amrap = Sequenza(Crossfit.allenamento("AMRAP", 5, Profilo()).esercizi)
+        amrap.avviaLavoro(0L)
+        assertTrue(amrap.giro())
+        val finePrima = amrap.fineLavoroMs
+        assertFalse(amrap.vaiA(0, 1, 120_000L))
+        assertEquals(finePrima, amrap.fineLavoroMs)
+        assertEquals(1, amrap.giri)
+
+        val base = Stato("t", Fase.ESERCIZIO, "Panca", 1, 3, "8", "", 0, 0f, 60, true, null, 0, 190, null, null, 0, 3, null, totaleEsercizi = 1)
+        assertTrue(TestiNonSeiQui.mostraInPausa(base))
+        assertFalse(TestiNonSeiQui.mostraInPausa(base.copy(inPausa = false)))
+        assertFalse(TestiNonSeiQui.mostraInPausa(base.copy(formato = "emom")))
+        assertFalse(TestiNonSeiQui.mostraInPausa(base.copy(formato = "amrap")))
+        assertFalse(TestiNonSeiQui.mostraInPausa(base.copy(senzaTotali = true)))
+    }
 }

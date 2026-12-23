@@ -1,11 +1,13 @@
 import Toybox.Attention;
 import Toybox.Lang;
+import Toybox.Notifications;
 
 //! Gestione sicura di vibrazioni e segnali acustici (con verifica has :playTone / :vibrate)
 //! nel rispetto delle impostazioni utente Suono e Vibrazione (Archivio / Connect).
 module Avvisi {
     var _suoniEmessi as Number = 0;
     var _vibrazioniEmesse as Number = 0;
+    var _avvisiFuori as Number = 0;
 
     public function getSuoniEmessi() as Number {
         return _suoniEmessi;
@@ -15,9 +17,14 @@ module Avvisi {
         return _vibrazioniEmesse;
     }
 
+    public function getAvvisiFuori() as Number {
+        return _avvisiFuori;
+    }
+
     public function resetContatori() as Void {
         _suoniEmessi = 0;
         _vibrazioniEmesse = 0;
+        _avvisiFuori = 0;
     }
 
     function vibra(profili as Array<Attention.VibeProfile>) as Void {
@@ -26,7 +33,10 @@ module Avvisi {
         }
         _vibrazioniEmesse += 1;
         if ((Toybox has :Attention) && (Attention has :vibrate)) {
-            Attention.vibrate(profili);
+            try {
+                Attention.vibrate(profili);
+            } catch (e) {
+            }
         }
     }
 
@@ -36,7 +46,24 @@ module Avvisi {
         }
         _suoniEmessi += 1;
         if ((Toybox has :Attention) && (Attention has :playTone)) {
-            Attention.playTone(tono);
+            try {
+                Attention.playTone(tono);
+            } catch (e) {
+            }
+        }
+    }
+
+    //! Notifica di sistema per quando l'app non e' in primo piano (li' Attention e' negato).
+    function avvisoFuori(titolo as String, testo as String) as Void {
+        if (!Archivio.leggiVibrazioneAttiva()) {
+            return;
+        }
+        _avvisiFuori += 1;
+        if ((Toybox has :Notifications) && (Notifications has :showNotification)) {
+            try {
+                Notifications.showNotification(titolo, testo, {:dismissPrevious => true});
+            } catch (e) {
+            }
         }
     }
 
@@ -58,24 +85,50 @@ module Avvisi {
         suona(Attention.TONE_LAP);
     }
 
-    //! Fine recupero: doppia vibrazione decisa + tono intervallo.
-    public function fineRecupero() as Void {
-        vibra([
-            new Attention.VibeProfile(100, 280),
-            new Attention.VibeProfile(0, 110),
-            new Attention.VibeProfile(100, 280)
-        ]);
-        suona(Attention.TONE_INTERVAL_ALERT);
+    //! Fine recupero in tre tocchi: due corti (2 e 1 secondi) e quello lungo allo zero. [forza, ms].
+    public function contoRecuperoProfilo(sec as Number) as [Number, Number] {
+        if (sec == 1) { return [85, 250]; }
+        return [65, 150];
     }
 
-    //! Fine intervallo di lavoro (Tabata / a tempo).
-    public function fineLavoro() as Void {
-        vibra([
-            new Attention.VibeProfile(100, 240),
-            new Attention.VibeProfile(0, 90),
-            new Attention.VibeProfile(80, 240)
-        ]);
-        suona(Attention.TONE_ALERT_HI);
+    public function contoRecupero(sec as Number, conSuono as Boolean) as Void {
+        var p = contoRecuperoProfilo(sec);
+        vibra([new Attention.VibeProfile(p[0], p[1])]);
+        if (conSuono) {
+            suona(Attention.TONE_KEY);
+        }
+    }
+
+    //! [forza, ms] della fine recupero: un solo colpo, il piu' lungo e forte.
+    public function fineRecuperoProfilo() as Array<[Number, Number]> {
+        return [[100, 1500]];
+    }
+
+    public function fineRecuperoForte() as Void {
+        vibraFine();
+        suona(Attention.TONE_ALARM);
+    }
+
+    function vibraFine() as Void {
+        var passi = fineRecuperoProfilo();
+        var profili = [] as Array<Attention.VibeProfile>;
+        for (var i = 0; i < passi.size(); i++) {
+            profili.add(new Attention.VibeProfile(passi[i][0], passi[i][1]));
+        }
+        vibra(profili);
+    }
+
+    //! Ripetizione del suono di fine recupero, con l'app in primo piano.
+    public function ripetiSuonoFine() as Void {
+        suona(Attention.TONE_ALARM);
+    }
+
+    //! Fine intervallo di lavoro (Tabata / a tempo): stessa vibrazione della fine recupero (scelta utente 23/12/2026).
+    public function fineLavoro(conSuono as Boolean) as Void {
+        vibraFine();
+        if (conSuono) {
+            suona(Attention.TONE_ALERT_HI);
+        }
     }
 
     //! Fine allenamento.

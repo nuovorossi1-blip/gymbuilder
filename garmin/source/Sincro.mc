@@ -161,6 +161,16 @@ class SincroClient {
     }
 
     public function onRispostaSedute(responseCode as Number, data as Dictionary or String or Null) as Void {
+        if (responseCode == 401) {
+            Archivio.cancellaToken();
+            terminaStato("Scollegato");
+            return;
+        }
+        // Allenamento in corso: non si salva nulla, si riscarica al prossimo sync.
+        if (getApp().haSessioneAttiva()) {
+            terminaStato("Rinviato");
+            return;
+        }
         if (responseCode == 200 && (data instanceof Dictionary)) {
             var d = data as Dictionary;
             var lista = Archivio.parsaRispostaSedute(d);
@@ -177,11 +187,6 @@ class SincroClient {
             }
             _ultimoSyncOkSec = Time.now().value();
             terminaStato("Aggiornato");
-            return;
-        }
-        if (responseCode == 401) {
-            Archivio.cancellaToken();
-            terminaStato("Scollegato");
             return;
         }
         terminaStato("Offline");

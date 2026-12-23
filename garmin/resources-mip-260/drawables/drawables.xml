@@ -2,4 +2,11 @@
     <bitmap id="mip_cuore" filename="mip_cuore.png" dithering="none" />
     <bitmap id="mip_fiamma" filename="mip_fiamma.png" dithering="none" />
     <bitmap id="mip_fiamma_tot" filename="mip_fiamma_tot.png" dithering="none" />
+    <bitmap id="tela_cuore_33" filename="tela_cuore_33.png" dithering="none" />
+    <bitmap id="tela_cuore_27" filename="tela_cuore_27.png" dithering="none" />
+    <bitmap id="tela_cuore_22" filename="tela_cuore_22.png" dithering="none" />
+    <bitmap id="tela_cuore_16" filename="tela_cuore_16.png" dithering="none" />
+    <bitmap id="tela_fiamma_35" filename="tela_fiamma_35.png" dithering="none" />
+    <bitmap id="tela_fiamma_31" filename="tela_fiamma_31.png" dithering="none" />
+    <bitmap id="tela_titolo" filename="tela_titolo.png" dithering="none" />
 </drawables>

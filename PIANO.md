@@ -1,5 +1,98 @@
 # PIANO - GymBuilder sull'orologio Wear OS (11/12/2026)
 
+## Mappa 23/12/2026 - Schermate orologi: cartello, 3-2-1, punta, scritte centrate, sfida, 255 come il Galaxy (OK UTENTE 23/12 "fai tutto e carica quando hai finito"; F1-F5 FATTE; F6: Galaxy 59934411 nel Test interno e Venu copiato 23/12 14:38; mancano 255 col cavo, riavvio server, prova al polso)
+**Obiettivo:** portare su Galaxy Watch 8, Venu X1 e Forerunner 255 i disegni approvati, senza cambiare calcoli di calorie, battito, recuperi e tasti.
+**Disegni e misure:** `Remoto/consegne/2026-12-22-gymbuilder-grafica-neon`: `anteprime21.py` (255), `22` (sfida), `23` (3-2-1), `26` (cartello MEDIA), `28` (Durata e Riscaldamento), `35` (triangolo), `38` (3-2-1 senza parole, sostituisce 23 e 36), `37` (sfida, recupero, battito, zone, nomi lunghi), `40` (elenco: versione B1).
+**Decisioni utente:** Barlow ExtraBold SOLO sul nome nel cartello di inizio esercizio (eccezione a "mai grassetto"), misura MEDIA, 3 secondi; 3-2-1 a tutto schermo (carattere sottile, corona sul bordo che fa un giro al secondo) negli ultimi 3 s di recupero (si svuota: 3 giallo, 2 arancione, 1 rosso) e di lavoro Tabata (si riempie: sfumatura fino al blu; 255 tinte piene), SENZA parole INIZIA/PAUSA: solo numero e corona (scelta utente 23/12), mai al cambio esercizio dove il tempo sale; indicatore = triangolo INCLINATO verso il tasto, MOLTO PICCOLO (14 px, 255: 9), oro sfumato su AMOLED e pieno su MIP, parola piccola accanto (scartati freccia e verde); fiamma di Spettro; ATT e TOT; ora e scritte piccole piu' grandi, etichetta e numero centrati nel riquadro, su tutte le schermate; sfida: verde avanti, rosso indietro, tacca bianca = sfidante; ELENCO = percorso B1 a cinque tappe (scelta utente 23/12, `percorso40.png`): fatti con spunta, in corso oro con la serie, da fare vuoti; scorre con l'esercizio in corso visibile, nomi grandi e chiari.
+**Intuitiva (richiesta utente 23/12):** un tasto solo manda sempre avanti (e' gia' cosi' nel codice); il triangolo sta sempre nello stesso posto e la parola accanto dice cosa fa (INIZIA, FATTA); percorso in `percorso30.png`, con triangolo del 35.
+**Sfida:** obiettivo = durata stimata della scheda (recuperi compresi) la prima volta; poi il miglior tempo della stessa scheda con TUTTE le serie fatte. Lo calcola il telefono e lo manda con la scheda; lo sfidante avanza col tempo, l'utente con le serie. Pausa = fermi tutti e due. Senza obiettivo (allenamento libero, EMOM, AMRAP, cardio): barra di oggi.
+**Non si fa ora:** pagine modificate dal telefono (perdono la grafica nuova), Vercel, altri Forerunner AMOLED.
+**File:** Galaxy `NonSeiQui.kt`, `Campi.kt`, `Recupero.kt`, `Riscaldamento.kt`, `Tela.kt`, `Grafica.kt`, `Modello.kt`; Garmin `AllenamentoView.mc`, `VenuX1.mc`, `TelaVenu.mc`, `SessioneAllenamento.mc`, `Modello.mc`, `RiepilogoView.mc`, risorse `mip-260` e `mip-218`; server `api/garmin.js`; telefono `src/features/orologio`.
+**Stato 23/12 14:45:** F1-F5 fatte su Galaxy, Venu X1, 255/255M/955 (260 px) e 255S (218 px). Prove: Galaxy 241/241; Garmin 124/124 su venux1, fr255m, fr255s; telefono e server 554/554. Memoria 255S 211 kB su 508. Codice MIP: `source-mip/TelaMip.mc`, `SchermiMip.mc`, `FontMip*.mc`; caratteri e icone da `tools/genera_tela_mip.py` e `genera_caratteri_venu.py`.
+**Decisioni utente aggiunte 23/12:** scritta GYMBUILDER (GYM bianco, BUILDER oro sfumato, pieno sul MIP); voci del menu in maiuscolo, sottotitolo normale; tacca del battito: la zona si gonfia sotto la tacca e segue il battito (niente pallino); etichette dei dati grigie; parola BATTITO tolta dove c'e' il cuore (serie e battito) e spazio ridistribuito; RECUPERO azzurro al posto dell'ora nella pausa tra le serie; ogni modifica su TUTTI gli orologi, adattata a schermo e misura.
+**Aperto:** chiusura del Venu all'avvio nel simulatore ("Symbol Not Found", 3 volte su circa 25 avvii, causa non trovata); fr255m, prima prova subito dopo il Venu: a volte il simulatore rifiuta l'avvio della registrazione (l'app ritenta a ogni tick).
+**Fasi:** F1 disegni mancanti (Venu sfida; serie, recupero, battito, zone, elenco centrati; nomi lunghi) -> ok utente. F2 Galaxy: grafica + test + foto emulatore. F3 Venu: idem nel simulatore. F4 255/255M/955 (260 px) e 255S (218 px): grafica nuova, idem. F5 sfida: telefono, server, tre orologi, test. F6 copia col cavo, Galaxy nel test interno Play e riavvio server SOLO con ok utente; prova al polso; commit.
+**Rischi:** memoria del 255 con caratteri e cifre grandi (si misura in F4 prima di tutto il resto); nomi lunghi nel cartello; il 3-2-1 non deve coprire tasti ne' ritardare le vibrazioni; molte modifiche precedenti non ancora in un commit: copia di prima per ogni fase.
+**Controlli:** 1. cartello e 3-2-1 partono dal motore della seduta. 2. verificano test, foto affiancate ai disegni e poi l'utente al polso. 3. se l'obiettivo non arriva, barra di oggi e nessun avviso (da scrivere nel registro). 4. il 3-2-1 si spegne con l'interruttore Avviso 3-2-1; la sfida non ha interruttore. 5. due codici diversi (Galaxy e Garmin): che restino uguali lo garantisce solo una regola scritta. 6. riavvio in allenamento: obiettivo salvato con la seduta.
+
+
+## Mappa 23/12/2026 08:59 - Galaxy: aggiornamento obbligatorio all'apertura (richiesta utente 23/12; OK UTENTE 23/12, anche a pubblicare nel test interno; F1-F3 FATTE: 214/214, emulatore ok, pubblicata 59933771; poi richiesta utente: Play Store aperto da solo appena si apre l'app (contratto 136, 217/217, 59933819 pubblicata 23/12 09:37; blocco di riserva dal giorno dopo, via principale = aggiornamento automatico del Play Store); restano F4 installazione dell'utente e F5 minima da alzare, prova al polso, commit)
+**Obiettivo:** se sul Galaxy Watch 8 c'e' una versione vecchia, all'apertura compare solo "AGGIORNAMENTO" col pulsante che apre il Play Store; l'app non si usa finche' non e' aggiornata.
+**Oggi:** la schermata esiste (`MainActivity.SchermataAggiornamento`) ma scatta solo se cambia il PROTOCOLLO col telefono (scelta 18/12). `/api/versione-minima` risponde (locale e Funnel) ma vale 0 e l'orologio non lo legge.
+**Cosa si fa:** all'apertura e a ogni ritorno in primo piano l'orologio legge `orologio` da `/api/versione-minima` (via diretta, non dal telefono) e lo confronta col proprio versionCode. Confronto orologio-orologio: telefono e orologio con numeri diversi NON bloccano (la regola del 18/12 resta).
+**Non si fa:** installazione senza tocco (Android non la permette); aggiornamento dentro l'app di Google (documentato solo per telefoni, tablet, ChromeOS); telefono, Garmin, grafica della schermata; push, Vercel, riavvio server.
+**File:** `android/wear`: `AndroidManifest.xml` (permesso INTERNET), `Versione.kt`, `MainActivity.kt` (avvio dal telefono), `VersioneTest.kt`; indirizzo server in una sola costante (domani Vercel); `api/_versione-minima.json`; `REPLICA.md`.
+**Regole:** mai durante un allenamento; senza rete o senza risposta (attesa max 4 s, in sottofondo) si parte; numero assente, 0 o non valido = nessun blocco.
+**Fasi:** F1 codice + test (Sonnet su contratto, controllo del capo). F2 emulatore: minima alta = blocco, uguale = parte, senza rete = parte, allenamento in corso = continua. F3 pacchetto unico con le correzioni del 23/12 (sostituisce 59933021) nel test interno Play. F4 l'utente installa a mano quest'ultima volta; versione letta o confermata. F5 minima alzata, prova al polso, commit.
+**Rischio:** minima alzata prima che il Play dell'orologio offra la versione = app bloccata senza aggiornamento. Quindi `-AlzaMinima` NON va usato alla compilazione: si alza dopo aver visto la versione disponibile.
+**Controlli:** 1. parte all'apertura e al rientro. 2. verificano test ed emulatore; al polso l'utente. 3. server spento = nessun blocco e nessun avviso (muto, scritto nel registro dell'app). 4. si spegne mettendo `orologio` a 0, senza riavviare il server; resta il blocco per protocollo. 5. alzare la minima a ogni pubblicazione e' una regola scritta, non automatica. 6. PC spento = nessun blocco; modalita' aereo lo aggira.
+
+## Mappa 22/12/2026 notte 3 - Venu X1 = stessa app del Galaxy (richiesta utente; OK UTENTE 22/12; F0 FATTA 23/12 (Galaxy 59932665 installato); F1: +15/SALTA e avviso 3-2-1 fatti, correzione e scorrimento in corso; F3b EMOM/AMRAP FATTO nel codice su Galaxy e Venu (23/12), scorrimento Venu FATTO nel simulatore; manca prova al polso)
+**Obiettivo:** Venu X1 e Galaxy Watch 8 con le stesse schermate, funzioni, font e colori; cambia solo la misura. Modello = Galaxy. FR255 (MIP) escluso: non deve cambiare.
+**Mancano sul Venu:** pulsanti +15/SALTA nel recupero; tocco sui numeri per correggere l'ultima serie (schermata ripetizioni/peso); attivita' cardio nel menu iniziale (HIIT NO: utente 22/12, doppione di Tabata; proposta: togliere HIIT dal Galaxy, resta Tabata);
+interruttore Avviso 3-2-1; Impostazioni e comandi (pausa) come pagine laterali con scorrimento; conferma prima di Termina/Annulla da confrontare; menu e regolazioni con grafica Galaxy;
+campi personalizzati, "Nuovo esercizio", riepilogo finale nello stile nuovo; scorrimento che segue il dito.
+**Non replicabile da qui:** pagina Musica (Toybox.Media solo per app "Audio Content Provider"): resta il comando musica di Garmin. "Collega" resta solo sul Venu.
+**Fasi:** F0 Galaxy, pagina tra esercizi a tutto schermo (cambio18-galaxy.png). F1 Venu allenamento: +15/SALTA (recupero18-venu.png), correzione serie, avviso 3-2-1, prova ViewLoop. F2 immagini di menu, impostazioni, pausa,
+regolazioni, campi, cartello, riepilogo accanto al Galaxy -> ok utente -> codice. F3 cardio sul Venu; via HIIT dal Galaxy (in F0). F3b EMOM e AMRAP su Galaxy e Venu (richiesta utente 22/12; immagini emom19.png, amrap19.png in attesa di ok). F4 copia col cavo, prova al polso, commit e push. Ogni fase: test venux1 + fr255m + Galaxy e foto affiancate.
+**Rischi:** tocchi singoli sul Venu gia' causa di serie segnate per sbaglio (solo aree precise, mai swipe); memoria; ViewLoop forse non segue il dito: si giudica al polso.
+**Controlli:** due codici in due linguaggi: una correzione non passa da sola dall'uno all'altro. Lo garantisce solo una regola scritta + tabella di confronto + foto affiancate, nessun controllo automatico.
+
+## Mappa 22/12/2026 notte 2 - avvisi di fine recupero forti (richiesta utente 22/12; F1-F2 FATTE, 255 copiato; Venu e Galaxy da installare)
+**Obiettivo:** ultimi 3 secondi (scelta utente, non 5) con colpi sempre piu' forti; allo 0 vibrazione massima e lunga + suono forte, anche a schermo spento o con altro aperto. Garmin e Galaxy.
+Contratti `consegne/2026-12-22-gymbuilder-grafica-neon/contratto-19-*.md`; copia di prima `prima-19`.
+**Fasi:** F1 codice + test; F2 prova in emulatore/simulatore; F3 copia 255 e Venu, Galaxy su Play solo con ok utente; F4 prova al polso, commit.
+**Controlli:** parte dal motore a ogni tick; si spegne con Vibrazione (e Suono su Garmin); Garmin fuori dall'app nega vibrazione e suono diretti: solo notifiche ripetute, la cui forza la decide l'orologio;
+se il Garmin sospende l'app resta muto; Forerunner: forza fissa, cresce la durata; Galaxy: volume sveglia alzato per ~2 s e ripristinato.
+
+## Mappa 22/12/2026 notte - RECUPERO azzurro e timer di pausa tra esercizi (OK UTENTE 22/12; F1-F2 FATTE, F3 Galaxy su Play 59932329, 255 copiato, Venu da copiare; F4 aperta)
+**Obiettivo:** RECUPERO in azzurro, grande come il nome esercizio; tra due esercizi il tempo di pausa che SALE dall'ultima serie (annulla la scelta "senza timer").
+Venu X1, Galaxy, tondi Garmin. Disegni: `consegne/2026-12-22-gymbuilder-grafica-neon/pausa17-*.png`; contratti `contratto-18-*.md`; copia di prima `prima-18`.
+**Fasi:** F1 codice + test; F2 foto accanto ai disegni; F3 Galaxy nel test interno Play (ok utente), Venu col cavo insieme al contratto 121; F4 prova al polso, commit.
+**Controlli:** il tempo lo misura il motore gia' esistente (si ferma in pausa); non vibra e non avvia nulla; se si blocca lo vede solo l'utente.
+
+## Mappa 22/12/2026 sera - Venu X1: blocco temporaneo, recupero fuori dall'app, errori di stato (richiesta utente: "analizza con Neon e correggeteli"; F1 e F2 FATTE 22/12 20:46: test 76/76 venux1 e fr255m; simulatore: notifiche fuori app, rientro e chiusura ok; mancano F3 copia sul Venu + prova al polso, F4 commit)
+**Obiettivo:** niente blocchi in allenamento; avviso di fine recupero anche guardando altro; nessuna seduta persa.
+**Cause:** registro di prova del 21/12 che scrive su file a ogni movimento del dito (sospetto principale, da confermare al polso); caratteri
+caricati durante il disegno; app inattiva = vibrazioni negate da Garmin (documentazione AppBase/Core Topics); altri errori di stato.
+**Contratto e file:** `consegne/2026-12-11-swarm-orologio-gymbuilder-prova-grafica-neon-71948392/contratto-121-blocco-venu.md` (copia di prima: `prima-blocco-venu`).
+**Fasi:** F1 codice + test venux1 e fr255m; F2 prova nel simulatore (uscita/rientro, menu a fine giro); F3 copia sul Venu e prova al polso; F4 commit.
+**Non si fa:** calcoli di zone e calorie, grafica, scritta RECUPERO (attende ok utente).
+**Controlli:** 1. gli avvisi li avvia il timer della seduta. 2. li verificano test e simulatore; la vibrazione della notifica solo l'utente al polso.
+3. se il Venu sospende il timer fuori dall'app l'avviso NON parte e resta muto. 4. si spegne con Vibrazione: No. 5. scrive Sonnet, controlla Opus
+(regola scritta). 6. chiusura dal sistema: la seduta si salva; spegnimento improvviso: si perde.
+
+## Mappa 22/12/2026 - Nuovo stile delle schermate di allenamento (OK UTENTE 22/12 sera; F1, F2 e F3 FATTE; F4: Venu copiato, Galaxy PUBBLICATO 22/12 19:30 nel Test interno Play con ok utente (orologio 59932135, telefono 59932134); manca la prova al polso, poi F5)
+**Obiettivo:** portare su Galaxy Watch 8 (`android/wear`) e Venu X1 (`garmin`) le schermate disegnate in
+`Remoto/consegne/2026-12-22-gymbuilder-grafica-neon` (decisioni in `CAPO.md`, misure nei `contratto-anteprime-*.md`).
+Stile e mappa approvati dall'utente il 22/12 sera.
+**Disegni validi (i piu' recenti vincono):** serie e pausa `nome-*.png`; prossimo esercizio `nome13A-due.png`; zone
+`zone-percento.png`; battito e totali `finale-*.png`; riscaldamento, elenco, a tempo `ultime-*.png`.
+**Decisioni gia' prese:** Rajdhani Medium (mai grassetto); fondo nero; nome esercizio importante, peso secondario;
+anello SOLO nel recupero tra due serie e nel lavoro a tempo, mai al cambio esercizio; % in ogni zona; prossimo
+esercizio col solo nome arancione; freccia INIZIA verso il tasto; vibrazioni 5-4-3-2-1 e poi partenza; vibrazione
+diversa, una volta, quando finisce l'esercizio.
+**Cosa NON si fa:** calcoli (calorie, battito, zone), durata dei recuperi, storico, funzioni dei tasti, telefono,
+Forerunner 255/955 (grafica e vibrazioni restano come ora), Play Store, Vercel.
+**File previsti**
+- Galaxy: `res/font/rajdhani_medium.ttf` + licenza; `Grafica.kt`, `Campi.kt`, `Recupero.kt`, `Riscaldamento.kt`, `DoveSono.kt`,
+  `MainActivity.kt` (solo aspetto); `AllenamentoService.kt` (vibrazioni).
+- Venu: `resources-venux1/fonts` (Rajdhani in bitmap, generato da script) e riga in `monkey.jungle`; `VenuX1.mc`;
+  `Avvisi.mc`, `SessioneAllenamento.mc`, `MotoreSequenza.mc` (vibrazioni, solo Venu).
+**Fasi e prova di fine**
+- F1 Vibrazioni: test nuovi (5-4-3-2-1 una volta ciascuna; cambio esercizio una volta; recupero o lavoro di 5 s o meno).
+- F2 Galaxy, tutte le schermate: test gradle + build + foto emulatore 454 e 384 px accanto ai disegni.
+- F3 Venu, tutte le schermate: build venux1 e fr255m, test Monkey C, memoria entro il limite, foto simulatore accanto ai disegni.
+- F4 Copia sui due orologi (Galaxy via Wi-Fi/adb, Venu via cavo): versione letta dall'orologio, poi prova al polso dell'utente.
+- F5 Commit e push dopo le prove.
+**Rischi:** memoria dei caratteri sul Venu; nomi lunghi; i test venux1 che fallivano gia' prima (8 su 65) vanno
+confrontati prima/dopo; posizione della freccia Galaxy stimata, da provare al polso.
+**Deciso 22/12:** Galaxy al polso sinistro con i tasti verso il gomito: freccia in alto a sinistra.
+**Controlli**
+1. Chi parte: le vibrazioni le avvia il timer dell'allenamento gia' esistente. 2. Chi verifica: test e foto; l'intensita' al polso la
+sente solo l'utente. 3. Se fallisce: una vibrazione mancata resta muta, nessun avviso automatico. 4. Si spegne: impostazioni
+Vibrazione (tutte) e, sul Galaxy, Conto alla rovescia (solo i tic). 5. Scrive Sonnet su contratto, controlla Opus: regola scritta, non
+automatica. 6. Casi scomodi: pausa durante il conto, recupero saltato o allungato, schermo spento, nome lungo, battito assente.
 
 ## Mappa 17/12/2026 - "Non sei qui?" nella pausa, riposo tra esercizi che scorre, cartello, ora in alto, diretta completa (OK UTENTE 17/12 13:50)
 Richiesta utente 17/12 (chat 41713619 + ripresa). Vale per Galaxy (Wear OS, `android/wear`), Garmin FR255 (`garmin/`) e
@@ -1071,3 +1164,8 @@ attivita' "Allenamento della forza" in Garmin Connect, kcal attive GymBuilder = 
 **Rischi:** dispositivi vecchi senza `getHeartRateZones` (si usa `has`); calorie Garmin 0 nei primi minuti (ripiego).
 **Controlli:** parte a ogni seduta; verifica = test + confronto con Garmin Connect fatto dall'utente; se fallisce restano i valori
 di prima (ripiego), nessun crash; si torna indietro ricopiando il .prg precedente.
+
+## Controlli 23/12/2026 - swipe destro e correzione sul polso
+GymBuilder: via la schermata ripetizioni/peso aperta col tocco (Galaxy e Venu; si corregge dal telefono, scelta utente 23/12) e swipe destro che segnava la serie sul Venu. Causa dai registri: KEY_ESC finto 6-9 ms dopo la pressione e prima di onDrag; ora se l'intervallo e' < 60 ms si aspettano 250 ms e un trascinamento annulla. Prove: Galaxy 211/211 + tocco singolo e doppio nell'emulatore; Garmin 111/111 su venux1 e fr255m, tempi dello swipe presi dai registri. NON ancora provato al polso. File in consegne/2026-12-11-swarm...71948392/pronto-133 (Venu 462268 byte, FR255 573372). Restano: copia col cavo, ok utente per pubblicare il Galaxy, prova al polso, riavvio server 3001, commit.
+- Chi lo fa partire: il gesto dell utente sul Venu. Chi verifica: test IndietroVenuTest e prova al polso (da fare). Se fallisce: una serie segnata in piu, visibile a schermo; si rimedia con Non sei qui.
+- Caso scomodo: tasto vero premuto in meno di 60 ms e subito un tocco strisciato entro 250 ms: la serie non viene segnata, si ripreme.

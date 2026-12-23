@@ -1,5 +1,8 @@
 package app.gymbuilder.wear
 
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -73,6 +76,12 @@ object G {
         Font(R.font.barlow_condensed_extrabold, FontWeight.ExtraBold),
     )
 
+    val rajdhani = FontFamily(Font(R.font.rajdhani_medium, FontWeight.Medium))
+
+    /** Numeri delle pagine a campi (22/12): Rajdhani Medium, mai grassetto. */
+    fun numeroMedio(size: TextUnit, colore: Color = testo) =
+        numero(size, colore).copy(fontFamily = rajdhani, fontWeight = FontWeight.Medium)
+
     fun numero(size: TextUnit, colore: Color = testo) =
         TextStyle(
             fontFamily = barlow, fontWeight = FontWeight.ExtraBold, fontSize = size, color = colore,
@@ -84,6 +93,15 @@ object G {
 
     fun etichetta(size: TextUnit = 11.sp, colore: Color = testoTenue) =
         TextStyle(fontFamily = manrope, fontWeight = FontWeight.SemiBold, fontSize = size, color = colore, platformStyle = PlatformTextStyle(includeFontPadding = false))
+}
+
+/** "GYM" bianco e "BUILDER" sfumato. Due Text: un solo Text stenderebbe il gradiente su tutta la scritta. */
+@Composable
+fun ScrittaGymBuilder(style: TextStyle, modifier: Modifier = Modifier) {
+    Row(modifier) {
+        Text("GYM", style = style.copy(color = Color.White), maxLines = 1)
+        Text(buildAnnotatedString { withStyle(SpanStyle(brush = G.gradiente)) { append("BUILDER") } }, style = style, maxLines = 1)
+    }
 }
 
 /** Testo in dp effettivi (ignora fontScale): per schermate fisse con geometria tonda rigida. */
@@ -190,6 +208,7 @@ fun TestoCalorie(
     coloreTesto: Color = G.testo,
     coloreFiamma: Color = G.calorie,
     modifier: Modifier = Modifier,
+    stile: (TextUnit, Color) -> TextStyle = G::numero,
 ) {
     val cifraDp = with(LocalDensity.current) { size.toDp() }
     val fiammaH = (cifraDp * 0.72f).coerceIn(11.dp, 36.dp)
@@ -199,7 +218,7 @@ fun TestoCalorie(
         horizontalArrangement = Arrangement.spacedBy((fiammaH * 0.16f).coerceIn(2.dp, 4.dp)),
     ) {
         Fiammella(fiammaH, coloreFiamma)
-        Text(valore, style = G.numero(size, coloreTesto), maxLines = 1)
+        Text(valore, style = stile(size, coloreTesto), maxLines = 1)
     }
 }
 
@@ -221,11 +240,11 @@ fun Cuore(altezza: Dp, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun TestoBattito(valore: String, size: TextUnit) {
+fun TestoBattito(valore: String, size: TextUnit, stile: (TextUnit, Color) -> TextStyle = G::numero) {
     val altezza = with(LocalDensity.current) { size.toDp() } * 0.70f
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         Cuore(altezza)
-        Text(valore, style = G.numero(size, G.testo), maxLines = 1)
+        Text(valore, style = stile(size, G.testo), maxLines = 1)
     }
 }
 

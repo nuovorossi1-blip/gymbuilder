@@ -61,6 +61,8 @@ dependencies {
     implementation 'androidx.compose.ui:ui-tooling-preview'
     implementation 'androidx.compose.foundation:foundation'
     implementation 'androidx.activity:activity-compose:1.9.3'
+    // La libreria wear porta Fragment 1.2.4: il controllo di release (lintVital) chiede almeno 1.3.0.
+    implementation 'androidx.fragment:fragment:1.8.5'
     implementation 'androidx.wear.compose:compose-material:1.4.0'
     implementation 'androidx.wear.compose:compose-foundation:1.4.0'
     implementation 'androidx.wear:wear-ongoing:1.0.0'

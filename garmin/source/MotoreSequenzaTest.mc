@@ -523,7 +523,7 @@ module MotoreSequenzaTest {
         Test.assertEqual(EVENTO_FINE_LAVORO, m.aggiornaEvento(190000l));
         m.termina(195000l);
 
-        var esSvolti = SessioneAllenamento.costruisciEserciziRisultato(scheda, m);
+        var esSvolti = SessioneAllenamento.costruisciEserciziRisultato(scheda, m, null);
         Test.assertEqual(2, esSvolti.size());
         Test.assertEqual("squat", Archivio.leggiStringa(esSvolti[0], "id", ""));
         Test.assertEqual(2, Archivio.leggiNumero(esSvolti[0], "serieFatte", 0));
@@ -949,8 +949,8 @@ module MotoreSequenzaTest {
         Avvisi.conto321();
         Avvisi.via();
         Avvisi.serieFatta();
-        Avvisi.fineRecupero();
-        Avvisi.fineLavoro();
+        Avvisi.fineRecuperoForte();
+        Avvisi.fineLavoro(true);
         Avvisi.fineAllenamento();
         Test.assertEqual(6, Avvisi.getSuoniEmessi());
         Test.assertEqual(6, Avvisi.getVibrazioniEmesse());
@@ -964,8 +964,8 @@ module MotoreSequenzaTest {
         Avvisi.conto321();
         Avvisi.via();
         Avvisi.serieFatta();
-        Avvisi.fineRecupero();
-        Avvisi.fineLavoro();
+        Avvisi.fineRecuperoForte();
+        Avvisi.fineLavoro(true);
         Avvisi.fineAllenamento();
         Test.assertEqual(0, Avvisi.getSuoniEmessi());
         Test.assertEqual(6, Avvisi.getVibrazioniEmesse());
@@ -977,8 +977,8 @@ module MotoreSequenzaTest {
         Avvisi.conto321();
         Avvisi.via();
         Avvisi.serieFatta();
-        Avvisi.fineRecupero();
-        Avvisi.fineLavoro();
+        Avvisi.fineRecuperoForte();
+        Avvisi.fineLavoro(true);
         Avvisi.fineAllenamento();
         Test.assertEqual(6, Avvisi.getSuoniEmessi());
         Test.assertEqual(0, Avvisi.getVibrazioniEmesse());
@@ -990,8 +990,8 @@ module MotoreSequenzaTest {
         Avvisi.conto321();
         Avvisi.via();
         Avvisi.serieFatta();
-        Avvisi.fineRecupero();
-        Avvisi.fineLavoro();
+        Avvisi.fineRecuperoForte();
+        Avvisi.fineLavoro(true);
         Avvisi.fineAllenamento();
         var schMuta = new Scheda("muta", "Silenziosa", false, false, [
             new Esercizio("e1", "Panca", 2, "10", "", 60, 0)
@@ -1586,6 +1586,12 @@ module MotoreSequenzaTest {
 
     // ---------- Contratto 57: testi interi dentro il cerchio (fr255m 260 px, fr255s 218 px) ----------
 
+    //! Misure da provare: sul MIP solo quella vera (i caratteri della tela sono fatti per quello schermo).
+    function misureTonde() as Array<Number> {
+        var w = System.getDeviceSettings().screenWidth;
+        return Grafica.schermoMip(w) ? ([w] as Array<Number>) : ([260, 218] as Array<Number>);
+    }
+
     //! Controlla i testi registrati di una pagina: nessun "...", tutti dentro il cerchio e (se richiesto)
     //! nessuna sovrapposizione. Restituisce i difetti trovati (vuoto = pagina a posto).
     function difettiPagina(nome as String, dim as Number, sovrapposizioni as Boolean) as Array<String> {
@@ -1641,7 +1647,7 @@ module MotoreSequenzaTest {
         ] as Array<Array<String> >;
 
         var difetti = [] as Array<String>;
-        var dims = [260, 218] as Array<Number>;
+        var dims = misureTonde();
         for (var d = 0; d < dims.size(); d++) {
             var dim = dims[d];
             var bmpRef = Graphics.createBufferedBitmap({:width => dim, :height => dim});
@@ -1681,7 +1687,7 @@ module MotoreSequenzaTest {
                             var testi = Grafica.testiRegistrati();
                             var visti = 0;
                             for (var t = 0; t < testi.size(); t++) {
-                                if (testi[t].equals("ATT.") || testi[t].equals("TOT")) {
+                                if (testi[t].equals("ATT.") || testi[t].equals("ATT") || testi[t].equals("TOT")) {
                                     visti += 1;
                                 }
                             }
@@ -1709,7 +1715,7 @@ module MotoreSequenzaTest {
         if (saltaTest(logger, true)) { return true; }
         Archivio.cancellaPagine();
         var difetti = [] as Array<String>;
-        var dims = [260, 218] as Array<Number>;
+        var dims = misureTonde();
         var ranges = ["8-10", "10-12", "12-15", "max", "30s", "  "] as Array<String>;
         for (var d = 0; d < dims.size(); d++) {
             var dim = dims[d];
@@ -1768,7 +1774,7 @@ module MotoreSequenzaTest {
                         var trovataRiga = false;
                         var testiRec = Grafica.testiRegistrati();
                         for (var tr = 0; tr < testiRec.size(); tr++) {
-                            if (testiRec[tr].equals(rec)) {
+                            if (testiRec[tr].equals(rec) || (Grafica.schermoMip(dim) && testiRec[tr].equals("2/3"))) {
                                 trovataRiga = true;
                             }
                         }
@@ -2193,7 +2199,7 @@ module MotoreSequenzaTest {
                 s6.paginaSuccessiva();
             }
             var view6 = new AllenamentoView(s6);
-            var dims = (ds.screenWidth <= 260) ? ([260, 218] as Array<Number>) : ([ds.screenWidth] as Array<Number>);
+            var dims = Grafica.schermoMip(ds.screenWidth) ? misureTonde() : ((ds.screenWidth <= 260) ? ([260, 218] as Array<Number>) : ([ds.screenWidth] as Array<Number>));
             var difetti = [] as Array<String>;
             for (var d = 0; d < dims.size(); d++) {
                 var dim = dims[d];
@@ -2469,6 +2475,593 @@ module MotoreSequenzaTest {
         m2.impostaRiposoScheda(true);
         m2.serieFatta(5000l);
         Test.assertEqual(FASE_RECUPERO, m2.getFase());
+        return true;
+    }
+
+    //! Chiama controllaAvviso321 ogni 250 ms da [daMs] a [aMs] e concatena i secondi avvisati.
+    (:debug)
+    function raccogliAvvisi(m as MotoreSequenza, daMs as Long, aMs as Long) as String {
+        var s = "";
+        for (var t = daMs; t <= aMs; t += 250l) {
+            var n = m.controllaAvviso321(t);
+            if (n > 0) { s += n.toString(); }
+        }
+        return s;
+    }
+
+    //! Motore in recupero di [sec] secondi, partito a 1000 ms.
+    (:debug)
+    function motoreInRecupero(sec as Number) as MotoreSequenza {
+        var m = new MotoreSequenza([new Esercizio("e1", "Panca", 2, "8", "", sec, 0)], false, false, false, 0l);
+        m.serieFatta(1000l);
+        return m;
+    }
+
+    (:test)
+    function testAvvisoRecuperoCinqueSecondi(logger as Test.Logger) as Boolean {
+        var m = motoreInRecupero(60);
+        m.impostaSecAvvisoRecupero(5);
+        Test.assertEqual("54321", raccogliAvvisi(m, 1000l, 61000l));
+        var base = motoreInRecupero(60);
+        Test.assertEqual("321", raccogliAvvisi(base, 1000l, 61000l));
+        var corto = motoreInRecupero(5);
+        corto.impostaSecAvvisoRecupero(5);
+        Test.assertEqual("4321", raccogliAvvisi(corto, 1000l, 6000l));
+        var due = motoreInRecupero(60);
+        due.impostaSecAvvisoRecupero(2);
+        Test.assertEqual("21", raccogliAvvisi(due, 1000l, 60500l));
+        Test.assertEqual(true, due.aggiungiSec(15));
+        Test.assertEqual("21", raccogliAvvisi(due, 60750l, 76000l));
+        return true;
+    }
+
+    (:test)
+    function testAvvisoRecuperoCinqueDopoPiu15(logger as Test.Logger) as Boolean {
+        // Aggiunta quando restano 3 s
+        var m = motoreInRecupero(60);
+        m.impostaSecAvvisoRecupero(5);
+        Test.assertEqual("543", raccogliAvvisi(m, 1000l, 58000l));
+        Test.assertEqual(true, m.aggiungiSec(15));
+        Test.assertEqual("54321", raccogliAvvisi(m, 58000l, 76000l));
+        // Aggiunta quando restano 5 s
+        var m2 = motoreInRecupero(60);
+        m2.impostaSecAvvisoRecupero(5);
+        Test.assertEqual("5", raccogliAvvisi(m2, 1000l, 56000l));
+        Test.assertEqual(true, m2.aggiungiSec(15));
+        Test.assertEqual("54321", raccogliAvvisi(m2, 56000l, 76000l));
+        return true;
+    }
+
+    // ---------- Contratto 121 ----------
+
+    (:debug)
+    function motore121(serie as Array<Number>) as MotoreSequenza {
+        var es = [] as Array<Esercizio>;
+        for (var i = 0; i < serie.size(); i++) {
+            es.add(new Esercizio("e" + i.toString(), "Es " + i.toString(), serie[i], "8", "", 0, 0));
+        }
+        return new MotoreSequenza(es, false, false, false, 0l);
+    }
+
+    (:test)
+    function testContratto121SerieRifatta(logger as Test.Logger) as Boolean {
+        var m = motore121([2, 1] as Array<Number>);
+        m.serieFatta(1000l);
+        m.vaiA(0, 1, 2000l);
+        m.serieFatta(3000l);
+        Test.assertEqual(1, m.getSerieFatte());
+        Test.assertEqual(1, m.getFatteEsercizio(0));
+        m.serieFatta(4000l);
+        m.serieFatta(5000l);
+        Test.assertEqual(FASE_FINE, m.getFase());
+        Test.assertEqual(m.getTotaleSerie(), m.getSerieFatte());
+        return true;
+    }
+
+    (:test)
+    function testContratto121SaltataPoiFatta(logger as Test.Logger) as Boolean {
+        var m = motore121([1, 1] as Array<Number>);
+        m.saltaEsercizio(1000l);
+        m.vaiA(0, 1, 2000l);
+        m.serieFatta(3000l);
+        Test.assertEqual(1, m.getSerieFatte());
+        Test.assertEqual(1, m.getFatteEsercizio(0));
+        Test.assertEqual(1, m.getIndice());
+        return true;
+    }
+
+    (:test)
+    function testContratto121SaltaDallUltimo(logger as Test.Logger) as Boolean {
+        var m = motore121([1, 1, 1] as Array<Number>);
+        m.vaiA(2, 1, 1000l);
+        Test.assertEqual(true, m.saltaEsercizio(2000l));
+        Test.assertEqual(FASE_ESERCIZIO, m.getFase());
+        Test.assertEqual(0, m.getIndice());
+        Test.assertEqual(1, m.getSerie());
+        m.saltaEsercizio(3000l);
+        Test.assertEqual(1, m.getIndice());
+        m.saltaEsercizio(4000l);
+        Test.assertEqual(FASE_FINE, m.getFase());
+        return true;
+    }
+
+    (:test)
+    function testContratto121DoveSono(logger as Test.Logger) as Boolean {
+        var m = motore121([1, 1, 2] as Array<Number>);
+        m.serieFatta(1000l);
+        var d = PagineOrologio.calcolaDoveSono(m, "X");
+        Test.assertEqual(VOCE_FATTA, d.voci[0].stato);
+        Test.assertEqual(VOCE_IN_CORSO, d.voci[1].stato);
+        Test.assertEqual(VOCE_DA_FARE, d.voci[2].stato);
+        Test.assertEqual(1, d.successivi.size());
+        Test.assertEqual(PagineOrologio.testoRimanenti(1, 3), d.testoFondo);
+
+        var n = motore121([1, 1, 2] as Array<Number>);
+        n.vaiA(2, 1, 1000l);
+        var f = PagineOrologio.calcolaDoveSono(n, "X");
+        Test.assertEqual(VOCE_DA_FARE, f.voci[0].stato);
+        Test.assertEqual(VOCE_DA_FARE, f.voci[1].stato);
+        Test.assertEqual(VOCE_IN_CORSO, f.voci[2].stato);
+        Test.assertEqual(2, f.successivi.size());
+        Test.assertEqual(PagineOrologio.testoRimanenti(2, 4), f.testoFondo);
+        Test.assertEqual(false, f.ultimoEsercizio);
+        return true;
+    }
+
+    //! Recupero intero di 60 s con il tempo passato al motore (senza timer); restituisce gli avvisi fuori.
+    (:debug)
+    function avvisiFuoriRecupero(primoPiano as Boolean) as Number {
+        var s = new SessioneAllenamento(new Scheda("f", "Fuori", false, false,
+            [new Esercizio("e1", "Panca", 2, "8", "", 60, 0)] as Array<Esercizio>));
+        s.azioneLap(); // conto -> riscaldamento
+        s.azioneLap(); // -> serie 1
+        s.azioneLap(); // serie 1 fatta -> recupero
+        var m = s.getMotore();
+        s.impostaPrimoPiano(primoPiano);
+        Avvisi.resetContatori();
+        var t = SessioneAllenamento.oraCorrenteMs();
+        for (var i = 0; i <= 124; i++) {
+            var ora = t + i * 500;
+            var ev = m.aggiornaEvento(ora);
+            var sec = (ev == EVENTO_NESSUNO) ? m.controllaAvviso321(ora) : 0;
+            s.avvisiFuori(ev, sec);
+        }
+        var n = Avvisi.getAvvisiFuori();
+        s.annulla();
+        return n;
+    }
+
+    (:test)
+    function testContratto121AvvisiFuori(logger as Test.Logger) as Boolean {
+        Archivio.azzeraImpostazioniAvvisi();
+        Test.assertEqual(2, avvisiFuoriRecupero(false));
+        Test.assertEqual(0, avvisiFuoriRecupero(true));
+        Test.assertEqual(1, SessioneAllenamento.sceltaAvvisoFuori(EVENTO_NESSUNO, FASE_RECUPERO, 3, false));
+        Test.assertEqual(0, SessioneAllenamento.sceltaAvvisoFuori(EVENTO_NESSUNO, FASE_RECUPERO, 2, true));
+        Test.assertEqual(2, SessioneAllenamento.sceltaAvvisoFuori(EVENTO_FINE_RECUPERO, FASE_ESERCIZIO, 0, true));
+        Test.assertEqual(3, SessioneAllenamento.sceltaAvvisoFuori(EVENTO_FINE_LAVORO, FASE_RECUPERO, 0, false));
+        Test.assertEqual(0, SessioneAllenamento.sceltaAvvisoFuori(EVENTO_FINE_LAVORO, FASE_FINE, 0, false));
+        return true;
+    }
+
+    // ---------- Contratto 19: vibrazione che cresce e ripetizione della fine ----------
+
+    (:test)
+    function testContratto19Profili(logger as Test.Logger) as Boolean {
+        var due = Avvisi.contoRecuperoProfilo(2);
+        var prima = Avvisi.contoRecuperoProfilo(1);
+        Test.assert(prima[0] > due[0]);
+        Test.assert(prima[1] > due[1]);
+        var fine = Avvisi.fineRecuperoProfilo();
+        var totale = 0;
+        var massimo = 0;
+        for (var i = 0; i < fine.size(); i++) {
+            totale += fine[i][1];
+            if (fine[i][1] > massimo) { massimo = fine[i][1]; }
+        }
+        Test.assertEqual(1, fine.size()); // un colpo solo
+        Test.assertEqual(1500, totale);
+        Test.assert(massimo > prima[1] * 3);
+        return true;
+    }
+
+    (:test)
+    function testContratto19RipetiFine(logger as Test.Logger) as Boolean {
+        Test.assertEqual(false, SessioneAllenamento.ripetiFine(1499l, 0));
+        Test.assertEqual(true, SessioneAllenamento.ripetiFine(1500l, 0));
+        Test.assertEqual(false, SessioneAllenamento.ripetiFine(2999l, 1));
+        Test.assertEqual(true, SessioneAllenamento.ripetiFine(3000l, 1));
+        Test.assertEqual(false, SessioneAllenamento.ripetiFine(60000l, 2));
+        return true;
+    }
+
+    //! Vibrazioni: serie normale e fine recupero si', tutto il passaggio tra due esercizi no.
+    (:test)
+    function testCambioEsercizioMuto(logger as Test.Logger) as Boolean {
+        Archivio.azzeraImpostazioniAvvisi();
+        var s = new SessioneAllenamento(new Scheda("c", "Cambio", false, false,
+            [new Esercizio("e1", "Panca", 2, "8", "", 60, 0), new Esercizio("e2", "Croci", 2, "8", "", 60, 0)] as Array<Esercizio>));
+        s.azioneLap(); // conto -> riscaldamento
+        s.azioneLap(); // -> serie 1
+        Avvisi.resetContatori();
+        s.azioneLap(); // serie 1 fatta -> recupero
+        Test.assertEqual(FASE_RECUPERO, s.getMotore().getFase());
+        Test.assertEqual(1, Avvisi.getVibrazioniEmesse());
+        s.azioneLap(); // recupero saltato -> serie 2
+        Avvisi.resetContatori();
+        s.azioneLap(); // ultima serie -> riposo tra esercizi
+        Test.assertEqual(FASE_RIPOSO, s.getMotore().getFase());
+        var t = SessioneAllenamento.oraCorrenteMs();
+        for (var i = 0; i <= 600; i++) {
+            Test.assertEqual(EVENTO_NESSUNO, s.getMotore().aggiornaEvento(t + i * 500));
+            Test.assertEqual(0, s.getMotore().controllaAvviso321(t + i * 500));
+        }
+        s.azioneLap(); // parte l'esercizio successivo
+        Test.assertEqual(FASE_ESERCIZIO, s.getMotore().getFase());
+        Test.assertEqual(0, Avvisi.getVibrazioniEmesse());
+        Test.assertEqual(0, Avvisi.getSuoniEmessi());
+        s.annulla();
+        return true;
+    }
+
+    //! Recupero scaduto da solo, poi 10 s di tick; [lap] = BACK/LAP subito dopo la fine.
+    (:debug)
+    function ripetizioni19(primoPiano as Boolean, lap as Boolean) as [Number, Number] {
+        var s = new SessioneAllenamento(new Scheda("r", "Ripeti", false, false,
+            [new Esercizio("e1", "Panca", 3, "8", "", 60, 0)] as Array<Esercizio>));
+        s.azioneLap(); // conto -> riscaldamento
+        s.azioneLap(); // -> serie 1
+        s.azioneLap(); // serie 1 fatta -> recupero
+        var t = SessioneAllenamento.oraCorrenteMs() + 61000l;
+        Test.assertEqual(EVENTO_FINE_RECUPERO, s.getMotore().aggiornaEvento(t));
+        s.impostaPrimoPiano(primoPiano);
+        s.avviaRipetizioniFine(t);
+        if (lap) { s.azioneLap(); }
+        Avvisi.resetContatori();
+        for (var i = 0; i <= 20; i++) {
+            s.ripetizioniFine(t + i * 500);
+        }
+        var out = [Avvisi.getSuoniEmessi(), Avvisi.getAvvisiFuori()];
+        s.annulla();
+        return out;
+    }
+
+    (:test)
+    function testContratto19Ripetizioni(logger as Test.Logger) as Boolean {
+        Archivio.azzeraImpostazioniAvvisi();
+        var dentro = ripetizioni19(true, false);
+        Test.assertEqual(2, dentro[0]);
+        Test.assertEqual(0, dentro[1]);
+        var fuori = ripetizioni19(false, false);
+        Test.assertEqual(0, fuori[0]);
+        Test.assertEqual(0, fuori[1]);
+        var dopoLap = ripetizioni19(false, true);
+        Test.assertEqual(0, dopoLap[1]);
+        Test.assertEqual(0, ripetizioni19(true, true)[1]);
+
+        Archivio.salvaSuonoAttivo(false);
+        Archivio.salvaVibrazioneAttiva(false);
+        var muto = ripetizioni19(true, false);
+        var mutoFuori = ripetizioni19(false, false);
+        Avvisi.resetContatori();
+        Avvisi.contoRecupero(3, true);
+        Avvisi.fineRecuperoForte();
+        Avvisi.ripetiSuonoFine();
+        Test.assertEqual(0, muto[0]);
+        Test.assertEqual(0, mutoFuori[1]);
+        Test.assertEqual(0, Avvisi.getSuoniEmessi());
+        Test.assertEqual(0, Avvisi.getVibrazioniEmesse());
+        Archivio.azzeraImpostazioniAvvisi();
+        return true;
+    }
+
+    // ---------- Contratto 127: EMOM e AMRAP ----------
+
+    (:test)
+    function testContratto127SchedeEConfig(logger as Test.Logger) as Boolean {
+        Test.assertEqual(10, Crossfit.minutiBase("EMOM"));
+        Test.assertEqual(12, Crossfit.minutiBase("AMRAP"));
+        Test.assertEqual(1, Crossfit.limita(0));
+        Test.assertEqual(60, Crossfit.limita(61));
+        Test.assertEqual(15, Crossfit.limita(15));
+
+        var sEmom = Crossfit.scheda("EMOM", 3);
+        Test.assertEqual("emom", sEmom.id);
+        Test.assertEqual("EMOM", sEmom.titolo);
+        Test.assertEqual(false, sEmom.conRiscaldamento);
+        Test.assertEqual(false, sEmom.riposoTraEsercizi);
+        Test.assertEqual(false, sEmom.daProgramma());
+        Test.assertEqual(1, sEmom.esercizi.size());
+        Test.assertEqual(3, sEmom.esercizi[0].serie);
+        Test.assertEqual(60, sEmom.esercizi[0].lavoroSec);
+        Test.assertEqual(0, sEmom.esercizi[0].recuperoSec);
+        Test.assertEqual("emom", sEmom.esercizi[0].formato);
+
+        var sAmrap = Crossfit.scheda("AMRAP", 12);
+        Test.assertEqual("amrap", sAmrap.id);
+        Test.assertEqual("AMRAP", sAmrap.titolo);
+        Test.assertEqual(false, sAmrap.conRiscaldamento);
+        Test.assertEqual(false, sAmrap.riposoTraEsercizi);
+        Test.assertEqual(false, sAmrap.daProgramma());
+        Test.assertEqual(1, sAmrap.esercizi.size());
+        Test.assertEqual(1, sAmrap.esercizi[0].serie);
+        Test.assertEqual(720, sAmrap.esercizi[0].lavoroSec);
+        Test.assertEqual(0, sAmrap.esercizi[0].recuperoSec);
+        Test.assertEqual("amrap", sAmrap.esercizi[0].formato);
+
+        var cvEmom = new ConfigView(CONFIG_EMOM);
+        Test.assertEqual(2, cvEmom.numVoci());
+        Test.assertEqual("Minuti", cvEmom.etichetta(0));
+        Test.assertEqual("AVVIA", cvEmom.etichetta(1));
+        var origEmom = Archivio.caricaMinuti("EMOM");
+        cvEmom.regolaValore(1);
+        Test.assertEqual(Crossfit.limita(origEmom + 1), Archivio.caricaMinuti("EMOM"));
+        Archivio.salvaMinuti("EMOM", origEmom);
+        return true;
+    }
+
+    (:test)
+    function testContratto127Emom3MinutiEAzioneLap(logger as Test.Logger) as Boolean {
+        var sEmom = Crossfit.scheda("EMOM", 3);
+        var m = new MotoreSequenza(sEmom.esercizi, false, false, false, 0l);
+        Test.assertEqual(true, m.isEmom());
+        Test.assertEqual(false, m.isAmrap());
+        Test.assertEqual(false, m.giro());
+
+        var t = 0l;
+        for (var min = 1; min <= 3; min++) {
+            Test.assertEqual(FASE_ESERCIZIO, m.getFase());
+            Test.assertEqual(min, m.getSerie());
+            t += 60000l;
+            Test.assertEqual(EVENTO_FINE_LAVORO, m.aggiornaEvento(t));
+            Test.assertEqual(min, m.getSerieFatte());
+        }
+        Test.assertEqual(FASE_FINE, m.getFase());
+        Test.assertEqual(3, m.getSerieFatte());
+        Test.assertEqual(3, m.getTotaleSerie());
+
+        // azioneLap in EMOM durante FASE_ESERCIZIO non cambia nulla
+        var sess = new SessioneAllenamento(Crossfit.scheda("EMOM", 3));
+        sess.azioneLap(); // conto -> riscaldamento
+        sess.azioneLap(); // riscaldamento -> esercizio
+        Test.assertEqual(FASE_ESERCIZIO, sess.getMotore().getFase());
+        var ora = SessioneAllenamento.oraCorrenteMs();
+        var remPrima = sess.getMotore().restanteLavoroSec(ora);
+        sess.azioneLap();
+        Test.assertEqual(FASE_ESERCIZIO, sess.getMotore().getFase());
+        Test.assertEqual(1, sess.getMotore().getSerie());
+        Test.assertEqual(0, sess.getMotore().getSerieFatte());
+        Test.assertEqual(remPrima, sess.getMotore().restanteLavoroSec(ora));
+        Test.assert(sess.getRegistro().ultima() == null);
+        sess.annulla();
+        return true;
+    }
+
+    (:test)
+    function testContratto127AmrapGiriERisultato(logger as Test.Logger) as Boolean {
+        Archivio.svuotaCodaRisultati();
+        var sAmrap = Crossfit.scheda("AMRAP", 5);
+        var m = new MotoreSequenza(sAmrap.esercizi, false, false, false, 0l);
+        Test.assertEqual(false, m.isEmom());
+        Test.assertEqual(true, m.isAmrap());
+        Test.assertEqual(0, m.getGiri());
+
+        m.pausa(10000l);
+        Test.assertEqual(false, m.giro());
+        Test.assertEqual(0, m.getGiri());
+        m.riprendi(15000l);
+
+        // 0 giri nel risultato
+        var es0 = SessioneAllenamento.costruisciEserciziRisultato(sAmrap, m, null);
+        Test.assertEqual(0, es0.size());
+
+        // Sessione AMRAP: 4 giri con azioneLap, tempo intatto, nessuna segna
+        var sess = new SessioneAllenamento(Crossfit.scheda("AMRAP", 5));
+        sess.azioneLap(); // conto -> riscaldamento
+        sess.azioneLap(); // riscaldamento -> esercizio
+        Test.assertEqual(FASE_ESERCIZIO, sess.getMotore().getFase());
+        var ora = SessioneAllenamento.oraCorrenteMs();
+        var remPrima = sess.getMotore().restanteLavoroSec(ora);
+        for (var i = 1; i <= 4; i++) {
+            sess.azioneLap();
+            Test.assertEqual(i, sess.getMotore().getGiri());
+            Test.assertEqual(FASE_ESERCIZIO, sess.getMotore().getFase());
+        }
+        Test.assertEqual(remPrima, sess.getMotore().restanteLavoroSec(ora));
+        Test.assert(sess.getRegistro().ultima() == null);
+
+        var es4 = SessioneAllenamento.costruisciEserciziRisultato(sess.getScheda(), sess.getMotore(), sess.getRegistro());
+        Test.assertEqual(1, es4.size());
+        Test.assertEqual(4, Archivio.leggiNumero(es4[0], "serieFatte", 0));
+        Test.assertEqual(4, Archivio.leggiNumero(es4[0], "serieTotali", 0));
+        Test.assertEqual("amrap", Archivio.leggiStringa(es4[0], "formato", ""));
+
+        var ris4 = sess.terminaESalva();
+        Test.assertEqual(4, ris4.serieFatte);
+        Test.assertEqual(4, ris4.serieTotali);
+
+        // Terminazione anticipata con 0 giri
+        var sess0 = new SessioneAllenamento(Crossfit.scheda("AMRAP", 5));
+        sess0.azioneLap(); // conto -> riscaldamento
+        sess0.azioneLap(); // riscaldamento -> esercizio
+        var ris0 = sess0.terminaESalva();
+        Test.assertEqual(0, ris0.serieFatte);
+        Test.assertEqual(0, ris0.serieTotali);
+        Test.assertEqual(0, ris0.esercizi.size());
+        Archivio.svuotaCodaRisultati();
+        return true;
+    }
+
+    (:test)
+    function testContratto127TabataMenuEDisegno(logger as Test.Logger) as Boolean {
+        var tab = ConfigTabata.predefinita().costruisciScheda();
+        Test.assertEqual(false, tab.daProgramma());
+        Test.assertEqual("", tab.esercizi[0].formato);
+        Test.assertEqual(20, tab.esercizi[0].lavoroSec);
+        Test.assertEqual(10, tab.esercizi[0].recuperoSec);
+        Test.assertEqual(8, tab.esercizi[0].serie);
+        var mt = new MotoreSequenza(tab.esercizi, false, false, false, 0l);
+        Test.assertEqual(false, mt.isEmom());
+        Test.assertEqual(false, mt.isAmrap());
+
+        // Menu tondo sempre 6 voci, id invariati, nuovi id 6 e 7
+        Test.assertEqual(6, HomeMenuView.VOCE_EMOM);
+        Test.assertEqual(7, HomeMenuView.VOCE_AMRAP);
+        Test.assertEqual("EMOM", HomeMenuView.titoloVoce(HomeMenuView.VOCE_EMOM));
+        Test.assertEqual("AMRAP", HomeMenuView.titoloVoce(HomeMenuView.VOCE_AMRAP));
+        var hv = new HomeMenuView();
+        Test.assertEqual(0, hv.getSelezione());
+        hv.sposta(-1);
+        Test.assertEqual(5, hv.getSelezione());
+        hv.sposta(1);
+        Test.assertEqual(0, hv.getSelezione());
+        Test.assertEqual(8, MenuVenu.ORDINE_HOME.size());
+        Test.assertEqual(HomeMenuView.VOCE_EMOM, MenuVenu.ORDINE_HOME[4]);
+        Test.assertEqual(HomeMenuView.VOCE_AMRAP, MenuVenu.ORDINE_HOME[5]);
+
+        // Test etichette altre pagine + disegno VenuX1
+        var sEmom = new SessioneAllenamento(Crossfit.scheda("EMOM", 3));
+        sEmom.azioneLap();
+        sEmom.azioneLap();
+        var vSerEmom = AllenamentoView.valoreCampo("SERIE", sEmom, SessioneAllenamento.oraCorrenteMs());
+        Test.assertEqual("MINUTO", vSerEmom.etichetta);
+        Test.assertEqual("Minuto 1/3 · mancano 3", AllenamentoView.testoSerieEMancano(sEmom.getMotore()));
+        var dsEmom = PagineOrologio.calcolaDoveSono(sEmom.getMotore(), "EMOM");
+        Test.assertEqual("MINUTO 1 DI 3", dsEmom.sottotitolo);
+
+        var dev = System.getDeviceSettings();
+        if (Grafica.rettangolare(dev.screenWidth, dev.screenHeight)) {
+            var ref = Graphics.createBufferedBitmap({:width => dev.screenWidth, :height => dev.screenHeight});
+            var dc = (ref.get() as Graphics.BufferedBitmap).getDc();
+            Grafica.avviaRegistro();
+            VenuX1.disegna(dc, sEmom, SessioneAllenamento.oraCorrenteMs());
+            var testiE = Grafica.testiRegistrati();
+            Test.assert(testiE.indexOf("MINUTO") >= 0);
+            var trovatoFine = false;
+            for (var i = 0; i < testiE.size(); i++) {
+                if (testiE[i].find("FINE TRA ") != null) { trovatoFine = true; }
+            }
+            Test.assert(trovatoFine);
+            Grafica.fermaRegistro();
+        }
+        sEmom.annulla(); // una sola registrazione attiva per volta
+
+        var sAmrap = new SessioneAllenamento(Crossfit.scheda("AMRAP", 5));
+        sAmrap.azioneLap();
+        sAmrap.azioneLap();
+        sAmrap.azioneLap(); // +1 giro
+        sAmrap.azioneLap(); // +1 giro
+        var vSerAmrap = AllenamentoView.valoreCampo("SERIE", sAmrap, SessioneAllenamento.oraCorrenteMs());
+        Test.assertEqual("GIRI", vSerAmrap.etichetta);
+        Test.assertEqual("2", vSerAmrap.valore);
+        Test.assertEqual("Giri 2", AllenamentoView.testoSerieEMancano(sAmrap.getMotore()));
+        var dsAmrap = PagineOrologio.calcolaDoveSono(sAmrap.getMotore(), "AMRAP");
+        Test.assertEqual("GIRI 2", dsAmrap.sottotitolo);
+
+        if (Grafica.rettangolare(dev.screenWidth, dev.screenHeight)) {
+            var ref = Graphics.createBufferedBitmap({:width => dev.screenWidth, :height => dev.screenHeight});
+            var dc = (ref.get() as Graphics.BufferedBitmap).getDc();
+            Grafica.avviaRegistro();
+            VenuX1.disegna(dc, sAmrap, SessioneAllenamento.oraCorrenteMs());
+            var testiA = Grafica.testiRegistrati();
+            Test.assert(testiA.indexOf("GIRI") >= 0);
+            Test.assert(testiA.indexOf("DOPPIO TOCCO = +1 GIRO") >= 0);
+            Test.assert(testiA.indexOf("2") >= 0);
+            Test.assert(testiA.indexOf("2/1") < 0);
+            Grafica.fermaRegistro();
+        }
+        sAmrap.annulla();
+        return true;
+    }
+
+    (:test)
+    function testContratto130NienteNonSeiQuiSuEmomEAmrap(logger as Test.Logger) as Boolean {
+        // Motore puro: vaiA() rifiuta EMOM e AMRAP sia in riscaldamento sia in esercizio
+        var mEmom = new MotoreSequenza(Crossfit.scheda("EMOM", 3).esercizi, true, false, false, 0l);
+        Test.assertEqual(false, AllenamentoDelegate.mostraVoceNonSeiQui(mEmom));
+        Test.assertEqual(false, mEmom.vaiA(0, 1, 1000l));
+        Test.assertEqual(FASE_RISCALDAMENTO, mEmom.getFase());
+        mEmom.serieFatta(1000l); // -> ESERCIZIO
+        Test.assertEqual(false, mEmom.vaiA(0, 2, 2000l));
+        Test.assertEqual(1, mEmom.getSerie());
+
+        var mAmrap = new MotoreSequenza(Crossfit.scheda("AMRAP", 5).esercizi, false, false, false, 0l);
+        Test.assertEqual(false, AllenamentoDelegate.mostraVoceNonSeiQui(mAmrap));
+        Test.assertEqual(true, mAmrap.giro());
+        Test.assertEqual(false, mAmrap.vaiA(0, 1, 5000l));
+        Test.assertEqual(1, mAmrap.getGiri());
+
+        var mNormale = new MotoreSequenza([new Esercizio("e1", "Panca", 3, "8", "", 90, 0)], false, false, false, 0l);
+        Test.assertEqual(true, AllenamentoDelegate.mostraVoceNonSeiQui(mNormale));
+
+        // SessioneAllenamento in pausa su AMRAP: vaiA() riprende senza resettare timer o giri
+        var sess = new SessioneAllenamento(Crossfit.scheda("AMRAP", 5));
+        sess.azioneLap(); // conto -> riscaldamento
+        sess.azioneLap(); // riscaldamento -> esercizio
+        sess.azioneLap(); // +1 giro
+        sess.mettiInPausa();
+        var ora = SessioneAllenamento.oraCorrenteMs();
+        var remPrima = sess.getMotore().restanteLavoroSec(ora);
+        sess.vaiA(0, 1);
+        Test.assertEqual(false, sess.getMotore().isInPausa());
+        Test.assertEqual(1, sess.getMotore().getGiri());
+        Test.assert(sess.getMotore().restanteLavoroSec(SessioneAllenamento.oraCorrenteMs()) <= remPrima);
+        sess.annulla();
+        return true;
+    }
+
+    (:test)
+    function testContratto131SuonoFineLavoroSoloTabata(logger as Test.Logger) as Boolean {
+        Archivio.azzeraImpostazioniAvvisi();
+
+        // Avvisi diretti con conSuono = false: vibrano ma non suonano
+        Avvisi.resetContatori();
+        Avvisi.contoRecupero(2, false);
+        Avvisi.fineLavoro(false);
+        Test.assertEqual(0, Avvisi.getSuoniEmessi());
+        Test.assertEqual(2, Avvisi.getVibrazioniEmesse());
+
+        // Tabata: lavoro suona (tic 2, tic 1, fine lavoro) e recupero suona (tic 2, tic 1)
+        var sTab = new SessioneAllenamento(ConfigTabata.predefinita().costruisciScheda());
+        sTab.azioneLap(); // conto -> riscaldamento
+        sTab.azioneLap(); // riscaldamento -> esercizio a tempo
+        Avvisi.resetContatori();
+        sTab.avvisoConto(2);
+        sTab.avvisoConto(1);
+        sTab.avvisoFineLavoro();
+        Test.assertEqual(3, Avvisi.getSuoniEmessi());
+        Test.assertEqual(3, Avvisi.getVibrazioniEmesse());
+        sTab.azioneLap(); // fine serie -> recupero
+        Test.assertEqual(FASE_RECUPERO, sTab.getMotore().getFase());
+        Avvisi.resetContatori();
+        sTab.avvisoConto(2);
+        sTab.avvisoConto(1);
+        Test.assertEqual(2, Avvisi.getSuoniEmessi());
+        Test.assertEqual(2, Avvisi.getVibrazioniEmesse());
+        sTab.annulla();
+
+        // Scheda a tempo non-Tabata: lavoro vibra soltanto (0 suoni), recupero suona normalmente
+        var sTempo = new SessioneAllenamento(new Scheda("prog-tempo", "Tabata", false, false, [
+            new Esercizio("e1", "Plank", 2, "", "", 15, 20)
+        ] as Array<Esercizio>));
+        sTempo.azioneLap(); // conto -> riscaldamento
+        sTempo.azioneLap(); // riscaldamento -> esercizio a tempo
+        Avvisi.resetContatori();
+        sTempo.avvisoConto(2);
+        sTempo.avvisoConto(1);
+        sTempo.avvisoFineLavoro();
+        Test.assertEqual(0, Avvisi.getSuoniEmessi());
+        Test.assertEqual(3, Avvisi.getVibrazioniEmesse());
+        sTempo.azioneLap(); // fine serie -> recupero
+        Test.assertEqual(FASE_RECUPERO, sTempo.getMotore().getFase());
+        Avvisi.resetContatori();
+        sTempo.avvisoConto(2);
+        sTempo.avvisoConto(1);
+        Test.assertEqual(2, Avvisi.getSuoniEmessi());
+        Test.assertEqual(2, Avvisi.getVibrazioniEmesse());
+        sTempo.annulla();
+
+        Archivio.azzeraImpostazioniAvvisi();
         return true;
     }
 }

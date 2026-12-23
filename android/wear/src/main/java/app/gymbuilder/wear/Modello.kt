@@ -17,6 +17,7 @@ data class Esercizio(
     val nota: String = "",
     /** Durata lavoro a tempo in secondi (es. 20 per Tabata; 0 = esercizio normale a serie/ripetizioni). */
     val lavoroSec: Int = 0,
+    val formato: String = "",
 )
 
 /** Riscaldamento della scheda: fase a parte, prima delle serie (non conta nelle serie). */
@@ -57,6 +58,8 @@ data class Allenamento(
     val attivita: String = "forza",
     val alChiuso: Boolean = false,
     val cardio: ConfigCardio? = null,
+    /** Secondi da battere ("la sfida"), facoltativo. */
+    val obiettivoSec: Int? = null,
 ) {
     val libero: Boolean get() = esercizi.isEmpty()
 
@@ -84,14 +87,17 @@ data class Allenamento(
         profilo.giorniSettimana?.let { p.put("giorniSettimana", it) }
         profilo.sessioni10Giorni?.let { p.put("sessioni10Giorni", it) }
         profilo.kcalBaseGiorno?.let { p.put("kcalBaseGiorno", it) }
-        return JSONObject().put("id", id).put("titolo", titolo).put("riposoTraEsercizi", riposoTraEsercizi).put("profilo", p)
+        val o = JSONObject().put("id", id).put("titolo", titolo).put("riposoTraEsercizi", riposoTraEsercizi).put("profilo", p)
             .put("senzaTotali", senzaTotali).put("attivita", attivita).put("alChiuso", alChiuso)
             .put("cardio", cardio?.aJson()?.let { JSONObject(it) } ?: JSONObject.NULL)
             .put("esercizi", JSONArray(esercizi.map {
                 JSONObject().put("nome", it.nome).put("serie", it.serie).put("ripetizioni", it.ripetizioni).put("carico", it.carico)
                     .put("recuperoSec", it.recuperoSec).put("id", it.id).put("posizione", it.posizione).put("nota", it.nota)
                     .put("lavoroSec", it.lavoroSec)
-            })).toString()
+                    .apply { if (it.formato.isNotEmpty()) put("formato", it.formato) }
+            }))
+        obiettivoSec?.let { o.put("obiettivoSec", it) }
+        return o.toString()
     }
 
     companion object {
@@ -103,16 +109,18 @@ data class Allenamento(
                 val e = lista.getJSONObject(i)
                 val nome = e.optString("nome").trim()
                 if (nome.isEmpty()) return@mapNotNull null
+                val formato = e.optString("formato", "").trim().let { if (it == "emom" || it == "amrap") it else "" }
                 Esercizio(
                     nome = nome,
-                    serie = e.optInt("serie", 1).coerceIn(1, 50),
+                    serie = e.optInt("serie", 1).coerceIn(1, if (formato == "emom") 60 else 50),
                     ripetizioni = e.optString("ripetizioni", "").trim(),
                     carico = e.optString("carico", "").trim(),
                     recuperoSec = e.optInt("recuperoSec", 60).coerceIn(0, 900),
                     id = e.optString("id", "").trim(),
                     posizione = e.optString("posizione", "").trim(),
                     nota = e.optString("nota", "").trim(),
-                    lavoroSec = e.optInt("lavoroSec", 0).coerceIn(0, 600),
+                    lavoroSec = e.optInt("lavoroSec", 0).coerceIn(0, if (formato == "amrap") 3600 else 600),
+                    formato = formato,
                 )
             }
             val p = o.optJSONObject("profilo")
@@ -146,6 +154,7 @@ data class Allenamento(
                 attivita = o.optString("attivita", "forza"),
                 alChiuso = o.optBoolean("alChiuso", false),
                 cardio = o.optJSONObject("cardio")?.let { ConfigCardio.daJson(it.toString(), o.optString("attivita", "forza")) },
+                obiettivoSec = o.optIntONull("obiettivoSec")?.takeIf { it in 60..21600 },
             )
         }
 

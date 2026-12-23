@@ -220,9 +220,79 @@ export function estraiUltimiPesi(storico) {
   return pesi
 }
 
+// ---------- La sfida: tempo da battere (stesse regole di src/lib/orologio.ts) ----------
+
+/** Dati orologio nelle note dello storico (come estraiDatiOrologio); null se assenti o rovinati. */
+function datiOrologioDaNote(notes) {
+  if (typeof notes !== 'string') return null
+  const start = notes.indexOf(TAG_DATI_INIZIO)
+  if (start === -1) return null
+  const jsonStart = start + TAG_DATI_INIZIO.length
+  const end = notes.indexOf(TAG_DATI_FINE, jsonStart)
+  if (end === -1) return null
+  try {
+    const d = JSON.parse(notes.slice(jsonStart, end))
+    if (!d || typeof d !== 'object' || typeof d.id !== 'string') return null
+    const num = (v) => (typeof v === 'number' ? v : 0)
+    return { durataSec: num(d.durataSec), serieFatte: num(d.serieFatte), serieTotali: num(d.serieTotali) }
+  } catch {
+    return null
+  }
+}
+
+/** Nome della scheda per il confronto con lo storico. */
+export function chiaveSfida(nome) {
+  return String(nome ?? '').trim().replace(/\s+/g, ' ').toLowerCase().slice(0, 40)
+}
+
+/** Secondi di lavoro di una serie: lavoroSec, oppure ricavati dal testo delle ripetizioni. */
+function lavoroSerieSec(e) {
+  if ((e.lavoroSec ?? 0) > 0) return e.lavoroSec
+  const testo = String(e.ripetizioni ?? '')
+  const minuti = testo.match(/(\d+(?:[.,]\d+)?)\s*min/i)
+  if (minuti) return Math.min(600, Number(minuti[1].replace(',', '.')) * 60)
+  const secondi = testo.match(/(\d+)\s*(?:"|″|”|sec|s(?![a-z]))/i)
+  if (secondi) return Number(secondi[1])
+  const numeri = testo.match(/\d+/g)
+  return numeri ? Math.min(120, Math.max(15, Math.max(...numeri.map(Number)) * 4)) : 40
+}
+
+/** Durata stimata: riscaldamento + lavoro e recupero di ogni serie, senza l'ultimo recupero. */
+export function stimaDurataSec(scheda) {
+  const r = scheda.riscaldamento
+  let totale = r ? (r.durataMin > 0 ? r.durataMin * 60 : 300) : 0
+  scheda.esercizi.forEach((e, i) => {
+    totale += e.serie * (lavoroSerieSec(e) + e.recuperoSec)
+    if (i === scheda.esercizi.length - 1) totale -= e.recuperoSec
+  })
+  return totale
+}
+
+/** Tempo da battere: miglior tempo completo con lo stesso nome e numero di serie, altrimenti durata stimata. */
+export function obiettivoSfida(scheda, nome, storico) {
+  if (!scheda.esercizi.length || scheda.esercizi.some((e) => e.posizione?.endsWith(':m'))) return undefined
+  const chiave = chiaveSfida(nome)
+  const serie = scheda.esercizi.reduce((n, e) => n + e.serie, 0)
+  let migliore = null
+  for (const w of Array.isArray(storico) ? storico : []) {
+    if (chiaveSfida(w?.name) !== chiave) continue
+    const d = datiOrologioDaNote(w.notes)
+    if (!d || !(d.serieTotali > 0) || d.serieFatte < d.serieTotali) continue
+    if (d.serieTotali !== serie || !(d.durataSec >= 60)) continue
+    if (migliore === null || d.durataSec < migliore) migliore = d.durataSec
+  }
+  return Math.min(21600, Math.max(60, Math.round(migliore ?? stimaDurataSec(scheda))))
+}
+
+function conObiettivo(seduta, nome, storico) {
+  const obiettivo = obiettivoSfida(seduta, nome, storico)
+  if (obiettivo !== undefined) seduta.obiettivoSec = obiettivo
+  return seduta
+}
+
 // Richiesta utente 13/12 sera: il riscaldamento e' SEMPRE la prima pagina per le sedute della scheda e del
 // Coach (anche se la cartella o la scheda non lo prevedono), quindi "riscaldamento" e' sempre true.
-function sedutaDaCoach(pianoId, indice, sd, oggi, pesi = {}) {
+function sedutaDaCoach(pianoId, indice, sd, oggi, pesi = {}, storico = []) {
   const grezzi = Array.isArray(sd?.esercizi) ? sd.esercizi : []
   const esercizi = grezzi.slice(0, MAX_ESERCIZI_SEDUTA).map((e, ei) => {
     const exId = pulisciTesto(e?.exercise_id || e?.id, 48, `ex_${ei + 1}`)
@@ -238,7 +308,7 @@ function sedutaDaCoach(pianoId, indice, sd, oggi, pesi = {}) {
     }
   })
   if (esercizi.length === 0) return null
-  return {
+  const seduta = {
     id: `coach-${pianoId}-${indice}`,
     titolo: pulisciTesto(sd?.nome, 40, `Seduta ${indice + 1}`),
     oggi: Boolean(oggi),
@@ -246,10 +316,12 @@ function sedutaDaCoach(pianoId, indice, sd, oggi, pesi = {}) {
     riposoTraEsercizi: false,
     esercizi,
   }
+  return conObiettivo(seduta, seduta.titolo, storico)
 }
 
 function eserciziDaBlocchi(blocks, pesi = {}) {
   let conRiscaldamento = false
+  let conMetcon = false
   const esercizi = []
   for (const b of Array.isArray(blocks) ? blocks : []) {
     if (!b || typeof b !== 'object') continue
@@ -279,6 +351,7 @@ function eserciziDaBlocchi(blocks, pesi = {}) {
         }
         continue
       }
+      conMetcon = true
       if (esercizi.length < MAX_ESERCIZI_SEDUTA) {
         const formato = FORMATI_METCON[b.format] || 'Metcon'
         const det = [formato, b.time_cap_min ? `${b.time_cap_min}m` : '', b.rounds ? `${b.rounds}g` : ''].filter(Boolean).join(' ')
@@ -309,15 +382,15 @@ function eserciziDaBlocchi(blocks, pesi = {}) {
       })
     }
   }
-  return { esercizi, conRiscaldamento }
+  return { esercizi, conRiscaldamento, conMetcon }
 }
 
-function sedutaDaProgramma(progId, indice, giorno, oggi, pesi = {}) {
+function sedutaDaProgramma(progId, indice, giorno, oggi, pesi = {}, storico = []) {
   const gw = giorno?.generated_workout
   if (!gw || !Array.isArray(gw.blocks)) return null
-  const { esercizi } = eserciziDaBlocchi(gw.blocks, pesi)
+  const { esercizi, conMetcon } = eserciziDaBlocchi(gw.blocks, pesi)
   if (esercizi.length === 0) return null
-  return {
+  const seduta = {
     id: `prog-${progId}-${indice}`,
     titolo: pulisciTesto(gw.name || giorno?.label, 40, `Giorno ${indice + 1}`),
     oggi: Boolean(oggi),
@@ -325,12 +398,13 @@ function sedutaDaProgramma(progId, indice, giorno, oggi, pesi = {}) {
     riposoTraEsercizi: false,
     esercizi,
   }
+  return conMetcon ? seduta : conObiettivo(seduta, seduta.titolo, storico)
 }
 
-function sedutaDaSalvata(sw, oggi, pesi = {}) {
-  const { esercizi } = eserciziDaBlocchi(sw?.blocks, pesi)
+function sedutaDaSalvata(sw, oggi, pesi = {}, storico = []) {
+  const { esercizi, conMetcon } = eserciziDaBlocchi(sw?.blocks, pesi)
   if (esercizi.length === 0) return null
-  return {
+  const seduta = {
     id: `saved-${sw.id}`,
     titolo: pulisciTesto(sw.name, 40, 'La mia scheda'),
     oggi: Boolean(oggi),
@@ -338,12 +412,14 @@ function sedutaDaSalvata(sw, oggi, pesi = {}) {
     riposoTraEsercizi: false,
     esercizi,
   }
+  return conMetcon ? seduta : conObiettivo(seduta, seduta.titolo, storico)
 }
 
 export function costruisciElencoSedute({ piano, programma, salvate, storico }) {
   const out = []
   const nomiVisti = new Set()
-  const pesi = estraiUltimiPesi(storico)
+  // I pesi restano quelli degli ultimi 30 allenamenti; il miglior tempo guarda tutto lo storico letto.
+  const pesi = estraiUltimiPesi(Array.isArray(storico) ? storico.slice(0, 30) : storico)
 
   // 1) Scheda settimanale attiva del Coach (coach_plans status='attivo'): tutte le sessioni in rotazione dalla prossima (oggi=true).
   const seduteCoach = Array.isArray(piano?.plan?.sedute) ? piano.plan.sedute : []
@@ -352,7 +428,7 @@ export function costruisciElencoSedute({ piano, programma, salvate, storico }) {
     const inizio = ((Number(piano.next_index || 0) % n) + n) % n
     for (let k = 0; k < n && out.length < MAX_SEDUTE; k++) {
       const idx = (inizio + k) % n
-      const s = sedutaDaCoach(piano.id, idx, seduteCoach[idx], k === 0, pesi)
+      const s = sedutaDaCoach(piano.id, idx, seduteCoach[idx], k === 0, pesi, storico)
       if (s) {
         out.push(s)
         nomiVisti.add(s.titolo.toLowerCase())
@@ -361,7 +437,7 @@ export function costruisciElencoSedute({ piano, programma, salvate, storico }) {
   } else if (programma?.id && Array.isArray(programma.week) && programma.week.length > 0) {
     // 2) Fallback: programma settimanale attivo salvato in training_programs (quando non c'e' un piano Coach attivo).
     for (let idx = 0; idx < programma.week.length && out.length < MAX_SEDUTE; idx++) {
-      const s = sedutaDaProgramma(programma.id, idx, programma.week[idx], out.length === 0, pesi)
+      const s = sedutaDaProgramma(programma.id, idx, programma.week[idx], out.length === 0, pesi, storico)
       if (s) {
         out.push(s)
         nomiVisti.add(s.titolo.toLowerCase())
@@ -381,7 +457,7 @@ export function costruisciElencoSedute({ piano, programma, salvate, storico }) {
     if (out.length >= MAX_SEDUTE) break
     const chiaveNome = pulisciTesto(sw.name, 40).toLowerCase()
     if (chiaveNome && nomiVisti.has(chiaveNome)) continue
-    const s = sedutaDaSalvata(sw, out.length === 0, pesi)
+    const s = sedutaDaSalvata(sw, out.length === 0, pesi, storico)
     if (s) {
       out.push(s)
       if (chiaveNome) nomiVisti.add(chiaveNome)
@@ -460,7 +536,7 @@ function ripetizioniNumeriche(testo) {
   return singolo ? Number(singolo[1]) : null
 }
 
-function normalizzaEserciziGarmin(lista) {
+export function normalizzaEserciziGarmin(lista) {
   if (!Array.isArray(lista)) return []
   const out = []
   for (let i = 0; i < lista.length && out.length < MAX_ESERCIZI_SEDUTA; i++) {
@@ -468,12 +544,15 @@ function normalizzaEserciziGarmin(lista) {
     if (!item || typeof item !== 'object') continue
     const nome = pulisciTesto(item.nome || item.name, 80)
     if (!nome) continue
-    const serieFatte = clampInt(item.serieFatte ?? item.fatte, 0, 50, 0)
-    const serieTotali = clampInt(item.serieTotali ?? item.serie, 1, 50, Math.max(1, serieFatte))
-    const lavoroSec = clampInt(item.lavoroSec, 0, 600, 0)
+    const formato = item.formato === 'emom' || item.formato === 'amrap' ? item.formato : ''
+    const maxSerie = formato ? 200 : 50
+    const maxLavoroSec = formato === 'amrap' ? 3600 : 600
+    const serieFatte = clampInt(item.serieFatte ?? item.fatte, 0, maxSerie, 0)
+    const serieTotali = clampInt(item.serieTotali ?? item.serie, 1, maxSerie, Math.max(1, serieFatte))
+    const lavoroSec = clampInt(item.lavoroSec, 0, maxLavoroSec, 0)
     const recuperoSec = clampInt(item.recuperoSec, 0, 600, 0)
     const ripetizioni = pulisciTesto(item.ripetizioni ?? item.reps, 24, '')
-    out.push({
+    const outItem = {
       id: pulisciTesto(item.id || item.exercise_id, 80) || nome.toLowerCase().replace(/\s+/g, '_'),
       nome,
       serieFatte,
@@ -481,15 +560,39 @@ function normalizzaEserciziGarmin(lista) {
       ripetizioni,
       lavoroSec,
       recuperoSec,
-    })
+    }
+    if (formato) outItem.formato = formato
+    if (Array.isArray(item.loggedReps) && serieFatte > 0) {
+      const reps = item.loggedReps.slice(0, serieFatte).map((v) => {
+        if (v === null || v === undefined || typeof v === 'boolean') return null
+        const n = numeroFinito(v)
+        if (n === null || !Number.isInteger(n) || n < 0 || n > 200) return null
+        return n
+      })
+      if (reps.some((x) => x !== null)) outItem.loggedReps = reps
+    }
+    if (Array.isArray(item.loggedWeightsKg) && serieFatte > 0) {
+      const weights = item.loggedWeightsKg.slice(0, serieFatte).map((v) => {
+        if (v === null || v === undefined || typeof v === 'boolean') return null
+        const n = numeroFinito(v)
+        if (n === null || n < 0 || n > 500) return null
+        return Number(n.toFixed(1))
+      })
+      if (weights.some((x) => x !== null)) outItem.loggedWeightsKg = weights
+    }
+    out.push(outItem)
   }
   return out
 }
 
-function esercizioPrescrittoDaGarmin(base, g) {
+export function esercizioPrescrittoDaGarmin(base, g) {
   const fatte = g.serieFatte
   const aTempo = g.lavoroSec > 0
-  const repsLabel = aTempo ? `${g.lavoroSec}s` : (g.ripetizioni || base?.reps || '')
+  const repsLabel = g.formato === 'amrap' && aTempo
+    ? `AMRAP ${Math.round(g.lavoroSec / 60)} min`
+    : aTempo
+      ? `${g.lavoroSec}s`
+      : (g.ripetizioni || base?.reps || '')
   const out = {
     ...(base || {}),
     exercise_id: base?.exercise_id || g.id,
@@ -500,9 +603,22 @@ function esercizioPrescrittoDaGarmin(base, g) {
     reps: repsLabel,
     rest_sec: base?.rest_sec ?? g.recuperoSec,
   }
+  if (Array.isArray(g.loggedWeightsKg) && fatte > 0) {
+    const pesi = Array.from({ length: fatte }, (_, i) => g.loggedWeightsKg[i] ?? null)
+    out.logged_weights_kg = pesi
+    const validi = pesi.filter((p) => p !== null && p > 0)
+    if (validi.length > 0) out.logged_weight_kg = Math.max(...validi)
+    else delete out.logged_weight_kg
+  }
   if (!aTempo && fatte > 0) {
     const repNum = ripetizioniNumeriche(repsLabel)
-    if (repNum && repNum > 0) {
+    if (Array.isArray(g.loggedReps)) {
+      const fallback = repNum && repNum > 0 ? repNum : 0
+      out.logged_reps = Array.from(
+        { length: fatte },
+        (_, i) => (g.loggedReps[i] !== null && g.loggedReps[i] !== undefined ? g.loggedReps[i] : fallback),
+      )
+    } else if (repNum && repNum > 0) {
       out.logged_reps = Array.from({ length: fatte }, () => repNum)
     } else {
       out.sets = fatte
@@ -757,7 +873,7 @@ function creaSupabaseStore({ url, serviceRole, fetchImpl }) {
         rest(`coach_plans?select=id,version,plan,next_index&user_id=eq.${u}&status=eq.attivo&order=created_at.desc&limit=1`),
         rest(`training_programs?select=id,name,week,active&user_id=eq.${u}&active=eq.true&order=updated_at.desc,created_at.desc&limit=1`).catch(() => []),
         rest(`saved_workouts?select=id,name,mode,blocks,favorite,origine,generation_config,created_at&user_id=eq.${u}&order=favorite.desc,created_at.desc&limit=12`),
-        rest(`completed_workouts?select=blocks&user_id=eq.${u}&order=completed_at.desc&limit=30`).catch(() => []),
+        rest(`completed_workouts?select=name,notes,blocks&user_id=eq.${u}&order=completed_at.desc&limit=100`).catch(() => []),
         rest(`profiles?select=age,weight_kg,height_cm,sex&user_id=eq.${u}&limit=1`).catch(() => []),
         rest(`client_folder?select=data&user_id=eq.${u}&limit=1`).catch(() => []),
       ])

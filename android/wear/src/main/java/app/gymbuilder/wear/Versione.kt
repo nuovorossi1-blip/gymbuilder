@@ -6,18 +6,29 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.SystemClock
 import android.util.Log
 import com.google.android.gms.wearable.DataMapItem
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 
 /**
- * Blocco "AGGIORNAMENTO" sull'orologio per PROTOCOLLO, non per versionCode (18/12/2026).
+ * Blocco "AGGIORNAMENTO" sull'orologio (18/12/2026, versione minima del server dal contratto 135).
  * Il telefono scrive il DataItem "/gymbuilder/versione" (long "protocollo"); l'orologio scrive
- * "/gymbuilder/versione-orologio" (long "protocollo"). L'orologio si blocca solo se il protocollo del telefono
- * e' piu' alto del suo (o se la minima del server lo chiede). I versionCode diversi non contano.
+ * "/gymbuilder/versione-orologio" (long "protocollo"). L'orologio si blocca se il suo protocollo e' piu' basso
+ * di quello del telefono OPPURE se la sua versione (versionCode) e' minore della minima letta dal server
+ * all'apertura. I versionCode diversi fra telefono e orologio non contano. Senza rete non si blocca.
+ * Mai durante un allenamento. Per spegnere: "orologio": 0 in api/_versione-minima.json.
  * Se l'orologio e' indietro la home diventa la schermata "AGGIORNAMENTO" con il pulsante
  * che apre il Play Store dell'orologio. Se un allenamento e' gia' in corso, continua e salva.
  */
@@ -34,6 +45,17 @@ object Versione {
     private const val PREF = "gymbuilder_versione"
     private const val CHIAVE_TELEFONO = "protocollo_telefono"
     private const val NOTIFICA = 9 // 7 allenamento in corso, 8 avvio dal telefono
+
+    /** Unica costante dell'indirizzo: oggi Funnel, domani Vercel; uguale a garmin/source/Sincro.mc. */
+    const val SERVER_URL = "https://pc-claude.tailcad625.ts.net:10000"
+    private const val PERCORSO_MINIMA = "/api/versione-minima"
+    private const val ATTESA_SERVER_MS = 4000L
+    private const val RIUSO_MS = 15_000L
+
+    /** Minima letta dal server: solo in memoria, non salvata su disco. 0 = nessun blocco. */
+    @Volatile private var minimaServer = 0L
+    private var lettaIl = 0L
+    private val serratura = Mutex()
 
     /** true se l'orologio deve aggiornarsi: protocollo del telefono piu' alto del mio, o minima server piu' alta. */
     fun indietro(
@@ -63,6 +85,13 @@ object Versione {
     /** Versione dell'orologio rimasta indietro: quando true la home mostra solo "AGGIORNAMENTO". */
     val daAggiornare = MutableStateFlow(false)
 
+    /** true quando il primo controllo col server del processo e' finito (riuscito o no). */
+    val controllato = MutableStateFlow(false)
+
+    /** Numero di aperture dell'app. */
+    val aperture = MutableStateFlow(0)
+    private var playApertoPer = -1
+
     fun mia(ctx: Context): Long = runCatching {
         ctx.packageManager.getPackageInfo(ctx.packageName, 0).longVersionCode
     }.getOrDefault(0L)
@@ -79,12 +108,55 @@ object Versione {
         }
     }
 
-    /** Valuta subito lo stato dall'ultima versione telefono nota (utile anche a freddo). */
-    fun inizializza(ctx: Context) {
-        daAggiornare.value = indietro(PROTOCOLLO, telefonoSalvato(ctx))
+    /** Campo "orologio" della risposta del server: solo un intero fra 1 e Int.MAX_VALUE, altrimenti 0. */
+    internal fun minimaDaJson(testo: String?): Long = runCatching {
+        val valore = when (val v = JSONObject(testo!!).opt("orologio")) {
+            is Int -> v.toLong()
+            is Long -> v
+            else -> 0L
+        }
+        if (valore in 1L..Int.MAX_VALUE.toLong()) valore else 0L
+    }.getOrDefault(0L)
+
+    private fun scaricaMinima(): Long = runCatching {
+        val c = URL(SERVER_URL + PERCORSO_MINIMA).openConnection() as HttpURLConnection
+        try {
+            c.requestMethod = "GET"
+            c.connectTimeout = 3500
+            c.readTimeout = 3500
+            c.useCaches = false
+            if (c.responseCode == 200) minimaDaJson(c.inputStream.bufferedReader().use { it.readText() }) else 0L
+        } finally { c.disconnect() }
+    }.getOrElse {
+        Log.w("GymBuilderWear", "Versione minima non letta: ${it.message}")
+        0L
     }
 
-    fun isIndietro(ctx: Context): Boolean = daAggiornare.value || indietro(PROTOCOLLO, telefonoSalvato(ctx))
+    /** Rilegge la minima dal server (al massimo ogni RIUSO_MS). Attesa scaduta o errore = 0: non blocca. */
+    private suspend fun aggiornaMinima() {
+        serratura.withLock {
+            if (lettaIl > 0 && SystemClock.elapsedRealtime() - lettaIl < RIUSO_MS) return
+            val d = Sessione.fondo.async(Dispatchers.IO) { scaricaMinima() }
+            val letta = withTimeoutOrNull(ATTESA_SERVER_MS) { d.await() }
+            if (letta == null) d.cancel()
+            minimaServer = letta ?: 0L
+            lettaIl = SystemClock.elapsedRealtime()
+        }
+    }
+
+    private fun ricalcola(ctx: Context, protocolloTelefono: Long): Boolean {
+        val dietro = indietro(PROTOCOLLO, protocolloTelefono, mia(ctx), minimaServer)
+        daAggiornare.value = dietro
+        return dietro
+    }
+
+    /** Valuta subito lo stato dall'ultima versione telefono nota (utile anche a freddo). */
+    fun inizializza(ctx: Context) {
+        ricalcola(ctx, telefonoSalvato(ctx))
+    }
+
+    fun isIndietro(ctx: Context): Boolean =
+        daAggiornare.value || indietro(PROTOCOLLO, telefonoSalvato(ctx), mia(ctx), minimaServer)
 
     /** Scrive la propria versione e controlla quella del telefono gia' presente nel Data Layer. */
     suspend fun controlla(ctx: Context) {
@@ -103,13 +175,43 @@ object Versione {
             Log.w("GymBuilderWear", "Versione non controllata: ${e.message}")
             inizializza(ctx)
         }
+        controllaServer(ctx)
+    }
+
+    /** Legge la minima dal server e ricalcola il blocco. */
+    suspend fun controllaServer(ctx: Context) {
+        try {
+            aggiornaMinima()
+            ricalcola(ctx, telefonoSalvato(ctx))
+        } finally {
+            controllato.value = true
+        }
+    }
+
+    /** Decisione pura: aprire da soli il Play Store. */
+    internal fun apriDaSolo(
+        apertura: Int,
+        giaApertoPer: Int,
+        daAggiornare: Boolean,
+        allenamentoInCorso: Boolean,
+        inPrimoPiano: Boolean,
+    ): Boolean = daAggiornare && !allenamentoInCorso && inPrimoPiano && apertura != giaApertoPer
+
+    /**
+     * Una sola volta per apertura: cosi' tornando indietro dal Play Store non si riapre all'infinito
+     * e resta la schermata col pulsante.
+     */
+    fun apriPlayUnaVolta(ctx: Context, inPrimoPiano: Boolean) {
+        if (apriDaSolo(aperture.value, playApertoPer, daAggiornare.value, Sessione.stato.value != null, inPrimoPiano)) {
+            playApertoPer = aperture.value
+            apriPlay(ctx)
+        }
     }
 
     /** Versione del telefono arrivata (anche ad app chiusa). */
     fun ricevuta(ctx: Context, protocolloTelefono: Long, notifica: Boolean = true) {
         if (protocolloTelefono > 0L) salvaTelefono(ctx, protocolloTelefono)
-        val dietro = indietro(PROTOCOLLO, protocolloTelefono)
-        daAggiornare.value = dietro
+        val dietro = ricalcola(ctx, protocolloTelefono)
         if (dietro && notifica && Sessione.stato.value == null) avvisa(ctx)
     }
 

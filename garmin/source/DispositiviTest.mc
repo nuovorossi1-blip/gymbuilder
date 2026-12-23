@@ -54,13 +54,13 @@ function testContratto80VenuZoneEDoveSono(logger as Test.Logger) as Boolean {
         for (var i = 0; i < testiZone.size(); i++) {
             Test.assert(testiZone[i].find("…") == null);
             Test.assert(testiZone[i].find("...") == null);
-            if (testiZone[i].equals("Brucia grassi") || testiZone[i].equals("Anaerobico") || testiZone[i].equals("Massimo")) {
+            if (testiZone[i].equals("BRUCIA GRASSI") || testiZone[i].equals("ANAEROBICO") || testiZone[i].equals("MASSIMO")) {
                 trovati += 1;
             }
         }
         Test.assertEqual(3, trovati);
 
-        // Pagina Dove sono: zero ellissi, appare "Serie 1 di 4"
+        // Pagina Dove sono: zero ellissi, appare "SERIE 1 DI 4"
         while (sess.tipoPaginaAttuale() != TIPO_DOVE_SONO) { sess.paginaSuccessiva(); }
         Grafica.avviaRegistro();
         VenuX1.disegna(dcV, sess, SessioneAllenamento.oraCorrenteMs());
@@ -69,7 +69,7 @@ function testContratto80VenuZoneEDoveSono(logger as Test.Logger) as Boolean {
         for (var j = 0; j < testiDove.size(); j++) {
             Test.assert(testiDove[j].find("…") == null);
             Test.assert(testiDove[j].find("...") == null);
-            if (testiDove[j].equals("Serie 1 di 4")) {
+            if (testiDove[j].equals("SERIE 1 DI 4")) {
                 trovatoSerie = true;
             }
         }
