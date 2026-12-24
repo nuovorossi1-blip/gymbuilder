@@ -251,11 +251,11 @@ module RegistroSerieTest {
         return true;
     }
 
-    //! Tabata: fine lavoro avvisata come la fine recupero (2 e 1 secondi, mai a 3).
+    //! Tabata: fine lavoro avvisata come la fine recupero (3, 2 e 1 secondi).
     (:test)
     function testAvvisoLavoroComeRecupero(logger as Test.Logger) as Boolean {
         var m = new MotoreSequenza([new Esercizio("t", "Tabata", 2, "", "", 10, 20)], false, false, false, 0l);
-        m.impostaSecAvvisoRecupero(2);
+        m.impostaSecAvvisoRecupero(3);
         var t = 0l;
         while (m.getFase() != FASE_ESERCIZIO && t < 10000l) { t += 250l; m.aggiornaEvento(t); }
         var visti = "";
@@ -265,7 +265,7 @@ module RegistroSerieTest {
             if (n > 0) { visti += n.toString(); }
             t += 250l;
         }
-        Test.assertEqual("21", visti);
+        Test.assertEqual("321", visti);
         return true;
     }
 

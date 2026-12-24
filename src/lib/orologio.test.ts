@@ -396,9 +396,14 @@ describe('la sfida', () => {
 
   it('conta riscaldamento e recuperi, senza l\'ultimo recupero', () => {
     const s = scheda([{ serie: 2, recuperoSec: 60 }, { serie: 2, recuperoSec: 30 }])
-    expect(stimaDurataSec(s)).toBe(2 * 100 + 2 * 70 - 30)
-    expect(stimaDurataSec({ ...s, riscaldamento: { durataMin: 8, voci: [] } })).toBe(480 + 310)
-    expect(stimaDurataSec({ ...s, riscaldamento: { durataMin: 0, voci: [] } })).toBe(300 + 310)
+    expect(stimaDurataSec(s)).toBe(2 * 100 + 2 * 70 - 30 + 180)
+    expect(stimaDurataSec({ ...s, riscaldamento: { durataMin: 8, voci: [] } })).toBe(480 + 310 + 180)
+    expect(stimaDurataSec({ ...s, riscaldamento: { durataMin: 0, voci: [] } })).toBe(300 + 310 + 180)
+  })
+
+  it('tra due esercizi a tempo non conta il cambio', () => {
+    const s = scheda([{ serie: 2, lavoroSec: 20, recuperoSec: 10 }, { serie: 2, lavoroSec: 20, recuperoSec: 10 }])
+    expect(stimaDurataSec(s)).toBe(4 * 30 - 10)
   })
 
   it('tabata ha l\'obiettivo, metcon e scheda vuota no', () => {

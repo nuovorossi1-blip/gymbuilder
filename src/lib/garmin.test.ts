@@ -1025,7 +1025,7 @@ describe('La sfida: telefono e server danno lo stesso obiettivo', () => {
     notes: '[dati-orologio]{"id":"x","durataSec":600,"serieFatte":5,"serieTotali":5}[/dati-orologio]',
   } as unknown as CompletedWorkout
 
-  it.each([['senza miglior tempo', [], 900], ['con miglior tempo', [tempo], 600]])('%s', (_n, storico, atteso) => {
+  it.each([['senza miglior tempo', [], 1080], ['con miglior tempo', [tempo], 600]])('%s', (_n, storico, atteso) => {
     const telefono = schedaPerOrologio(w, 'x', undefined, {}, storico as CompletedWorkout[]).obiettivoSec
     const [server] = costruisciElencoSedute({ piano: null, programma: null, salvate, storico })
     expect(telefono).toBe(atteso)

@@ -30,21 +30,22 @@ class AvvisiContoTest {
         return tic
     }
 
-    @Test fun recuperoDueTicPoiLaFine() = assertEquals(listOf(2, 1), conto(60, AvvisiConto.SEC_RECUPERO))
+    @Test fun recuperoTreTicPoiLaFine() = assertEquals(listOf(3, 2, 1), conto(60, AvvisiConto.SEC_RECUPERO))
 
-    @Test fun lavoroComeRecupero() = assertEquals(listOf(2, 1), conto(60, AvvisiConto.SEC_LAVORO))
+    @Test fun lavoroComeRecupero() = assertEquals(listOf(3, 2, 1), conto(60, AvvisiConto.SEC_LAVORO))
 
     @Test fun nessunTicAllaPartenza() = assertEquals(listOf(1), conto(2, AvvisiConto.SEC_RECUPERO))
 
     @Test fun piuQuindiciAMetaContoRipeteTutto() =
-        assertEquals(listOf(2, 1, 2, 1), conto(60, AvvisiConto.SEC_RECUPERO, piuQuando = 1))
+        assertEquals(listOf(3, 2, 1, 3, 2, 1), conto(60, AvvisiConto.SEC_RECUPERO, piuQuando = 1))
 
     @Test fun piuQuindiciAlPrimoTicRipeteTutto() =
-        assertEquals(listOf(2, 2, 1), conto(60, AvvisiConto.SEC_RECUPERO, piuQuando = 2))
+        assertEquals(listOf(3, 2, 3, 2, 1), conto(60, AvvisiConto.SEC_RECUPERO, piuQuando = 2))
 
     @Test fun colpiCrescenti() {
-        assertTrue(AvvisiConto.colpo(1).ms > AvvisiConto.colpo(2).ms)
-        assertTrue(AvvisiConto.colpo(1).forza > AvvisiConto.colpo(2).forza)
+        assertTrue(AvvisiConto.colpo(3).ms < AvvisiConto.colpo(2).ms)
+        assertTrue(AvvisiConto.colpo(2).ms < AvvisiConto.colpo(1).ms)
+        for (sec in 1..3) assertEquals(255, AvvisiConto.colpo(sec).forza)
     }
 
     @Test fun fineRecuperoLeQuattroCombinazioni() {

@@ -2,7 +2,7 @@ package app.gymbuilder.wear
 
 /** Tic del conto alla rovescia (recupero e lavoro a tempo), senza Android. */
 object AvvisiConto {
-    const val SEC_RECUPERO = 2
+    const val SEC_RECUPERO = 3
     /** Come il recupero: stesso avviso a fine lavoro (scelta utente 23/12/2026). */
     const val SEC_LAVORO = SEC_RECUPERO
 
@@ -18,12 +18,16 @@ object AvvisiConto {
     fun uscite(vibrazione: Boolean, suono: Boolean, tic: Boolean, conto: Boolean, finePausa: Boolean) =
         Uscite(vibrazione && (!tic || conto), suono && finePausa)
 
-    /** Fine recupero e fine lavoro a tempo: un solo colpo lungo alla massima forza (il terzo dei tre tocchi). */
+    /** Fine recupero e fine lavoro a tempo: un solo colpo lungo alla massima forza (il quarto dei quattro tocchi). */
     val FINE_TEMPI = longArrayOf(0, 1500)
     val FINE_FORZE = intArrayOf(0, 255)
 
-    /** Tic corti di recupero e lavoro a tempo, a 2 e a 1 secondo rimasti. */
-    fun colpo(sec: Int): Colpo = if (sec == 1) Colpo(220, 210) else Colpo(140, 150)
+    /** Tic di recupero e lavoro a tempo a 3, 2 e 1 secondi: forti e sempre piu' lunghi (scelta utente 24/12/2026). */
+    fun colpo(sec: Int): Colpo = when (sec) {
+        1 -> Colpo(700, 255)
+        2 -> Colpo(550, 255)
+        else -> Colpo(400, 255)
+    }
 
     /** [ultimo] = ultimo secondo gia' avvisato (-1 = nessuno). Nessun tic nell'istante in cui il tempo parte. */
     fun valuta(resta: Int, ultimo: Int, limite: Int, durataSec: Int): Esito = when {

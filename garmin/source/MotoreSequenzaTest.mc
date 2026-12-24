@@ -2652,10 +2652,17 @@ module MotoreSequenzaTest {
 
     (:test)
     function testContratto19Profili(logger as Test.Logger) as Boolean {
+        var tre = Avvisi.contoRecuperoProfilo(3);
         var due = Avvisi.contoRecuperoProfilo(2);
         var prima = Avvisi.contoRecuperoProfilo(1);
-        Test.assert(prima[0] > due[0]);
-        Test.assert(prima[1] > due[1]);
+        Test.assertEqual(100, tre[0]);
+        Test.assertEqual(400, tre[1]);
+        Test.assertEqual(100, due[0]);
+        Test.assertEqual(550, due[1]);
+        Test.assertEqual(100, prima[0]);
+        Test.assertEqual(700, prima[1]);
+        Test.assert(tre[1] < due[1]);
+        Test.assert(due[1] < prima[1]);
         var fine = Avvisi.fineRecuperoProfilo();
         var totale = 0;
         var massimo = 0;
@@ -2665,7 +2672,7 @@ module MotoreSequenzaTest {
         }
         Test.assertEqual(1, fine.size()); // un colpo solo
         Test.assertEqual(1500, totale);
-        Test.assert(massimo > prima[1] * 3);
+        Test.assert(massimo > prima[1] * 2);
         return true;
     }
 

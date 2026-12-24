@@ -68,7 +68,7 @@ class SessioneAllenamento {
             true,
             oraMs
         );
-        _motore.impostaSecAvvisoRecupero(2); // tre tocchi: 2, 1 e quello lungo allo zero
+        _motore.impostaSecAvvisoRecupero(3); // quattro tocchi: 3, 2, 1 e quello lungo allo zero
         var ds = System.getDeviceSettings();
         _venu = Grafica.rettangolare(ds.screenWidth, ds.screenHeight);
         _motore.impostaSenzaTotali(scheda.senzaTotali);

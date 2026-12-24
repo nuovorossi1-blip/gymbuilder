@@ -151,13 +151,21 @@ function lavoroSerieSec(e: EsercizioOrologio): number {
   return numeri ? Math.min(120, Math.max(15, Math.max(...numeri.map(Number)) * 4)) : 40
 }
 
-/** Durata stimata: riscaldamento + lavoro e recupero di ogni serie, senza l'ultimo recupero. */
+/** Attrezzo da trovare, montare e regolare fra un esercizio e l'altro (scelta utente 24/12/2026). */
+const CAMBIO_ESERCIZIO_SEC = 180
+
+/**
+ * Durata stimata: riscaldamento + lavoro e recupero di ogni serie, senza l'ultimo recupero, piu' il cambio
+ * fra due esercizi consecutivi quando nessuno dei due e' a tempo.
+ */
 export function stimaDurataSec(scheda: SchedaOrologio): number {
   const r = scheda.riscaldamento
   let totale = r ? (r.durataMin > 0 ? r.durataMin * 60 : 300) : 0
   scheda.esercizi.forEach((e, i) => {
     totale += e.serie * (lavoroSerieSec(e) + e.recuperoSec)
     if (i === scheda.esercizi.length - 1) totale -= e.recuperoSec
+    const dopo = scheda.esercizi[i + 1]
+    if (dopo && !((e.lavoroSec ?? 0) > 0) && !((dopo.lavoroSec ?? 0) > 0)) totale += CAMBIO_ESERCIZIO_SEC
   })
   return totale
 }

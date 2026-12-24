@@ -85,10 +85,12 @@ module Avvisi {
         suona(Attention.TONE_LAP);
     }
 
-    //! Fine recupero in tre tocchi: due corti (2 e 1 secondi) e quello lungo allo zero. [forza, ms].
+    //! Conto di fine recupero: tocchi a 3, 2 e 1 secondi, poi quello lungo allo zero. [forza, ms].
+    //! Marcati e sempre piu' lunghi (scelta utente 24/12/2026).
     public function contoRecuperoProfilo(sec as Number) as [Number, Number] {
-        if (sec == 1) { return [85, 250]; }
-        return [65, 150];
+        if (sec == 1) { return [100, 700]; }
+        if (sec == 2) { return [100, 550]; }
+        return [100, 400];
     }
 
     public function contoRecupero(sec as Number, conSuono as Boolean) as Void {
