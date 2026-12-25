@@ -69,7 +69,7 @@ enum class PassoConto(val testo: String, val eVia: Boolean) {
 }
 
 /** Tipo di vibrazione per ciascun passo del conto. */
-enum class TipoVibrazioneConto { NESSUNA, CORTA, LUNGA }
+enum class TipoVibrazioneConto { NESSUNA, COLPO, START }
 
 /** Regole temporali pure del conto alla rovescia (tempo reale, senza deriva, per test JVM). */
 object LogicaContoAvvio {
@@ -103,12 +103,12 @@ object LogicaContoAvvio {
         return (bersaglio - dt).coerceAtLeast(1L)
     }
 
-    /** Vibrazione corta su 3, 2, 1 e lunga su VIA!, rispettando la preferenza vibrazione. */
+    /** Vibrazione lunga su 3, 2, 1 e impulso secco sul VIA, rispettando la preferenza vibrazione. */
     fun vibrazionePer(passo: PassoConto, vibrazioneAccesa: Boolean): TipoVibrazioneConto {
         if (!vibrazioneAccesa) return TipoVibrazioneConto.NESSUNA
         return when (passo) {
-            PassoConto.TRE, PassoConto.DUE, PassoConto.UNO -> TipoVibrazioneConto.CORTA
-            PassoConto.VIA -> TipoVibrazioneConto.LUNGA
+            PassoConto.TRE, PassoConto.DUE, PassoConto.UNO -> TipoVibrazioneConto.COLPO
+            PassoConto.VIA -> TipoVibrazioneConto.START
             PassoConto.PARTI -> TipoVibrazioneConto.NESSUNA
         }
     }
@@ -185,7 +185,7 @@ class GestoreContoAvvio {
     }
 }
 
-/** Vibrazione corta su 3, 2, 1 e lunga sul VIA, usando la stessa preferenza vibrazione dell'app. */
+/** Vibrazione lunga su 3, 2, 1 e impulso secco sul VIA, usando la stessa preferenza vibrazione dell'app. */
 internal fun vibraContoAvvio(ctx: Context, archivio: Archivio, tipo: TipoVibrazioneConto) {
     if (tipo == TipoVibrazioneConto.NESSUNA || !archivio.vibrazione) return
     runCatching {
@@ -193,8 +193,8 @@ internal fun vibraContoAvvio(ctx: Context, archivio: Archivio, tipo: TipoVibrazi
             (ctx.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
         else @Suppress("DEPRECATION") (ctx.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator)
         val effetto = when (tipo) {
-            TipoVibrazioneConto.CORTA -> VibrationEffect.createOneShot(80, 180)
-            TipoVibrazioneConto.LUNGA -> VibrationEffect.createOneShot(320, 255)
+            TipoVibrazioneConto.COLPO -> AvvisiConto.colpo(3).let { VibrationEffect.createOneShot(it.ms, it.forza) }
+            TipoVibrazioneConto.START -> VibrationEffect.createWaveform(AvvisiConto.FINE_TEMPI, AvvisiConto.FINE_FORZE, -1)
             TipoVibrazioneConto.NESSUNA -> return
         }
         if (Build.VERSION.SDK_INT >= 33) {

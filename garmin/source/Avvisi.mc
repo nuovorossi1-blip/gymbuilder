@@ -69,13 +69,13 @@ module Avvisi {
 
     //! Tick 3-2-1 (prima del via, fine recupero, fine lavoro).
     public function conto321() as Void {
-        vibra([new Attention.VibeProfile(50, 110)]);
+        vibra([new Attention.VibeProfile(100, 600)]);
         suona(Attention.TONE_KEY);
     }
 
     //! Via dopo il 3-2-1.
     public function via() as Void {
-        vibra([new Attention.VibeProfile(100, 320)]);
+        vibra([new Attention.VibeProfile(100, 250)]);
         suona(Attention.TONE_START);
     }
 
@@ -85,12 +85,9 @@ module Avvisi {
         suona(Attention.TONE_LAP);
     }
 
-    //! Conto di fine recupero: tocchi a 3, 2 e 1 secondi, poi quello lungo allo zero. [forza, ms].
-    //! Marcati e sempre piu' lunghi (scelta utente 24/12/2026).
+    //! Conto di fine recupero: tre colpi lunghi uguali a 3, 2 e 1, poi un impulso secco allo START (scelta utente 25/12/2026). [forza, ms].
     public function contoRecuperoProfilo(sec as Number) as [Number, Number] {
-        if (sec == 1) { return [100, 700]; }
-        if (sec == 2) { return [100, 550]; }
-        return [100, 400];
+        return [100, 600];
     }
 
     public function contoRecupero(sec as Number, conSuono as Boolean) as Void {
@@ -101,9 +98,9 @@ module Avvisi {
         }
     }
 
-    //! [forza, ms] della fine recupero: un solo colpo, il piu' lungo e forte.
+    //! [forza, ms] della fine recupero: un solo impulso secco alla massima forza.
     public function fineRecuperoProfilo() as Array<[Number, Number]> {
-        return [[100, 1500]];
+        return [[100, 250]];
     }
 
     public function fineRecuperoForte() as Void {

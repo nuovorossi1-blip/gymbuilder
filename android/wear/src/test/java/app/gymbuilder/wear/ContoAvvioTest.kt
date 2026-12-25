@@ -44,10 +44,10 @@ class ContoAvvioTest {
     }
 
     @Test fun vibrazioneRispettaPreferenzaEPassi() {
-        assertEquals(TipoVibrazioneConto.CORTA, LogicaContoAvvio.vibrazionePer(PassoConto.TRE, true))
-        assertEquals(TipoVibrazioneConto.CORTA, LogicaContoAvvio.vibrazionePer(PassoConto.DUE, true))
-        assertEquals(TipoVibrazioneConto.CORTA, LogicaContoAvvio.vibrazionePer(PassoConto.UNO, true))
-        assertEquals(TipoVibrazioneConto.LUNGA, LogicaContoAvvio.vibrazionePer(PassoConto.VIA, true))
+        assertEquals(TipoVibrazioneConto.COLPO, LogicaContoAvvio.vibrazionePer(PassoConto.TRE, true))
+        assertEquals(TipoVibrazioneConto.COLPO, LogicaContoAvvio.vibrazionePer(PassoConto.DUE, true))
+        assertEquals(TipoVibrazioneConto.COLPO, LogicaContoAvvio.vibrazionePer(PassoConto.UNO, true))
+        assertEquals(TipoVibrazioneConto.START, LogicaContoAvvio.vibrazionePer(PassoConto.VIA, true))
         assertEquals(TipoVibrazioneConto.NESSUNA, LogicaContoAvvio.vibrazionePer(PassoConto.PARTI, true))
 
         for (p in PassoConto.values()) {

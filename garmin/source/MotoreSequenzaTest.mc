@@ -2648,7 +2648,7 @@ module MotoreSequenzaTest {
         return true;
     }
 
-    // ---------- Contratto 19: vibrazione che cresce e ripetizione della fine ----------
+    // ---------- Contratto 19: tre colpi lunghi uguali, impulso secco allo START e ripetizione della fine ----------
 
     (:test)
     function testContratto19Profili(logger as Test.Logger) as Boolean {
@@ -2656,13 +2656,11 @@ module MotoreSequenzaTest {
         var due = Avvisi.contoRecuperoProfilo(2);
         var prima = Avvisi.contoRecuperoProfilo(1);
         Test.assertEqual(100, tre[0]);
-        Test.assertEqual(400, tre[1]);
+        Test.assertEqual(600, tre[1]);
         Test.assertEqual(100, due[0]);
-        Test.assertEqual(550, due[1]);
+        Test.assertEqual(600, due[1]);
         Test.assertEqual(100, prima[0]);
-        Test.assertEqual(700, prima[1]);
-        Test.assert(tre[1] < due[1]);
-        Test.assert(due[1] < prima[1]);
+        Test.assertEqual(600, prima[1]);
         var fine = Avvisi.fineRecuperoProfilo();
         var totale = 0;
         var massimo = 0;
@@ -2671,8 +2669,9 @@ module MotoreSequenzaTest {
             if (fine[i][1] > massimo) { massimo = fine[i][1]; }
         }
         Test.assertEqual(1, fine.size()); // un colpo solo
-        Test.assertEqual(1500, totale);
-        Test.assert(massimo > prima[1] * 2);
+        Test.assertEqual(100, fine[0][0]);
+        Test.assertEqual(250, totale);
+        Test.assert(massimo * 2 < prima[1]);
         return true;
     }
 

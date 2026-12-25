@@ -42,10 +42,8 @@ class AvvisiContoTest {
     @Test fun piuQuindiciAlPrimoTicRipeteTutto() =
         assertEquals(listOf(3, 2, 3, 2, 1), conto(60, AvvisiConto.SEC_RECUPERO, piuQuando = 2))
 
-    @Test fun colpiCrescenti() {
-        assertTrue(AvvisiConto.colpo(3).ms < AvvisiConto.colpo(2).ms)
-        assertTrue(AvvisiConto.colpo(2).ms < AvvisiConto.colpo(1).ms)
-        for (sec in 1..3) assertEquals(255, AvvisiConto.colpo(sec).forza)
+    @Test fun colpiLunghiUguali() {
+        for (sec in 1..3) assertEquals(AvvisiConto.Colpo(600, 255), AvvisiConto.colpo(sec))
     }
 
     @Test fun fineRecuperoLeQuattroCombinazioni() {
@@ -75,12 +73,13 @@ class AvvisiContoTest {
         }
     }
 
-    @Test fun fineRecuperoPiuLungaEAlMassimo() {
+    @Test fun startImpulsoSoloEBreve() {
         assertEquals(AvvisiConto.FINE_TEMPI.size, AvvisiConto.FINE_FORZE.size)
         val accesi = AvvisiConto.FINE_FORZE.indices.filter { AvvisiConto.FINE_FORZE[it] > 0 }
         assertEquals(1, accesi.size)
         assertTrue(accesi.all { AvvisiConto.FINE_FORZE[it] == 255 })
-        assertTrue(accesi.all { AvvisiConto.FINE_TEMPI[it] > AvvisiConto.colpo(1).ms })
+        assertTrue(accesi.all { AvvisiConto.FINE_TEMPI[it] == 250L })
+        assertTrue(accesi.all { AvvisiConto.FINE_TEMPI[it] * 2 < AvvisiConto.colpo(1).ms })
     }
 
     @Test fun suonaFineLavoroSoloPerTabata() {

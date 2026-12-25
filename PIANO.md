@@ -1,5 +1,16 @@
 # PIANO - GymBuilder sull'orologio Wear OS (11/12/2026)
 
+## Mappa 25/12/2026 - F9 vibrazione START breve; F10 "Avviso serie"
+**F9 (FATTA):** a 3, 2 e 1 tre colpi uguali da 600 ms, poi un impulso solo da 250 ms, per lavoro e recupero e nel conto iniziale. Supera i colpi crescenti e il colpo finale da 1500 ms del 24/12. Galaxy 59940375 nel Test interno Play, 255 Music copiato (impronta identica); Venu X1 da copiare col cavo.
+**F10 - Obiettivo:** se l'utente dimentica di segnare la serie, l'orologio lo avvisa e poi la segna da solo. Parole dell'utente: RECUPERO tra le serie, RIPOSO tra gli esercizi.
+**Decisioni utente 25/12:** a 1:30 dall'inizio della serie due vibrazioni rapide da 250 ms; se entro 30 secondi non preme, la serie viene contata e parte il recupero. Attivabile e disattivabile nelle impostazioni, per vibrazione e suono insieme.
+**Come:** logica pura `PromemoriaSerie` (Kotlin e Monkey C uguali) alimentata a ogni passo. Vale nelle serie a ripetizioni di schede e Libero; mai in esercizi a tempo, EMOM, AMRAP, cardio, recupero, riposo, pausa, cartello. Interruttore "Avviso serie", acceso di base; spento = ne' avviso ne' recupero automatico. Vibrazione e Suono generali restano rispettati.
+**Scelta del capo, da dire all'utente:** sull'ULTIMA serie dell'intero allenamento solo l'avviso, mai il conto automatico: chiuderebbe e salverebbe l'allenamento da solo.
+**Cosa NON si fa:** telefono, server, Vercel, riavvio server 3001.
+**Fasi:** 1 codice e test (Galaxy, Garmin); 2 controllo del capo, prove, foto delle impostazioni; 3 caricamento (Galaxy Test interno con ok utente, Garmin col cavo); 4 prova al polso.
+**Rischi:** serie oltre 2 minuti contate in anticipo (si spegne l'avviso o si torna indietro con "Non sei qui").
+**Controlli:** 1. parte dal motore a ogni passo della seduta. 2. test nei due linguaggi; la forza la sente solo l'utente. 3. un avviso mancato resta muto. 4. si spegne con "Avviso serie". 5. Galaxy e Garmin uguali solo per regola scritta. 6. orologio addormentato: prima sempre l'avviso, poi almeno 30 secondi; a Garmin fuori dall'app arriva una notifica.
+
 ## Mappa 24/12/2026 - F8: vibrazione 3-2-1 marcata, 3 minuti tra gli esercizi nella stima, tempo che scala
 **Obiettivo:** sentire la fine del recupero al polso e avere un tempo obiettivo realistico per ogni scheda. Cartella: `Remoto/consegne/2026-12-24-gymbuilder-sfida-vibrazione`.
 **Decisioni utente 24/12:** vibrazione marcata a 3, 2 e 1, ognuna piu' lunga, nel recupero e nel lavoro Tabata; stima della scheda + 3 minuti tra un esercizio e l'altro (attrezzo occupato, da montare o cercare); il MIGLIOR TEMPO vero continua a sostituire la stima; la prova Legs da 2:14 cancellata (copia nella cartella).
