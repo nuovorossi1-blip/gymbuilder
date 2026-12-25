@@ -6,6 +6,9 @@
 **Decisioni utente 25/12:** a 1:30 dall'inizio della serie due vibrazioni rapide da 250 ms; se entro 30 secondi non preme, la serie viene contata e parte il recupero. Attivabile e disattivabile nelle impostazioni, per vibrazione e suono insieme.
 **Come:** logica pura `PromemoriaSerie` (Kotlin e Monkey C uguali) alimentata a ogni passo. Vale nelle serie a ripetizioni di schede e Libero; mai in esercizi a tempo, EMOM, AMRAP, cardio, recupero, riposo, pausa, cartello. Interruttore "Avviso serie", acceso di base; spento = ne' avviso ne' recupero automatico. Vibrazione e Suono generali restano rispettati.
 **Scelta del capo, da dire all'utente:** sull'ULTIMA serie dell'intero allenamento solo l'avviso, mai il conto automatico: chiuderebbe e salverebbe l'allenamento da solo.
+**Correzioni del capo:** per 5 secondi dopo il conto automatico il tocco in ritardo viene ignorato (saltava il recupero); esercizi senza recupero: solo avviso.
+**Stato 25/12 16:30:** codice finito. Prove: Galaxy 257/257, Garmin 133/133 su venux1, fr255m, fr255s; serie dimenticata provata dal vivo su emulatore Galaxy e simulatore 255 Music. Copiato sul 255 Music. MANCANO: Galaxy nel Test interno (ok utente), Venu X1 col cavo, prova al polso.
+**Nota prove:** compilare i test Garmin UNO ALLA VOLTA nella stessa cartella bin (due insieme si rovinano le risorse e resta il .prg vecchio: controllare 'build=0' e il numero di prove). La prova 'Durata/FIT passo 18' nel simulatore a volte fallisce, anche con la versione del 24/12.
 **Cosa NON si fa:** telefono, server, Vercel, riavvio server 3001.
 **Fasi:** 1 codice e test (Galaxy, Garmin); 2 controllo del capo, prove, foto delle impostazioni; 3 caricamento (Galaxy Test interno con ok utente, Garmin col cavo); 4 prova al polso.
 **Rischi:** serie oltre 2 minuti contate in anticipo (si spegne l'avviso o si torna indietro con "Non sei qui").

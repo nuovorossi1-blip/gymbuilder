@@ -63,6 +63,11 @@ class Archivio(ctx: Context) {
         get() = sp.getBoolean("conto", true)
         set(v) { sp.edit().putBoolean("conto", v).apply() }
 
+    /** Avviso se si dimentica di segnare la serie (poi parte il recupero da solo). */
+    var avvisoSerie: Boolean
+        get() = sp.getBoolean("avviso_serie", true)
+        set(v) { sp.edit().putBoolean("avviso_serie", v).apply() }
+
     /** Allenamento libero: configurazione in uso e quelle salvate con un nome. */
     private fun leggiLibero(): ConfigLibero =
         ConfigLibero.daJson(runCatching { org.json.JSONObject(sp.getString("libero", "") ?: "") }.getOrNull()) ?: ConfigLibero()

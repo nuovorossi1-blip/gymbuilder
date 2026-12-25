@@ -52,6 +52,7 @@ class SessioneAllenamento {
     private var _stimaCalorie as StimaCalorie;
     private var _registro as RegistroSerie;
     private var _sfoglio as SfoglioVenu;
+    private var _promemoria as PromemoriaSerie = new PromemoriaSerie();
     // Cresce a ogni cambio di stato: invalida le azioni rimandate (KEY_ESC sospetto sul Venu).
     private var _attesaGen as Number = 0;
 
@@ -323,6 +324,9 @@ class SessioneAllenamento {
             }
         }
 
+        if (ev == EVENTO_NESSUNO) {
+            controllaPromemoria(oraMs, dtMs);
+        }
         ripetizioniFine(oraMs);
         avvisiFuori(ev, sec321);
         controllaCartello(oraMs);
@@ -336,6 +340,69 @@ class SessioneAllenamento {
         if (_primoPiano) {
             WatchUi.requestUpdate();
         }
+    }
+
+    //! "Serie finita?": avvisa dopo 90 s di serie a ripetizioni, dopo altri 30 la conta da sola.
+    private function controllaPromemoria(oraMs as Long, dtMs as Long) as Void {
+        var inSerie = _motore.getFase() == FASE_ESERCIZIO
+            && !_motore.isATempo() && !_motore.isEmom() && !_motore.isAmrap();
+        if (inSerie && !Archivio.leggiAvvisoSerie()) {
+            _promemoria.azzera();
+            return;
+        }
+        // Ultima serie o esercizio senza recupero: solo avviso, mai conto automatico.
+        var ex = _motore.getEsercizio();
+        var soloAvviso = _motore.isUltimaSerie() || (ex != null && ex.recuperoSec <= 0);
+        var esito = _promemoria.passo(
+            !_motore.isInPausa() && !isCartello(),
+            inSerie,
+            _motore.getIndice(),
+            _motore.getSerie(),
+            soloAvviso,
+            dtMs
+        );
+        if (esito == PROMEMORIA_AVVISA) {
+            if (_primoPiano) {
+                Avvisi.avvisoSerie();
+            } else {
+                Avvisi.avvisoFuori("SERIE FINITA?", "Premi per il recupero");
+            }
+        } else if (esito == PROMEMORIA_CONTA) {
+            annullaRipetizioniFine();
+            if (completaSerie(oraMs)) {
+                _promemoria.segnaConto(oraMs);
+                if (_motore.getFase() == FASE_RECUPERO) {
+                    if (_primoPiano) {
+                        Avvisi.recuperoAutomatico();
+                    } else {
+                        Avvisi.avvisoFuori("RECUPERO", "Serie contata");
+                    }
+                }
+            }
+        }
+    }
+
+    //! Segna la serie in corso (tasto o conto automatico): registro, giro FIT, fine o pagina Allenamento.
+    //! true se una serie e' stata completata davvero.
+    private function completaSerie(oraMs as Long) as Boolean {
+        var indicePrima = _motore.getIndice();
+        var seriePrima = _motore.getSerie();
+        var exPrima = _motore.getEsercizio();
+        if (!_motore.serieFatta(oraMs)) {
+            return false;
+        }
+        _registro.segna(indicePrima, seriePrima, exPrima);
+        if (_motore.getIndice() != indicePrima) {
+            _registro.cambiaEsercizio();
+        }
+        aggiungiLapFit();
+        if (_motore.getFase() == FASE_FINE) {
+            completaNaturalmente(oraMs);
+        } else {
+            // La pagina Allenamento diventa il recupero (niente pagina recupero separata).
+            _pagina = paginaAllenamento();
+        }
+        return true;
     }
 
     //! Fine lavoro a tempo: suona solo in Tabata, vibra sempre.
@@ -470,11 +537,13 @@ class SessioneAllenamento {
     public function vaiA(indice as Number, serie as Number) as Void {
         _attesaGen += 1;
         _sfoglio.annulla();
+        _promemoria.azzera();
         var oraMs = oraCorrenteMs();
         var eraPausa = _motore.isInPausa();
         annullaRipetizioniFine();
         var indicePrima = _motore.getIndice();
         if (_motore.vaiA(indice, serie, oraMs)) {
+            _promemoria.annullaGrazia();
             if (_motore.getIndice() != indicePrima) {
                 _registro.cambiaEsercizio();
             }
@@ -516,6 +585,11 @@ class SessioneAllenamento {
             return;
         }
         var oraMs = oraCorrenteMs();
+        // Subito dopo il conto automatico il tocco era per la serie appena contata: si ignora.
+        if (_promemoria.ignoraTocco(oraMs)) {
+            return;
+        }
+        _promemoria.azzera();
         // Tasto o doppio tocco sul cartello: lo chiude e basta (nessuna serie segnata).
         if (_fineCartelloMs > oraMs) {
             _fineCartelloMs = 0l;
@@ -555,24 +629,12 @@ class SessioneAllenamento {
             }
         }
 
-        var indicePrima = _motore.getIndice();
-        var seriePrima = _motore.getSerie();
-        var exPrima = _motore.getEsercizio();
-        var completata = _motore.serieFatta(oraMs);
-        if (completata) {
-            _registro.segna(indicePrima, seriePrima, exPrima);
-            if (_motore.getIndice() != indicePrima) {
-                _registro.cambiaEsercizio();
-            }
-            aggiungiLapFit();
+        if (completaSerie(oraMs)) {
             if (_motore.getFase() == FASE_FINE) {
-                completaNaturalmente(oraMs);
                 return;
             }
             // Riposo tra due esercizi: nessuna vibrazione ne' suono (scelta utente 22/12/2026).
             if (_motore.getFase() != FASE_RIPOSO) { Avvisi.serieFatta(); }
-            // La pagina Allenamento diventa il recupero (niente pagina recupero separata).
-            _pagina = paginaAllenamento();
         } else if (fasePrima == FASE_RISCALDAMENTO || fasePrima == FASE_RIPOSO) {
             if (fasePrima == FASE_RISCALDAMENTO) { Avvisi.via(); }
             _pagina = 0;
@@ -612,6 +674,7 @@ class SessioneAllenamento {
     public function saltaEsercizio() as Void {
         _attesaGen += 1;
         _sfoglio.annulla();
+        _promemoria.azzera();
         annullaRipetizioniFine();
         var oraMs = oraCorrenteMs();
         var indicePrima = _motore.getIndice();
@@ -791,6 +854,8 @@ class SessioneAllenamento {
 
     public function getScheda() as Scheda { return _scheda; }
     public function getMotore() as MotoreSequenza { return _motore; }
+    //! Usata dai test per simulare un conto automatico senza aspettare.
+    public function getPromemoria() as PromemoriaSerie { return _promemoria; }
     public function getRegistro() as RegistroSerie { return _registro; }
     public function getSfoglio() as SfoglioVenu { return _sfoglio; }
 

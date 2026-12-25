@@ -3,10 +3,10 @@ import Toybox.Lang;
 import Toybox.System;
 import Toybox.WatchUi;
 
-//! Schermata Impostazioni dal menu iniziale: Suono (si'/no) e Vibrazione (si'/no).
+//! Schermata Impostazioni dal menu iniziale: Suono, Vibrazione e Avviso serie (si'/no).
 //! SU/GIU seleziona la voce, START cambia subito e salva (Storage + Properties), BACK torna al menu.
 class ImpostazioniView extends WatchUi.View {
-    private static const NUM_VOCI = 2;
+    private static const NUM_VOCI = 3;
     private var _sel as Number;
     private var _scorri as Scorrimento = new Scorrimento();
 
@@ -59,8 +59,8 @@ class ImpostazioniView extends WatchUi.View {
         var altVoce = VenuX1.py(dc, 17);
         _scorri.impostaLimiti(NUM_VOCI * altVoce, yFine - yLista);
         var pos = _scorri.posizione.toNumber();
-        var nomi = ["Suono", "Vibrazione"] as Array<String>;
-        var stati = [Archivio.leggiSuonoAttivo(), Archivio.leggiVibrazioneAttiva()] as Array<Boolean>;
+        var nomi = ["Suono", "Vibrazione", "Avviso serie"] as Array<String>;
+        var stati = [Archivio.leggiSuonoAttivo(), Archivio.leggiVibrazioneAttiva(), Archivio.leggiAvvisoSerie()] as Array<Boolean>;
 
         dc.setClip(0, yLista, w, yFine - yLista);
         for (var i = 0; i < NUM_VOCI; i++) {
@@ -90,14 +90,16 @@ class ImpostazioniView extends WatchUi.View {
     public function alternaSelezionata() as Void {
         if (_sel == 0) {
             Archivio.salvaSuonoAttivo(!Archivio.leggiSuonoAttivo());
-        } else {
+        } else if (_sel == 1) {
             Archivio.salvaVibrazioneAttiva(!Archivio.leggiVibrazioneAttiva());
+        } else {
+            Archivio.salvaAvvisoSerie(!Archivio.leggiAvvisoSerie());
         }
         WatchUi.requestUpdate();
     }
 
     public static function testoVoce(indice as Number, attivo as Boolean) as String {
-        var nome = (indice == 0) ? "Suono" : "Vibrazione";
+        var nome = (indice == 0) ? "Suono" : ((indice == 1) ? "Vibrazione" : "Avviso serie");
         return nome + ": " + (attivo ? "si'" : "no");
     }
 
@@ -128,10 +130,10 @@ class ImpostazioniView extends WatchUi.View {
 
         var suono = Archivio.leggiSuonoAttivo();
         var vibr = Archivio.leggiVibrazioneAttiva();
-        var nomi = ["Suono", "Vibrazione"] as Array<String>;
-        var stati = [suono, vibr] as Array<Boolean>;
-        var ys = [(h * 41) / 100, (h * 64) / 100] as Array<Number>;
-        var rowH = (h * 19) / 100;
+        var nomi = ["Suono", "Vibrazione", "Avviso serie"] as Array<String>;
+        var stati = [suono, vibr, Archivio.leggiAvvisoSerie()] as Array<Boolean>;
+        var ys = [(h * 34) / 100, (h * 54) / 100, (h * 74) / 100] as Array<Number>;
+        var rowH = (h * 17) / 100;
         var fontRiga = (w >= 240) ? Graphics.FONT_SMALL : Graphics.FONT_TINY;
 
         for (var i = 0; i < NUM_VOCI; i++) {
@@ -156,10 +158,15 @@ class ImpostazioniView extends WatchUi.View {
 
             var valStr = attivo ? "si'" : "no";
             var colVal = attivo ? ZoneCardio.COLORE_Z3 : Graphics.COLOR_LT_GRAY;
+            // "Avviso serie" e' lunga: se toccherebbe il valore si usa il carattere piu' piccolo.
+            var font = fontRiga;
+            if (i == 2 && Caratteri.larghezza(dc, nomi[i], font) + Caratteri.larghezza(dc, valStr, font) + 32 > maxW) {
+                font = Graphics.FONT_TINY;
+            }
             dc.setColor(sel ? Graphics.COLOR_WHITE : Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-            Caratteri.testo(dc, bx + 12, y, fontRiga, nomi[i], Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+            Caratteri.testo(dc, bx + 12, y, font, nomi[i], Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
             dc.setColor(colVal, Graphics.COLOR_TRANSPARENT);
-            Caratteri.testo(dc, bx + maxW - 12, y, fontRiga, valStr, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+            Caratteri.testo(dc, bx + maxW - 12, y, font, valStr, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
         }
 
         // Pie' di pagina

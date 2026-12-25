@@ -82,6 +82,11 @@ class AvvisiContoTest {
         assertTrue(accesi.all { AvvisiConto.FINE_TEMPI[it] * 2 < AvvisiConto.colpo(1).ms })
     }
 
+    @Test fun avvisoSerieDueImpulsiForti() {
+        assertEquals(listOf(0L, 250L, 150L, 250L), AvvisiConto.AVVISO_SERIE_TEMPI.toList())
+        assertEquals(listOf(0, 255, 0, 255), AvvisiConto.AVVISO_SERIE_FORZE.toList())
+    }
+
     @Test fun suonaFineLavoroSoloPerTabata() {
         val tabata = ConfigStandard.base("Tabata").allenamento("Tabata", Profilo())
         val emom = Crossfit.allenamento("EMOM", 10, Profilo())

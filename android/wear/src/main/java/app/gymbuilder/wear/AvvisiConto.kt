@@ -22,6 +22,10 @@ object AvvisiConto {
     val FINE_TEMPI = longArrayOf(0, 250)
     val FINE_FORZE = intArrayOf(0, 255)
 
+    /** "Avviso serie" (recupero dimenticato): due impulsi alla massima forza. */
+    val AVVISO_SERIE_TEMPI = longArrayOf(0, 250, 150, 250)
+    val AVVISO_SERIE_FORZE = intArrayOf(0, 255, 0, 255)
+
     /** Recupero e lavoro a tempo: tre colpi lunghi uguali a 3, 2 e 1, poi un impulso secco allo START (scelta utente 25/12/2026). */
     fun colpo(sec: Int): Colpo = Colpo(600, 255)
 

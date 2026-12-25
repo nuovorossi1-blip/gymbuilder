@@ -19,6 +19,32 @@ class NonSeiQuiTest {
 
     private fun avviata(): Sequenza = Sequenza.perAllenamento(scheda).also { it.serieFatta(0) } // esce dal riscaldamento
 
+    @Test fun ultimaSerieSoloSullUltimaRimasta() {
+        val s = avviata()
+        repeat(4) {
+            assertFalse(s.ultimaSerie)
+            s.serieFatta(1_000L + it)
+            s.saltaRecupero(2_000L)
+            if (s.fase == Fase.RIPOSO) { assertFalse(s.ultimaSerie); s.serieFatta(3_000L) }
+        }
+        assertEquals("Dip", s.esercizio?.nome)
+        assertTrue(s.ultimaSerie)
+        s.serieFatta(9_000)
+        assertFalse(s.ultimaSerie) // finito
+    }
+
+    @Test fun ultimaSerieDopoVaiA() {
+        val s = avviata()
+        assertTrue(s.vaiA(2, 1, 1_000)) // ultimo esercizio, ma restano serie prima
+        assertFalse(s.ultimaSerie)
+        s.serieFatta(2_000) // Dip fatto
+        for ((e, n) in listOf(0 to 1, 0 to 2, 1 to 1)) {
+            assertTrue(s.vaiA(e, n, 3_000)); assertFalse(s.ultimaSerie); s.serieFatta(4_000)
+        }
+        assertTrue(s.vaiA(1, 2, 5_000))
+        assertTrue(s.ultimaSerie)
+    }
+
     @Test fun traEserciziRiposoCheSaleSenzaFineAutomatica() {
         val s = avviata()
         s.serieFatta(1_000)

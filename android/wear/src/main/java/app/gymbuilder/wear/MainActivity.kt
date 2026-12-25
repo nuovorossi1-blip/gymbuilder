@@ -739,6 +739,7 @@ private fun Impostazioni(archivio: Archivio) {
     var vib by remember { mutableStateOf(archivio.vibrazione) }
     var suono by remember { mutableStateOf(archivio.suono) }
     var conto by remember { mutableStateOf(archivio.contoAllaRovescia) }
+    var avvisoSerie by remember { mutableStateOf(archivio.avvisoSerie) }
     val listaStato = rememberScalingLazyListState(initialCenterItemIndex = 1)
     Scaffold(positionIndicator = { PositionIndicator(scalingLazyListState = listaStato) }) {
         ScalingLazyColumn(
@@ -772,6 +773,14 @@ private fun Impostazioni(archivio: Archivio) {
                     acceso = conto && vib,
                     abilitato = vib,
                     onCambia = { conto = it; archivio.contoAllaRovescia = it },
+                )
+            }
+            item {
+                VoceInterruttore(
+                    titolo = "Avviso serie",
+                    sottotitolo = "se dimentichi il recupero",
+                    acceso = avvisoSerie,
+                    onCambia = { avvisoSerie = it; archivio.avvisoSerie = it },
                 )
             }
             item {

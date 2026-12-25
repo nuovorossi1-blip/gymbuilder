@@ -21,11 +21,12 @@ class SuonoFine(ctx: Context) {
     private val app = ctx.applicationContext
     @Volatile private var stop: CountDownLatch? = null
 
-    fun suona() {
+    /** [avviso] = le due note dell'"Avviso serie" invece del suono di fine. */
+    fun suona(avviso: Boolean = false) {
         if (!inCorso.compareAndSet(false, true)) return
         val fermato = CountDownLatch(1)
         stop = fermato
-        runCatching { thread(name = "suono-fine") { riproduci(fermato) } }.onFailure { inCorso.set(false) }
+        runCatching { thread(name = "suono-fine") { riproduci(fermato, avviso) } }.onFailure { inCorso.set(false) }
     }
 
     fun ferma() {
@@ -42,12 +43,12 @@ class SuonoFine(ctx: Context) {
         }
     }
 
-    private fun riproduci(fermato: CountDownLatch) {
+    private fun riproduci(fermato: CountDownLatch, avviso: Boolean) {
         var traccia: AudioTrack? = null
         try {
             runCatching {
                 if (fermato.count == 0L) return@runCatching
-                val dati = campioni(HZ)
+                val dati = if (avviso) campioniAvviso(HZ) else campioni(HZ)
                 val t = AudioTrack.Builder()
                     .setAudioAttributes(
                         AudioAttributes.Builder()
@@ -121,21 +122,36 @@ class SuonoFine(ctx: Context) {
         fun campioni(hz: Int = HZ): ShortArray {
             val nota = hz * 180 / 1000
             val pausa = hz * 140 / 1000
-            val sfuma = hz * 5 / 1000
-            val ampiezza = 0.95 * Short.MAX_VALUE
             val dati = ShortArray(3 * (2 * nota + pausa))
             var inizio = 0
             repeat(3) {
                 for (freq in intArrayOf(2500, 3200)) {
-                    for (i in 0 until nota) {
-                        val inviluppo = minOf(1.0, i.toDouble() / sfuma, (nota - 1 - i).toDouble() / sfuma)
-                        dati[inizio + i] = (ampiezza * inviluppo * sin(2 * PI * freq * i / hz)).roundToInt().toShort()
-                    }
+                    scriviNota(dati, inizio, nota, freq, hz)
                     inizio += nota
                 }
                 inizio += pausa
             }
             return dati
+        }
+
+        /** "Avviso serie": due note da 2500 Hz di 180 ms separate da 140 ms di silenzio. */
+        fun campioniAvviso(hz: Int = HZ): ShortArray {
+            val nota = hz * 180 / 1000
+            val pausa = hz * 140 / 1000
+            val dati = ShortArray(2 * nota + pausa)
+            scriviNota(dati, 0, nota, 2500, hz)
+            scriviNota(dati, nota + pausa, nota, 2500, hz)
+            return dati
+        }
+
+        /** Una nota sinusoidale con 5 ms di sfumatura ai bordi. */
+        private fun scriviNota(dati: ShortArray, inizio: Int, nota: Int, freq: Int, hz: Int) {
+            val sfuma = hz * 5 / 1000
+            val ampiezza = 0.95 * Short.MAX_VALUE
+            for (i in 0 until nota) {
+                val inviluppo = minOf(1.0, i.toDouble() / sfuma, (nota - 1 - i).toDouble() / sfuma)
+                dati[inizio + i] = (ampiezza * inviluppo * sin(2 * PI * freq * i / hz)).roundToInt().toShort()
+            }
         }
     }
 }

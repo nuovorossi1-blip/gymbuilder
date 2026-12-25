@@ -47,6 +47,7 @@ module MenuVenu {
         m.addItem(new WatchUi.MenuItem("Suono", siNo(Archivio.leggiSuonoAttivo()), 0, null));
         m.addItem(new WatchUi.MenuItem("Vibrazione", siNo(Archivio.leggiVibrazioneAttiva()), 1, null));
         m.addItem(new WatchUi.MenuItem("Avviso 3-2-1", siNo(Archivio.leggiAvviso321()), 2, null));
+        m.addItem(new WatchUi.MenuItem("Avviso serie", siNo(Archivio.leggiAvvisoSerie()), 3, null));
         return m;
     }
 
@@ -114,6 +115,9 @@ class ImpostazioniMenu2Delegate extends WatchUi.Menu2InputDelegate {
         } else if (id == 2) {
             Archivio.salvaAvviso321(!Archivio.leggiAvviso321());
             item.setSubLabel(MenuVenu.siNo(Archivio.leggiAvviso321()));
+        } else if (id == 3) {
+            Archivio.salvaAvvisoSerie(!Archivio.leggiAvvisoSerie());
+            item.setSubLabel(MenuVenu.siNo(Archivio.leggiAvvisoSerie()));
         }
         WatchUi.requestUpdate();
     }

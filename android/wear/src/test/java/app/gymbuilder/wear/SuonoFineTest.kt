@@ -29,6 +29,17 @@ class SuonoFineTest {
         }
     }
 
+    @Test fun avvisoDueNoteConSilenzioInMezzo() {
+        val avviso = SuonoFine.campioniAvviso()
+        assertEquals(2 * nota + pausa, avviso.size)
+        assertTrue((nota until nota + pausa).all { avviso[it].toInt() == 0 })
+        for (inizio in intArrayOf(0, nota + pausa)) {
+            assertTrue((inizio until inizio + nota).maxOf { abs(avviso[it].toInt()) } > 0.9 * Short.MAX_VALUE)
+            assertEquals(0, avviso[inizio].toInt())
+            assertEquals(0, avviso[inizio + nota - 1].toInt())
+        }
+    }
+
     @Test fun noteSfumateAiBordi() {
         for (g in 0 until 3) for (n in 0 until 2) {
             val inizio = g * giro + n * nota

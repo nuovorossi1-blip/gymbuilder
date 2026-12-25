@@ -130,6 +130,21 @@ module Avvisi {
         }
     }
 
+    //! "Serie finita?": due colpi e un tono.
+    public function avvisoSerie() as Void {
+        vibra([
+            new Attention.VibeProfile(100, 250),
+            new Attention.VibeProfile(0, 150),
+            new Attention.VibeProfile(100, 250)
+        ]);
+        suona(Attention.TONE_ALERT_LO);
+    }
+
+    //! Serie contata da sola: un colpo, nessun suono.
+    public function recuperoAutomatico() as Void {
+        vibra([new Attention.VibeProfile(100, 250)]);
+    }
+
     //! Fine allenamento.
     public function fineAllenamento() as Void {
         vibra([

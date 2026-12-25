@@ -548,6 +548,11 @@ class MotoreSequenza {
         return null;
     }
 
+    //! true se la serie in corso e' l'ultima ancora da fare di tutto l'allenamento.
+    public function isUltimaSerie() as Boolean {
+        return _fase == FASE_ESERCIZIO && prossimaDaFare(_indice, _serie) == null;
+    }
+
     //! "Non sei qui?" (17/12): va all'esercizio [indice] (0-based), serie [serie] (1-based), togliendo la pausa.
     //! Le serie fatte restano; quelle saltate restano da fare. false se la posizione non esiste.
     public function vaiA(indice as Number, serie as Number, oraMs as Long) as Boolean {

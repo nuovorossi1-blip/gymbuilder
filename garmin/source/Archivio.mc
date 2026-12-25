@@ -23,6 +23,7 @@ module Archivio {
     const KEY_PROP_VIBR_SNAP = "gb_prop_vibr";
     const KEY_PAGINE = "gb_pagine";
     const KEY_AVVISO_321 = "avviso321";
+    const KEY_AVVISO_SERIE = "avvisoSerie";
 
     public const PROP_SUONO = "avvisoSuono";
     public const PROP_VIBR = "avvisoVibrazione";
@@ -291,6 +292,16 @@ module Archivio {
         Storage.setValue(KEY_AVVISO_321, attivo);
     }
 
+    //! Promemoria "Serie finita?" nelle serie a ripetizioni (predefinito si').
+    public function leggiAvvisoSerie() as Boolean {
+        var val = leggiBoolStorage(KEY_AVVISO_SERIE);
+        return (val != null) ? val : true;
+    }
+
+    public function salvaAvvisoSerie(attivo as Boolean) as Void {
+        Storage.setValue(KEY_AVVISO_SERIE, attivo);
+    }
+
     //! Chiamata da AppBase.onSettingsChanged() quando l'utente cambia le impostazioni da Garmin Connect.
     public function sincronizzaImpostazioniDaConnect() as Void {
         var pSuono = leggiBoolProperty(PROP_SUONO);
@@ -330,6 +341,7 @@ module Archivio {
         Storage.deleteValue(KEY_PROP_SUONO_SNAP);
         Storage.deleteValue(KEY_PROP_VIBR_SNAP);
         Storage.deleteValue(KEY_AVVISO_321);
+        Storage.deleteValue(KEY_AVVISO_SERIE);
         scriviBoolProperty(PROP_SUONO, true);
         scriviBoolProperty(PROP_VIBR, true);
     }

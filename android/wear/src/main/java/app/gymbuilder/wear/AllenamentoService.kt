@@ -393,6 +393,7 @@ class AllenamentoService : LifecycleService() {
     private var ultimoCampione = -10L
     private var ultimoAvvisoSec = -1
     private val suono by lazy { SuonoFine(applicationContext) }
+    private val promemoria = PromemoriaSerie()
     private var avviso: String? = null
     private var profiloEffettivo = Profilo()
     private var fcMax = Fisiologia.FC_MAX_PREDEFINITA
@@ -751,6 +752,24 @@ class AllenamentoService : LifecycleService() {
                 vibra(Vibrazione.FINE_RECUPERO)
             }
         }
+        // "Avviso serie": recupero dimenticato negli esercizi a ripetizioni.
+        val inSerie = seq.fase == Fase.ESERCIZIO && !seq.aTempo && !seq.emom && !seq.amrap && allenamento.cardio == null
+        if (inSerie && !Archivio(this).avvisoSerie) {
+            promemoria.azzera()
+        } else {
+            val attivo = !inPausa && cartelloFinoMs <= ora
+            val soloAvviso = seq.ultimaSerie || (seq.esercizio?.recuperoSec ?: 0) <= 0
+            when (promemoria.passo(attivo, inSerie, seq.indice, seq.serie, soloAvviso, dt)) {
+                PromemoriaSerie.Esito.AVVISA -> vibra(Vibrazione.AVVISO_SERIE)
+                PromemoriaSerie.Esito.CONTA -> {
+                    segnaSerie(ora, automatico = true)
+                    promemoria.segnaConto(ora)
+                    if (seq.fase == Fase.FINITO) { fine(); return true }
+                    fineRec = true
+                }
+                PromemoriaSerie.Esito.NIENTE -> Unit
+            }
+        }
         pubblica()
         return fineRec
     }
@@ -848,6 +867,8 @@ class AllenamentoService : LifecycleService() {
 
     fun comando(c: Comando) {
         val ora = SystemClock.elapsedRealtime()
+        // Tocco in ritardo dopo il conto automatico: salterebbe il recupero o il riposo.
+        if ((c == Comando.SerieFatta || c == Comando.SaltaRecupero) && promemoria.ignoraTocco(ora)) return
         // Un tocco o un tasto sul cartello lo chiude e basta: nessuna serie segnata, nessun recupero saltato.
         if (cartelloFinoMs > ora && (c == Comando.SerieFatta || c == Comando.SaltaRecupero || c == Comando.ChiudiCartello)) {
             cartelloFinoMs = 0L
@@ -864,6 +885,8 @@ class AllenamentoService : LifecycleService() {
                     val prima = seq.indice
                     if (seq.vaiA(c.indice, c.serie, SystemClock.elapsedRealtime())) {
                         ultimoAvvisoSec = -1
+                        promemoria.azzera()
+                        promemoria.annullaGrazia()
                         if (seq.indice != prima) preimposta()
                         vibra(Vibrazione.CONFERMA)
                     }
@@ -884,18 +907,7 @@ class AllenamentoService : LifecycleService() {
                         return
                     }
                 }
-                suono.ferma()
-                if (seq.fase == Fase.ESERCIZIO) seq.esercizio?.let {
-                    registro += SerieRegistrata(it.nome, seq.serie, ripetizioni, peso, it.id, it.posizione)
-                    ultimoIndiceEsercizio = seq.indice
-                }
-                val prima = seq.indice
-                val eraRiposo = seq.fase == Fase.RIPOSO
-                seq.serieFatta(ora); ultimoAvvisoSec = -1
-                // Stesso esercizio: si tengono i valori appena usati. Esercizio nuovo: quelli della scheda.
-                if (seq.indice != prima) preimposta()
-                // Riposo tra due esercizi: nessuna vibrazione, ne' all'inizio ne' alla fine (scelta utente 22/12/2026).
-                if (!eraRiposo && seq.fase != Fase.RIPOSO) vibra(Vibrazione.CONFERMA)
+                segnaSerie(ora)
                 if (seq.fase == Fase.FINITO) { fine(); return }
             }
             Comando.SaltaRecupero -> { seq.saltaRecupero(ora); ultimoAvvisoSec = -1 }
@@ -921,6 +933,27 @@ class AllenamentoService : LifecycleService() {
         }
         pubblica()
         Diretta.forse(this, Sessione.stato.value, allenamento.id, subito = true)
+    }
+
+    /** Segna la serie in corso: a mano ("Serie fatta") o [automatico] dall'"Avviso serie". */
+    private fun segnaSerie(ora: Long, automatico: Boolean = false) {
+        suono.ferma()
+        if (seq.fase == Fase.ESERCIZIO) seq.esercizio?.let {
+            registro += SerieRegistrata(it.nome, seq.serie, ripetizioni, peso, it.id, it.posizione)
+            ultimoIndiceEsercizio = seq.indice
+        }
+        val prima = seq.indice
+        val eraRiposo = seq.fase == Fase.RIPOSO
+        seq.serieFatta(ora); ultimoAvvisoSec = -1
+        promemoria.azzera()
+        // Stesso esercizio: si tengono i valori appena usati. Esercizio nuovo: quelli della scheda.
+        if (seq.indice != prima) preimposta()
+        // Riposo tra due esercizi: nessuna vibrazione, ne' all'inizio ne' alla fine (scelta utente 22/12/2026).
+        if (!eraRiposo && seq.fase != Fase.RIPOSO) {
+            // Recupero partito da solo: impulso di partenza, senza il suono di fine recupero.
+            if (automatico && seq.fase == Fase.RECUPERO) vibra(Vibrazione.PARTENZA, soloVibrazione = true)
+            else vibra(Vibrazione.CONFERMA)
+        }
     }
 
     private fun schedaDi(s: SerieRegistrata): Esercizio? =
@@ -1063,17 +1096,17 @@ class AllenamentoService : LifecycleService() {
         super.onDestroy()
     }
 
-    private enum class Vibrazione { CONFERMA, TIC, FINE_LAVORO, FINE_RECUPERO, PARTENZA }
+    private enum class Vibrazione { CONFERMA, TIC, FINE_LAVORO, FINE_RECUPERO, PARTENZA, AVVISO_SERIE }
 
     /** [secRecupero] = secondi rimasti per il tic del recupero o del lavoro a tempo. */
-    private fun vibra(v: Vibrazione, secRecupero: Int? = null) {
+    private fun vibra(v: Vibrazione, secRecupero: Int? = null, soloVibrazione: Boolean = false) {
         // Impostazioni dell'orologio: vibrazione e suono sono separati; i tic 3-2-1 si possono spegnere.
         val arch = Archivio(this)
-        val fineSuono = v == Vibrazione.PARTENZA ||
-            (v == Vibrazione.FINE_LAVORO && LogicaAllenamento.suonaFineLavoro(allenamento.id, allenamento.titolo))
+        val fineSuono = !soloVibrazione && (v == Vibrazione.PARTENZA || v == Vibrazione.AVVISO_SERIE ||
+            (v == Vibrazione.FINE_LAVORO && LogicaAllenamento.suonaFineLavoro(allenamento.id, allenamento.titolo)))
         val u = AvvisiConto.uscite(arch.vibrazione, arch.suono, v == Vibrazione.TIC, arch.contoAllaRovescia, fineSuono)
         // Fine recupero automatica: il suono forte, anche con la vibrazione spenta.
-        if (u.suona) suono.suona()
+        if (u.suona) suono.suona(avviso = v == Vibrazione.AVVISO_SERIE)
         if (!u.vibra) return
         val vib: Vibrator = if (Build.VERSION.SDK_INT >= 31)
             (getSystemService(VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
@@ -1088,6 +1121,9 @@ class AllenamentoService : LifecycleService() {
             // Fine lavoro = fine recupero: si riconosce senza guardare lo schermo.
             Vibrazione.PARTENZA, Vibrazione.FINE_LAVORO -> VibrationEffect.createWaveform(
                 AvvisiConto.FINE_TEMPI, AvvisiConto.FINE_FORZE, -1,
+            )
+            Vibrazione.AVVISO_SERIE -> VibrationEffect.createWaveform(
+                AvvisiConto.AVVISO_SERIE_TEMPI, AvvisiConto.AVVISO_SERIE_FORZE, -1,
             )
         }
         // Tipo "sveglia": si sente anche se la vibrazione al tocco e' spenta nelle impostazioni.

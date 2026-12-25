@@ -72,6 +72,9 @@ class Sequenza(
         return true
     }
 
+    /** true se quella in corso e' l'ultima serie rimasta di tutto l'allenamento. */
+    val ultimaSerie: Boolean get() = fase == Fase.ESERCIZIO && prossimaDaFare(indice, serie) == null
+
     fun fatte(i: Int) = fattePerEsercizio.getOrElse(i) { 0 }
 
     /** true se la serie [serie] (1-based) dell'esercizio [i] e' gia' stata fatta. */
