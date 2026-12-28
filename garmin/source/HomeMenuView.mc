@@ -3,7 +3,7 @@ import Toybox.Lang;
 import Toybox.System;
 import Toybox.WatchUi;
 
-//! Menu iniziale GymBuilder: La mia scheda, Libero, Personalizzato, Tabata, Collega, Impostazioni.
+//! Menu iniziale GymBuilder: sui tondi le voci seguono ORDINE_TONDO (come sul Galaxy Watch).
 //! Finestra scorrevole a 3 righe (voce attiva sempre al centro dello schermo tondo).
 class HomeMenuView extends WatchUi.View {
     public static const VOCE_SCHEDA = 0;
@@ -14,15 +14,37 @@ class HomeMenuView extends WatchUi.View {
     public static const VOCE_IMPOSTAZIONI = 5;
     public static const VOCE_EMOM = 6;
     public static const VOCE_AMRAP = 7;
+    public static const VOCE_BICI = 8;
+    public static const VOCE_CORSA = 9;
+    public static const VOCE_CAMMINATA = 10;
+    public static const VOCE_OGGI = 11;
+    //! Ordine delle voci sugli schermi tondi (come sul Galaxy Watch).
+    public static const ORDINE_TONDO = [
+        VOCE_SCHEDA,
+        VOCE_LIBERO,
+        VOCE_PERSONALIZZATO,
+        VOCE_TABATA,
+        VOCE_EMOM,
+        VOCE_AMRAP,
+        VOCE_BICI,
+        VOCE_CORSA,
+        VOCE_CAMMINATA,
+        VOCE_OGGI,
+        VOCE_COLLEGA,
+        VOCE_IMPOSTAZIONI
+    ] as Array<Number>;
+    //! Voci della lista Venu (disegnaVenu, voceA, voceAlCentro).
     private static const NUM_VOCI = 6;
     private static const SUB_LIBERO = "Serie al tuo ritmo";
+    private static const SUB_CARDIO = "Tempo, calorie, distanza, intervalli";
 
     public static function titoloVoce(i as Number) as String {
-        var titoli = ["La mia scheda", "Libero", "Personalizzato", "Tabata", "Collega", "Impostazioni", "EMOM", "AMRAP"] as Array<String>;
+        var titoli = ["La mia scheda", "Libero", "Personalizzato", "Tabata", "Collega", "Impostazioni", "EMOM", "AMRAP",
+            "Bicicletta", "Corsa", "Camminata", "Oggi"] as Array<String>;
         return (i >= 0 && i < titoli.size()) ? titoli[i] : "";
     }
 
-    private var _sel as Number;
+    private var _sel as Number; // posizione in ORDINE_TONDO
     private var _subScheda as String;
     private var _subPers as String;
     private var _subTabata as String;
@@ -161,7 +183,6 @@ class HomeMenuView extends WatchUi.View {
         var maxW = VenuX1.px(dc, 88);
         _scorri.impostaLimiti(NUM_VOCI * altVoce, yFine - yLista);
         var pos = _scorri.posizione.toNumber();
-        var sub = [_subScheda, SUB_LIBERO, _subPers, _subTabata, _subCollega, _subImpostazioni] as Array<String>;
 
         dc.setClip(0, yLista, w, yFine - yLista);
         for (var i = 0; i < NUM_VOCI; i++) {
@@ -170,7 +191,7 @@ class HomeMenuView extends WatchUi.View {
             var titAd = adattaTitoloVoce(dc, TelaVenu.maiuscolo(HomeMenuView.titoloVoce(i)), Graphics.FONT_SMALL, maxW);
             var fontTit = titAd[0];
             var tit = titAd[1];
-            var tsub = Grafica.troncaTesto(dc, sub[i], Graphics.FONT_XTINY, maxW);
+            var tsub = Grafica.troncaTesto(dc, sottotitolo(i), Graphics.FONT_XTINY, maxW);
             dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
             Caratteri.testo(dc, cx, y0 + altVoce * 32 / 100, fontTit, tit, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
             var colSub = ZoneCardio.COLORE_ORO;
@@ -198,16 +219,18 @@ class HomeMenuView extends WatchUi.View {
     }
 
     public function sottotitolo(i as Number) as String {
-        var sub = [_subScheda, SUB_LIBERO, _subPers, _subTabata, _subCollega, _subImpostazioni, _subEmom, _subAmrap] as Array<String>;
+        var sub = [_subScheda, SUB_LIBERO, _subPers, _subTabata, _subCollega, _subImpostazioni, _subEmom, _subAmrap,
+            SUB_CARDIO, SUB_CARDIO, SUB_CARDIO, KcalOggi.totale().toString() + " kcal"] as Array<String>;
         return (i >= 0 && i < sub.size()) ? sub[i] : "";
     }
 
     public function getSelezione() as Number {
-        return _sel;
+        return ORDINE_TONDO[_sel];
     }
 
     public function sposta(delta as Number) as Void {
-        _sel = (_sel + delta + NUM_VOCI) % NUM_VOCI;
+        var n = ORDINE_TONDO.size();
+        _sel = (_sel + delta + n) % n;
         WatchUi.requestUpdate();
     }
 
@@ -231,11 +254,11 @@ class HomeMenuView extends WatchUi.View {
         dc.setColor(ZoneCardio.COLORE_ORO, Graphics.COLOR_TRANSPARENT);
         dc.drawLine((w * 26) / 100, (h * 19) / 100, (w * 74) / 100, (h * 19) / 100);
 
-        var sub = [_subScheda, SUB_LIBERO, _subPers, _subTabata, _subCollega, _subImpostazioni] as Array<String>;
+        var n = ORDINE_TONDO.size();
         var slots = [
-            (_sel + NUM_VOCI - 1) % NUM_VOCI,
-            _sel,
-            (_sel + 1) % NUM_VOCI
+            ORDINE_TONDO[(_sel + n - 1) % n],
+            ORDINE_TONDO[_sel],
+            ORDINE_TONDO[(_sel + 1) % n]
         ] as Array<Number>;
         var ys = [(h * 32) / 100, (h * 53) / 100, (h * 74) / 100];
         var rowH = (h * 20) / 100;
@@ -261,7 +284,7 @@ class HomeMenuView extends WatchUi.View {
             var titAd = adattaTitoloVoce(dc, TelaVenu.maiuscolo(HomeMenuView.titoloVoce(i)), fontBase, maxW - 14);
             var fontTit = titAd[0];
             var testoTitolo = titAd[1];
-            var testoSub = Grafica.troncaTesto(dc, sub[i], Graphics.FONT_XTINY, maxW - 14);
+            var testoSub = Grafica.troncaTesto(dc, sottotitolo(i), Graphics.FONT_XTINY, maxW - 14);
 
             dc.setColor(attivo ? Graphics.COLOR_WHITE : Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
             Caratteri.testo(dc, cx, y - (rowH * 21) / 100, fontTit, testoTitolo, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
@@ -390,6 +413,14 @@ class HomeMenuDelegate extends WatchUi.BehaviorDelegate {
             }
             var amrapView = new ConfigView(CONFIG_AMRAP);
             WatchUi.pushView(amrapView, new ConfigDelegate(amrapView), WatchUi.SLIDE_LEFT);
+        } else if (sel == HomeMenuView.VOCE_BICI || sel == HomeMenuView.VOCE_CORSA || sel == HomeMenuView.VOCE_CAMMINATA) {
+            // Solo nel menu tondo: il Venu non ha queste voci.
+            var tipoCardio = (sel == HomeMenuView.VOCE_BICI) ? CONFIG_BICI
+                : ((sel == HomeMenuView.VOCE_CORSA) ? CONFIG_CORSA : CONFIG_CAMMINATA);
+            var cardioView = new ConfigView(tipoCardio);
+            WatchUi.pushView(cardioView, new ConfigDelegate(cardioView), WatchUi.SLIDE_LEFT);
+        } else if (sel == HomeMenuView.VOCE_OGGI) {
+            WatchUi.pushView(new OggiView(), new OggiDelegate(), WatchUi.SLIDE_LEFT);
         } else if (sel == HomeMenuView.VOCE_COLLEGA) {
             var colView = new CollegaView();
             WatchUi.pushView(colView, new CollegaDelegate(colView), WatchUi.SLIDE_LEFT);

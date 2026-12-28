@@ -16,7 +16,7 @@ module ContoVenu {
 
     //! Disegna il 3-2-1 a tutto schermo se attivo; restituisce false e libera la cache altrimenti.
     public function disegna(dc as Dc, s as SessioneAllenamento, oraMs as Long) as Boolean {
-        var v = Conto.vista(s.getMotore(), oraMs, Archivio.leggiAvviso321());
+        var v = Conto.vista(s.getMotore(), oraMs, Archivio.avviso321Effettivo());
         if (v == null) {
             libera();
             return false;

@@ -240,7 +240,7 @@ object LogicaDoveSono {
 
 private val DESCRIZIONE_STATO = mapOf(StatoVoce.FATTA to "fatto", StatoVoce.IN_CORSO to "in corso", StatoVoce.DA_FARE to "da fare")
 
-private const val LISTA_ALTO = 62f
+private const val LISTA_ALTO = 64f
 
 /** Calcolo puro di righe, posizioni e larghezza massima del percorso (senza Android). */
 object LogicaPercorso {
@@ -281,7 +281,7 @@ object LogicaPercorso {
 
     fun meta(posti: List<Posto>, i: Int): Float {
         val p = posti.getOrNull(i) ?: return 0f
-        return maxOf(0f, p.centro - (212f - LISTA_ALTO))
+        return maxOf(0f, p.centro - (227f - LISTA_ALTO))
     }
 
     fun largo(yVideo: Float, cap: Float): Float {
@@ -316,7 +316,7 @@ fun PaginaDoveSono(
     } else {
         dati.testoFondo?.uppercase()
     }
-    val fine = if (s.inPausa) 330f else 392f
+    val fine = if (s.inPausa) 330f else 390f
     val contenuto = if (dati.voci.isEmpty()) {
         listOfNotNull(dati.titolo, dati.sottotitolo).joinToString(", ")
     } else {
@@ -342,12 +342,12 @@ fun PaginaDoveSono(
         }
 
         Disegno(descrizione) {
-            testata(s, ora, testa)
+            testata(s, ora, testa, cy = 38f)
             if (dati.voci.isEmpty()) {
-                lbl(dati.intestazione, 227f, 47f, 21f, TC.ARANCIO, wmax = 260f)
-                nome(dati.titolo, 227f, 200f, 36f, 340f, TC.NUMERI)
-                dati.sottotitolo?.let { lbl(it.uppercase(), 227f, 252f, 22f, TC.ARANCIO, wmax = 340f) }
-                if (fondo != null) lbl(fondo, 227f, 408f, 18f, if (dati.ultimoEsercizio) TC.ARANCIO else TC.ORAC, wmax = 270f)
+                lbl(dati.intestazione, 227f, 68f, 21f, TC.ARANCIO, wmax = 260f)
+                nome(dati.titolo, 227f, 206f, 36f, 340f, TC.NUMERI)
+                dati.sottotitolo?.let { lbl(it.uppercase(), 227f, 258f, 22f, TC.ARANCIO, wmax = 340f) }
+                if (fondo != null) lbl(fondo, 227f, 412f, 18f, if (dati.ultimoEsercizio) TC.ARANCIO else TC.ORAC, wmax = 225f)
             }
         }
 

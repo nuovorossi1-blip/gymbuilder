@@ -413,9 +413,7 @@ module VenuX1 {
         var z = s.getZonaAttuale();
         var conZona = hr != null && z >= 1 && z <= 5;
         TelaVenu.numi(dc, TelaVenu.ICONA_CUORE, numero(hr), 224, 103, 68);
-        var fcMax = s.getFcMax();
-        TelaVenu.barraPiena(dc, 32, 416, 155, 178, (hr != null && fcMax > 0) ? hr.toFloat() / fcMax : 0.0f,
-            (conZona ? TelaVenu.ZONE[z - 1] : TelaVenu.LINEA) as Number);
+        TelaVenu.riga(dc, 75, 373, 166);
         TelaVenu.etichetta(dc, "MEDIA", 128, 214, 30);
         TelaVenu.num(dc, numero(s.getBattitoMedio()), 128, 267, 58, TelaVenu.NUMERI, null, 180);
         TelaVenu.rigaV(dc, 224, 198, 303);

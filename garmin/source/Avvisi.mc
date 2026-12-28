@@ -108,6 +108,11 @@ module Avvisi {
         suona(Attention.TONE_ALARM);
     }
 
+    //! Obiettivo cardio raggiunto: una sola vibrazione di fine recupero, nessun suono.
+    public function obiettivoRaggiunto() as Void {
+        vibraFine();
+    }
+
     function vibraFine() as Void {
         var passi = fineRecuperoProfilo();
         var profili = [] as Array<Attention.VibeProfile>;

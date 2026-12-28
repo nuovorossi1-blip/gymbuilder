@@ -3,10 +3,11 @@ import Toybox.Lang;
 import Toybox.System;
 import Toybox.WatchUi;
 
-//! Schermata Impostazioni dal menu iniziale: Suono, Vibrazione e Avviso serie (si'/no).
+//! Schermata Impostazioni dal menu iniziale: Vibrazione, Suono, Avviso 3-2-1 e Avviso serie (si'/no),
+//! come sul Galaxy Watch. Sui tondi 3 righe alla volta, la scelta al centro.
 //! SU/GIU seleziona la voce, START cambia subito e salva (Storage + Properties), BACK torna al menu.
 class ImpostazioniView extends WatchUi.View {
-    private static const NUM_VOCI = 3;
+    private static const NUM_VOCI = 4;
     private var _sel as Number;
     private var _scorri as Scorrimento = new Scorrimento();
 
@@ -59,18 +60,16 @@ class ImpostazioniView extends WatchUi.View {
         var altVoce = VenuX1.py(dc, 17);
         _scorri.impostaLimiti(NUM_VOCI * altVoce, yFine - yLista);
         var pos = _scorri.posizione.toNumber();
-        var nomi = ["Suono", "Vibrazione", "Avviso serie"] as Array<String>;
-        var stati = [Archivio.leggiSuonoAttivo(), Archivio.leggiVibrazioneAttiva(), Archivio.leggiAvvisoSerie()] as Array<Boolean>;
-
         dc.setClip(0, yLista, w, yFine - yLista);
         for (var i = 0; i < NUM_VOCI; i++) {
             var y0 = yLista + i * altVoce - pos;
             if (y0 + altVoce < yLista || y0 > yFine) { continue; }
             var yc = y0 + altVoce / 2;
             dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-            Caratteri.testo(dc, VenuX1.px(dc, 8), yc, Graphics.FONT_SMALL, nomi[i], Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
-            dc.setColor(stati[i] ? ZoneCardio.COLORE_Z3 : Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-            Caratteri.testo(dc, VenuX1.px(dc, 92), yc, Graphics.FONT_SMALL, stati[i] ? "SI'" : "NO", Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+            Caratteri.testo(dc, VenuX1.px(dc, 8), yc, Graphics.FONT_SMALL, nomeVoce(i), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+            var attivo = statoVoce(i);
+            dc.setColor(attivo ? ZoneCardio.COLORE_Z3 : Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+            Caratteri.testo(dc, VenuX1.px(dc, 92), yc, Graphics.FONT_SMALL, attivo ? "SI'" : "NO",Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
             if (i < NUM_VOCI - 1) {
                 VenuX1.lineaOro(dc, VenuX1.px(dc, 6), y0 + altVoce, VenuX1.px(dc, 88));
             }
@@ -89,18 +88,51 @@ class ImpostazioniView extends WatchUi.View {
 
     public function alternaSelezionata() as Void {
         if (_sel == 0) {
-            Archivio.salvaSuonoAttivo(!Archivio.leggiSuonoAttivo());
-        } else if (_sel == 1) {
             Archivio.salvaVibrazioneAttiva(!Archivio.leggiVibrazioneAttiva());
+        } else if (_sel == 1) {
+            Archivio.salvaSuonoAttivo(!Archivio.leggiSuonoAttivo());
+        } else if (_sel == 2) {
+            // Come sul Galaxy: a vibrazione spenta la voce non e' abilitata.
+            if (!Archivio.leggiVibrazioneAttiva()) { return; }
+            Archivio.salvaAvviso321(!Archivio.leggiAvviso321());
         } else {
             Archivio.salvaAvvisoSerie(!Archivio.leggiAvvisoSerie());
         }
         WatchUi.requestUpdate();
     }
 
+    public static function nomeVoce(indice as Number) as String {
+        var nomi = ["Vibrazione", "Suono", "Avviso 3-2-1", "Avviso serie"] as Array<String>;
+        return nomi[indice];
+    }
+
+    //! Valore mostrato: "Avviso 3-2-1" risulta "no" a vibrazione spenta (il valore salvato resta).
+    public static function statoVoce(indice as Number) as Boolean {
+        if (indice == 0) { return Archivio.leggiVibrazioneAttiva(); }
+        if (indice == 1) { return Archivio.leggiSuonoAttivo(); }
+        if (indice == 2) { return Archivio.leggiVibrazioneAttiva() && Archivio.leggiAvviso321(); }
+        return Archivio.leggiAvvisoSerie();
+    }
+
     public static function testoVoce(indice as Number, attivo as Boolean) as String {
-        var nome = (indice == 0) ? "Suono" : ((indice == 1) ? "Vibrazione" : "Avviso serie");
-        return nome + ": " + (attivo ? "si'" : "no");
+        return nomeVoce(indice) + ": " + (attivo ? "si'" : "no");
+    }
+
+    //! Larghezza della riga tonda centrata in y.
+    public static function larghezzaRiga(w as Number, h as Number, y as Number) as Number {
+        return Grafica.larghezzaCorda(w, h, y, (w >= 240) ? 18 : 14);
+    }
+
+    //! Se nome e valore si toccherebbero si scende a un carattere piu' piccolo.
+    public static function fontRiga(dc as Dc, nome as String, valore as String, maxW as Number) as Graphics.FontType {
+        var font = (dc.getWidth() >= 240) ? Graphics.FONT_SMALL : Graphics.FONT_TINY;
+        if (Caratteri.larghezza(dc, nome, font) + Caratteri.larghezza(dc, valore, font) + 32 > maxW) {
+            font = Graphics.FONT_TINY;
+        }
+        if (Caratteri.larghezza(dc, nome, font) + Caratteri.larghezza(dc, valore, font) + 32 > maxW) {
+            font = Graphics.FONT_XTINY;
+        }
+        return font;
     }
 
     public static function sottotitoloMenu(suono as Boolean, vibrazione as Boolean) as String {
@@ -128,19 +160,16 @@ class ImpostazioniView extends WatchUi.View {
         Caratteri.testo(dc, cx, (h * 13) / 100, Graphics.FONT_XTINY, "IMPOSTAZIONI", Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.drawLine((w * 24) / 100, (h * 20) / 100, (w * 76) / 100, (h * 20) / 100);
 
-        var suono = Archivio.leggiSuonoAttivo();
-        var vibr = Archivio.leggiVibrazioneAttiva();
-        var nomi = ["Suono", "Vibrazione", "Avviso serie"] as Array<String>;
-        var stati = [suono, vibr, Archivio.leggiAvvisoSerie()] as Array<Boolean>;
-        var ys = [(h * 34) / 100, (h * 54) / 100, (h * 74) / 100] as Array<Number>;
+        // Finestra di 3 righe come nel menu: precedente, scelta al centro, successiva.
+        var ys = [(h * 32) / 100, (h * 53) / 100, (h * 74) / 100] as Array<Number>;
         var rowH = (h * 17) / 100;
-        var fontRiga = (w >= 240) ? Graphics.FONT_SMALL : Graphics.FONT_TINY;
 
-        for (var i = 0; i < NUM_VOCI; i++) {
-            var y = ys[i];
-            var maxW = Grafica.larghezzaCorda(w, h, y, (w >= 240) ? 18 : 14);
-            var sel = (i == _sel);
-            var attivo = stati[i];
+        for (var s = 0; s < 3; s++) {
+            var i = (_sel + s - 1 + NUM_VOCI) % NUM_VOCI;
+            var y = ys[s];
+            var maxW = larghezzaRiga(w, h, y);
+            var sel = (s == 1);
+            var attivo = statoVoce(i);
             var bx = cx - (maxW / 2);
             var by = y - (rowH / 2);
 
@@ -158,13 +187,10 @@ class ImpostazioniView extends WatchUi.View {
 
             var valStr = attivo ? "si'" : "no";
             var colVal = attivo ? ZoneCardio.COLORE_Z3 : Graphics.COLOR_LT_GRAY;
-            // "Avviso serie" e' lunga: se toccherebbe il valore si usa il carattere piu' piccolo.
-            var font = fontRiga;
-            if (i == 2 && Caratteri.larghezza(dc, nomi[i], font) + Caratteri.larghezza(dc, valStr, font) + 32 > maxW) {
-                font = Graphics.FONT_TINY;
-            }
+            var nome = nomeVoce(i);
+            var font = fontRiga(dc, nome, valStr, maxW);
             dc.setColor(sel ? Graphics.COLOR_WHITE : Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-            Caratteri.testo(dc, bx + 12, y, font, nomi[i], Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+            Caratteri.testo(dc, bx + 12, y, font, nome,Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
             dc.setColor(colVal, Graphics.COLOR_TRANSPARENT);
             Caratteri.testo(dc, bx + maxW - 12, y, font, valStr, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
         }

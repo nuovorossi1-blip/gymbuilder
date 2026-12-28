@@ -329,9 +329,11 @@ class AllenamentoView extends WatchUi.View {
             disegnaPaginaRiepilogo(dc, w, h, motore, oraMs);
         } else if (tipo == TIPO_DOVE_SONO) {
             disegnaPaginaDoveSono(dc, w, h, motore);
+        } else if (tipo == TIPO_CARDIO) {
+            disegnaPaginaCardio(dc, w, h, oraMs);
         } else {
             var pagine = _sessione.getPagine();
-            var campi = (pagina < pagine.size()) ? pagine[pagina] : pagine[0];
+            var campi = pagine[_sessione.getPaginaScelta()];
             // Niente variabili locali nuove qui: onUpdate e' al limite della pila nei test (21/12/2026).
             campi = PagineOrologio.campiEffettivi(campi);
             Caratteri.impostaRiquadri(campi.size());
@@ -340,6 +342,42 @@ class AllenamentoView extends WatchUi.View {
         }
 
         Grafica.disegnaIndicatoriPagina(dc, w, h, pagina, _sessione.numeroPagine());
+    }
+
+    //! Schermata cardio per i tondi senza grafica MIP: righe centrate e anello sul bordo.
+    private function disegnaPaginaCardio(dc as Dc, w as Number, h as Number, oraMs as Long) as Void {
+        var v = _sessione.vistaCardio(oraMs);
+        var c = _sessione.getScheda().cardio as ConfigCardio;
+        var cx = w / 2;
+        var col = v[3] ? 0x00FF00 : 0xFFAA00;
+        var j = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
+        var spesso = (w * 2) / 100;
+        dc.setPenWidth(spesso);
+        dc.setColor(0x555555, Graphics.COLOR_TRANSPARENT);
+        dc.drawCircle(cx, h / 2, cx - spesso);
+        var gradi = (v[2] * 360.0f).toNumber();
+        if (gradi >= 360) {
+            dc.setColor(col, Graphics.COLOR_TRANSPARENT);
+            dc.drawCircle(cx, h / 2, cx - spesso);
+        } else if (gradi > 0) {
+            dc.setColor(col, Graphics.COLOR_TRANSPARENT);
+            dc.drawArc(cx, h / 2, cx - spesso, Graphics.ARC_CLOCKWISE, 90, (450 - gradi) % 360);
+        }
+        dc.setPenWidth(1);
+        dc.setColor(0xAAAAAA, Graphics.COLOR_TRANSPARENT);
+        Grafica.scrivi(dc, cx, (h * 13) / 100, Graphics.FONT_XTINY,
+            _sessione.getMotore().isInPausa() ? "IN PAUSA" : TelaVenu.maiuscolo(c.nome()), j);
+        dc.setColor(col, Graphics.COLOR_TRANSPARENT);
+        Grafica.scrivi(dc, cx, (h * 23) / 100, Graphics.FONT_XTINY, v[0], j);
+        Grafica.scrivi(dc, cx, (h * 38) / 100, Graphics.FONT_NUMBER_MEDIUM, v[1], j);
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        var bpm = _sessione.getBattitoAttuale();
+        var kcal = _sessione.getCalorieAttive();
+        Grafica.scrivi(dc, cx, (h * 56) / 100, Graphics.FONT_XTINY,
+            ((bpm != null) ? bpm.toString() : "--") + " bpm  " + ((kcal != null) ? kcal.toString() : "--") + " kcal", j);
+        Grafica.scrivi(dc, cx, (h * 68) / 100, Graphics.FONT_TINY, Cardio.distanzaTesto(_sessione.getDistanzaCardioM()) + " km", j);
+        Grafica.scrivi(dc, cx, (h * 80) / 100, Graphics.FONT_TINY,
+            Cardio.velocitaTesto(_sessione.getVelocitaCardio(oraMs), c.attivita) + (c.attivita.equals("bici") ? " km/h" : " min/km"), j);
     }
 
     public function onHide() as Void {

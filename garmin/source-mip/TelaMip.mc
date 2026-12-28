@@ -65,6 +65,20 @@ module TelaMip {
         lblPx(dc, b, x + wa, cyPx, c, colB, Grafica.ALLINEA_SX);
     }
 
+    //! Larghezza utile (unita' 454) con margine 8 dentro il cerchio di centro (227, 227) e [raggio].
+    public function corda(cx as Numeric, cy as Numeric, alto as Numeric, raggio as Numeric) as Float {
+        var dy = cy.toFloat() - 227.0f;
+        if (dy < 0.0f) { dy = -dy; }
+        var d = dy + alto.toFloat() / 2.0f;
+        var r = raggio.toFloat();
+        var s = r * r - d * d;
+        var mezza = (s > 0.0f) ? Math.sqrt(s).toFloat() : 0.0f;
+        var dx = cx.toFloat() - 227.0f;
+        if (dx < 0.0f) { dx = -dx; }
+        var w = 2.0f * (mezza - 8.0f - dx);
+        return (w > 0.0f) ? w : 0.0f;
+    }
+
     //! Ora in alto al centro; in pausa "PAUSA" arancio, altrimenti [sostituto] in [coloreSostituto] se non null.
     public function ora(dc as Dc, pausa as Boolean, sostituto as String?, cy as Numeric, coloreSostituto as Number) as Void {
         var t = pausa ? "PAUSA" : (sostituto != null ? sostituto as String : Grafica.oraRealeTesto());
@@ -566,7 +580,7 @@ module TelaMip {
         }
     }
 
-    //! Cartello nuovo esercizio centrato su y 233.
+    //! Cartello nuovo esercizio centrato su y 242.
     public function cartello(dc as Dc, intestazione as String, nome as String, dettaglio as String) as Void {
         var parole = TelaVenu.dividiParole(nome);
         var maxW = u(dc, 363);
@@ -603,7 +617,7 @@ module TelaMip {
         var hTot = hInt + (hNome > 0 ? gap30 + hNome : 0) + (hDett > 0 ? gap30 + hDett : 0);
 
         var cxPx = u(dc, 227);
-        var y = u(dc, 233) - hTot / 2;
+        var y = u(dc, 242) - hTot / 2;
         lblPx(dc, intestazione, cxPx, y + hInt / 2, cInt, GRIGIO, Grafica.ALLINEA_CENTRO);
         y += hInt;
         if (cNome != null && righe != null && nRighe > 0) {

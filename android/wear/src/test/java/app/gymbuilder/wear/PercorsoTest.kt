@@ -60,7 +60,7 @@ class PercorsoTest {
         }
         assertEquals(0f, LogicaPercorso.meta(posti, 0))
         assertEquals(0f, LogicaPercorso.meta(posti, 1))
-        assertEquals(17f, LogicaPercorso.meta(posti, 2))
+        assertEquals(4f, LogicaPercorso.meta(posti, 2))
     }
 
     @Test fun largoEntroLimitiECerchio217() {

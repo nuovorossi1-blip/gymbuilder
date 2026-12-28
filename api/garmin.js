@@ -241,10 +241,67 @@ function datiOrologioDaNote(notes) {
     const d = JSON.parse(notes.slice(jsonStart, end))
     if (!d || typeof d !== 'object' || typeof d.id !== 'string') return null
     const num = (v) => (typeof v === 'number' ? v : 0)
-    return { durataSec: num(d.durataSec), serieFatte: num(d.serieFatte), serieTotali: num(d.serieTotali) }
+    const calorieTotali =
+      typeof d.calorieTotali === 'number' && Number.isFinite(d.calorieTotali) ? d.calorieTotali : null
+    return {
+      id: d.id,
+      durataSec: num(d.durataSec),
+      serieFatte: num(d.serieFatte),
+      serieTotali: num(d.serieTotali),
+      calorieTotali,
+    }
   } catch {
     return null
   }
+}
+
+const FINESTRA_KCAL_PASSATO_MS = 36 * 60 * 60 * 1000
+const FINESTRA_KCAL_FUTURO_MS = 5 * 60 * 1000
+const MAX_KCAL_RECENTI = 20
+
+/** Calorie totali degli allenamenti dall'orologio terminati nelle ultime 36 ore, dal piu' recente, senza doppioni. */
+export function kcalRecentiOrologio(storico, oraMs) {
+  if (!Array.isArray(storico) || typeof oraMs !== 'number' || !Number.isFinite(oraMs)) return []
+  const minMs = oraMs - FINESTRA_KCAL_PASSATO_MS
+  const maxMs = oraMs + FINESTRA_KCAL_FUTURO_MS
+  const candidati = []
+
+  for (const w of storico) {
+    if (!w || typeof w !== 'object') continue
+    const inizioMs =
+      w.completed_at instanceof Date
+        ? w.completed_at.getTime()
+        : typeof w.completed_at === 'string' && w.completed_at.trim() !== ''
+          ? Date.parse(w.completed_at)
+          : NaN
+    if (!Number.isFinite(inizioMs)) continue
+
+    const durRaw = numeroFinito(w.duration_sec)
+    const durSec = durRaw !== null && durRaw > 0 ? durRaw : 0
+    const fineMs = inizioMs + durSec * 1000
+    if (fineMs < minMs || fineMs > maxMs) continue
+
+    const d = datiOrologioDaNote(w.notes)
+    if (!d) continue
+    const id = d.id.trim()
+    if (!id) continue
+    if (d.calorieTotali === null || !(d.calorieTotali > 0)) continue
+    const k = Math.round(d.calorieTotali)
+    if (!(k > 0)) continue
+
+    candidati.push({ id, f: Math.floor(fineMs / 1000), k, fineMs })
+  }
+
+  candidati.sort((a, b) => b.fineMs - a.fineMs)
+  const out = []
+  const visti = new Set()
+  for (const item of candidati) {
+    if (visti.has(item.id)) continue
+    visti.add(item.id)
+    out.push({ id: item.id, f: item.f, k: item.k })
+    if (out.length >= MAX_KCAL_RECENTI) break
+  }
+  return out
 }
 
 /** Nome della scheda per il confronto con lo storico. */
@@ -731,7 +788,15 @@ export function costruisciNotaStorico(r, profilo) {
   const inizioMsNum = numeroFinito(r.inizioMs)
   const inizioMsValido = inizioMsNum && inizioMsNum > 1_000_000_000_000 ? Math.round(inizioMsNum) : null
 
+  const distanzaValida =
+    typeof r?.distanzaM === 'number' &&
+    Number.isFinite(r.distanzaM) &&
+    r.distanzaM >= 0 &&
+    r.distanzaM <= 1_000_000
+  const distanza = distanzaValida ? `${(r.distanzaM / 1000).toFixed(2).replace('.', ',')} km` : ''
+
   const parti = [
+    distanza,
     battitoMedio && battitoMedio > 0 ? `battito medio ${Math.round(battitoMedio)}` : '',
     battitoMax && battitoMax > 0 ? `max ${Math.round(battitoMax)}` : '',
     calAtt !== null ? `${calAtt} kcal attive` : '',
@@ -888,7 +953,7 @@ function creaSupabaseStore({ url, serviceRole, fetchImpl }) {
         rest(`coach_plans?select=id,version,plan,next_index&user_id=eq.${u}&status=eq.attivo&order=created_at.desc&limit=1`),
         rest(`training_programs?select=id,name,week,active&user_id=eq.${u}&active=eq.true&order=updated_at.desc,created_at.desc&limit=1`).catch(() => []),
         rest(`saved_workouts?select=id,name,mode,blocks,favorite,origine,generation_config,created_at&user_id=eq.${u}&order=favorite.desc,created_at.desc&limit=12`),
-        rest(`completed_workouts?select=name,notes,blocks&user_id=eq.${u}&order=completed_at.desc&limit=100`).catch(() => []),
+        rest(`completed_workouts?select=name,notes,blocks,completed_at,duration_sec&user_id=eq.${u}&order=completed_at.desc&limit=100`).catch(() => []),
         rest(`profiles?select=age,weight_kg,height_cm,sex&user_id=eq.${u}&limit=1`).catch(() => []),
         rest(`client_folder?select=data&user_id=eq.${u}&limit=1`).catch(() => []),
       ])
@@ -1156,6 +1221,8 @@ export function createGarminHandler(opzioni = {}) {
           schedaTitolo,
           profilo,
           pagine: paginePerOrologio(dati.cartella?.orologio?.pagine),
+          oraSec: Math.floor(oraMs / 1000),
+          kcalOggi: kcalRecentiOrologio(dati.storico, oraMs),
           sedute,
         })
       }

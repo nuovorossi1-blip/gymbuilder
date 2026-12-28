@@ -273,17 +273,17 @@ fun SchermataRecupero(s: Stato) {
         modifier = saltaDoppio,
         disegna = {
             anello(frazione, colore)
-            if (s.inPausa) testata(s, ora, null, 44f, 24f) else lbl("RECUPERO", 227f, 44f, 24f, TC.AZZURRO)
-            nome(nome, 227f, 76f, 24f, 300f, scarto = 3f)
-            num(tempo, 227f, 137f, 66f, colore, fisso = true)
-            if (!s.senzaTotali) barraSerie(38f, 416f, 185f, 205f, s.serieEsercizio, LogicaTela.serieFatteBarra(s.serieSegnate, s.indiceEsercizio))
-            lbl(if (s.aTempo) "GIRO" else "SERIE", 130f, 238f, 28f, col = TC.ETICHETTA)
-            num(serie, 130f, 287f, 52f, wmax = 160f)
-            rigaV(227f, 225f, 315f)
-            lbl("RIPETIZIONI", 324f, 238f, 28f, col = TC.ETICHETTA, wmax = 185f)
-            num(rip, 324f, 287f, 52f, wmax = 160f)
-            if (kg != null) num(kg, 150f, 356f, 40f, TC.PESO, "KG", wmax = 150f)
-            numIcona(Icona.CUORE, bpm, 304f, 356f, 40f, wmax = 150f)
+            if (s.inPausa) testata(s, ora, null, 58f, 24f) else lbl("RECUPERO", 227f, 58f, 24f, TC.AZZURRO)
+            nome(nome, 227f, 90f, 24f, 290f, scarto = 3f)
+            num(tempo, 227f, 151f, 66f, colore, fisso = true)
+            if (!s.senzaTotali) barraSerie(38f, 416f, 199f, 219f, s.serieEsercizio, LogicaTela.serieFatteBarra(s.serieSegnate, s.indiceEsercizio))
+            lbl(if (s.aTempo) "GIRO" else "SERIE", 130f, 252f, 28f, col = TC.ETICHETTA)
+            num(serie, 130f, 301f, 52f, wmax = 160f)
+            rigaV(227f, 239f, 329f)
+            lbl("RIPETIZIONI", 324f, 252f, 28f, col = TC.ETICHETTA, wmax = 185f)
+            num(rip, 324f, 301f, 52f, wmax = 160f)
+            if (kg != null) num(kg, 156f, 370f, 40f, TC.PESO, "KG", wmax = 115f)
+            numIcona(Icona.CUORE, bpm, 298f, 370f, 40f, wmax = 115f)
         },
     )
 }
@@ -307,20 +307,20 @@ fun SchermataRiposo(s: Stato) {
         "Recupero $tempo, prossimo esercizio $nome, serie $serie, ripetizioni $rip, peso ${kg ?: "--"} kg, battito $bpm. Doppio tocco per iniziare",
         modifier = inizia,
         disegna = {
-            testata(s, ora, null, 24f, 24f)
-            nome("RECUPERO", 227f, 53f, 28f, 230f, TC.AZZURRO)
-            num(tempo, 227f, 99f, 45f, fisso = true)
-            lbl("PROSSIMO ESERCIZIO", 227f, 138f, 26.7f, TC.ETICHETTA)
+            testata(s, ora, null, 32f, 24f)
+            nome("RECUPERO", 227f, 60f, 28f, 230f, TC.AZZURRO)
+            num(tempo, 227f, 104f, 45f, fisso = true)
+            lbl("PROSSIMO ESERCIZIO", 227f, 142f, 26.7f, TC.ETICHETTA)
             nomeProssimo(nome, 227f)
             indicatore()
-            lbl("SERIE", 122f, 249f, 28f, col = TC.ETICHETTA)
-            num(serie, 122f, 299f, 55f, wmax = 160f)
-            rigaV(227f, 240f, 328f)
-            lbl("RIPETIZIONI", 322f, 249f, 28f, col = TC.ETICHETTA, wmax = 185f)
-            num(rip, 322f, 299f, 55f, wmax = 176f)
-            if (kg != null) num(kg, 150f, 361f, 36f, TC.PESO, "KG")
-            numIcona(Icona.CUORE, bpm, 310f, 361f, 36f)
-            lbl("o doppio tocco", 227f, 415f, 21f, TC.ORAC)
+            lbl("SERIE", 122f, 252f, 28f, col = TC.ETICHETTA)
+            num(serie, 122f, 301f, 55f, wmax = 160f)
+            rigaV(227f, 243f, 330f)
+            lbl("RIPETIZIONI", 322f, 252f, 28f, col = TC.ETICHETTA, wmax = 185f)
+            num(rip, 322f, 301f, 55f, wmax = 176f)
+            if (kg != null) num(kg, 150f, 363f, 36f, TC.PESO, "KG")
+            numIcona(Icona.CUORE, bpm, 310f, 363f, 36f)
+            lbl("o doppio tocco", 227f, 416f, 21f, TC.ORAC)
         },
     )
 }
@@ -368,19 +368,21 @@ fun SchermataLavoro(s: Stato) {
         s.recuperoPrevistoSec > 0 && (s.senzaTotali || s.serie < s.serieEsercizio) -> "POI RECUPERO ${s.recuperoPrevistoSec} S"
         else -> null
     }
-    val wmaxPoi = if (amrap) 330f else 300f
+    val wmaxPoi = 252f
     SchermataTela("$nome, $tempo, $descValore, battito $bpm${poi?.let { ", $it" } ?: ""}", disegna = {
         anello(frazione, colore)
-        testata(s, ora, null, 28f, 24f)
-        nome(nome, 227f, 60f, 22f, 225f)
-        if (amrap) num(tempo, 227f, 154f, 90f, colore, wmax = 330f, fisso = true)
-        else num(tempo, 227f, 140f, 84f, colore, fisso = true)
-        if (!s.senzaTotali && !amrap) barraSerie(46f, 408f, 204f, 224f, s.serieEsercizio, LogicaTela.serieFatteBarra(s.serieSegnate, s.indiceEsercizio))
-        lbl(etichetta, 129.5f, 254f, 28f, col = TC.ETICHETTA)
-        num(valore, 129.5f, 304f, 50f, wmax = 160f)
-        rigaV(227f, 242f, 336f)
-        lbl("BATTITO", 324.5f, 254f, 28f, col = TC.ETICHETTA)
-        numIcona(Icona.CUORE, bpm, 324.5f, 304f, 46f)
-        if (poi != null) lbl(poi, 227f, 366f, 24f, wmax = wmaxPoi)
+        testata(s, ora, null, 50f, 24f)
+        nome(nome, 227f, 82f, 22f, 225f)
+        if (amrap) num(tempo, 227f, 168f, 90f, colore, wmax = 330f, fisso = true)
+        else num(tempo, 227f, 156f, 84f, colore, fisso = true)
+        if (!s.senzaTotali && !amrap) barraSerie(46f, 408f, 218f, 238f, s.serieEsercizio, LogicaTela.serieFatteBarra(s.serieSegnate, s.indiceEsercizio))
+        // In pausa il blocco resta piu' in alto: sotto c'e' il pulsante Riprendi.
+        val su = if (s.inPausa) 12f else 0f
+        lbl(etichetta, 129.5f, 266f - su, 28f, col = TC.ETICHETTA)
+        num(valore, 129.5f, 316f - su, 50f, wmax = 160f)
+        rigaV(227f, 254f - su, 342f - su)
+        lbl("BATTITO", 324.5f, 266f - su, 28f, col = TC.ETICHETTA)
+        numIcona(Icona.CUORE, bpm, 324.5f, 316f - su, 46f)
+        if (poi != null) lbl(poi, 227f, 384f, 24f, wmax = wmaxPoi)
     })
 }

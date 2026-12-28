@@ -10,6 +10,7 @@ import Toybox.WatchUi;
 module Archivio {
     const KEY_PERSONALIZZATO = "gb_cfg_pers";
     const KEY_TABATA = "gb_cfg_tabata";
+    const KEY_CARDIO_PREFIX = "gb_cardio_";
     const KEY_MIN_EMOM = "gb_min_emom";
     const KEY_MIN_AMRAP = "gb_min_amrap";
     const KEY_CODA_RISULTATI = "gb_coda_ris";
@@ -290,6 +291,44 @@ module Archivio {
 
     public function salvaAvviso321(attivo as Boolean) as Void {
         Storage.setValue(KEY_AVVISO_321, attivo);
+    }
+
+    //! Come sul Galaxy (conto && vib): a vibrazione spenta niente 3-2-1. Il valore salvato resta.
+    public function avviso321Effettivo() as Boolean {
+        return leggiVibrazioneAttiva() && leggiAvviso321();
+    }
+
+    // ---------- Cardio: una chiave per sport ----------
+
+    public function caricaCardio(attivita as String) as ConfigCardio {
+        var c = new ConfigCardio(attivita);
+        var raw = Storage.getValue(KEY_CARDIO_PREFIX + attivita);
+        if (raw instanceof Dictionary) {
+            var d = raw as Dictionary;
+            c.alChiuso = leggiBool(d, "alChiuso", false);
+            c.obiettivo = leggiStringa(d, "obiettivo", "tempo");
+            c.minuti = leggiNumero(d, "minuti", 30);
+            c.kcal = leggiNumero(d, "kcal", 300);
+            c.mezziKm = leggiNumero(d, "mezziKm", 6);
+            c.lavoroSec = leggiNumero(d, "lavoroSec", 20);
+            c.recuperoSec = leggiNumero(d, "recuperoSec", 10);
+            c.giri = leggiNumero(d, "giri", 8);
+        }
+        return c.normalizza();
+    }
+
+    public function salvaCardio(cfg as ConfigCardio) as Void {
+        var c = cfg.normalizza();
+        Storage.setValue(KEY_CARDIO_PREFIX + c.attivita, {
+            "alChiuso" => c.alChiuso,
+            "obiettivo" => c.obiettivo,
+            "minuti" => c.minuti,
+            "kcal" => c.kcal,
+            "mezziKm" => c.mezziKm,
+            "lavoroSec" => c.lavoroSec,
+            "recuperoSec" => c.recuperoSec,
+            "giri" => c.giri
+        });
     }
 
     //! Promemoria "Serie finita?" nelle serie a ripetizioni (predefinito si').

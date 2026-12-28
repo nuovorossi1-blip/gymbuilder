@@ -150,7 +150,7 @@ fun CartelloEsercizio(s: Stato, onChiudi: () -> Unit) {
         "$intestazione, $nome, $dettaglio",
         Modifier.fillMaxSize().background(Color.Black).clickable(onClick = onChiudi),
     ) {
-        lbl(ora, 227f, 24f, 24f, TC.ORAC)
+        lbl(ora, 227f, 38f, 24f, TC.ORAC)
         cartello(intestazione, nome, dettaglio)
     }
 }

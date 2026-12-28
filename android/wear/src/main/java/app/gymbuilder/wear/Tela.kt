@@ -37,6 +37,7 @@ import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /** Calcoli della tela senza Android (testabili in JVM). */
 object LogicaTela {
@@ -87,6 +88,13 @@ object LogicaTela {
         }
         if (riga.isNotEmpty()) righe.add(riga)
         return if (righe.size <= 3) righe else null
+    }
+
+    /** Larghezza massima di un testo centrato in [cx], alto [alto], che resta nel cerchio di centro (227, 227). */
+    fun corda(cx: Float, cy: Float, alto: Float, raggio: Float = 227f, margine: Float = 8f): Float {
+        val d = abs(cy - 227f) + alto / 2f
+        val mezza = sqrt(max(0f, raggio * raggio - d * d))
+        return max(0f, 2f * (mezza - margine - abs(cx - 227f)))
     }
 }
 
@@ -184,8 +192,12 @@ class Tela(context: Context) {
 
     lateinit var canvas: android.graphics.Canvas
     var limiteY = Float.MAX_VALUE
+    var raggio = 227f
 
     private fun nascosto(cy: Float) = cy > limiteY
+
+    private fun limite(cx: Float, cy: Float, alto: Float, wmax: Float): Float =
+        if (raggio == Float.MAX_VALUE) wmax else min(wmax, LogicaTela.corda(cx, cy, alto, raggio))
 
     // ---- testo ----
 
@@ -200,11 +212,12 @@ class Tela(context: Context) {
     /** Etichetta Roboto: [dim] e' il corpo, [cy] il centro delle maiuscole. */
     fun lbl(t: String, cx: Float, cy: Float, dim: Float, col: Int = TC.ETIC, al: Allinea = Allinea.CENTRO, wmax: Float = Float.MAX_VALUE) {
         if (nascosto(cy) || t.isEmpty()) return
+        val lim = if (al == Allinea.CENTRO) limite(cx, cy, capEtichette * dim, wmax) else wmax
         var d = dim
         fun imposta() { etichette.textSize = d; etichette.letterSpacing = 0.5f / d }
         imposta()
-        while (etichette.measureText(t) > wmax && d > dim * 0.65f) { d -= .5f; imposta() }
-        val testo = tronca(t, etichette, wmax)
+        while (etichette.measureText(t) > lim && d > dim * 0.65f) { d -= .5f; imposta() }
+        val testo = tronca(t, etichette, lim)
         val w = etichette.measureText(testo)
         val x = when (al) { Allinea.SINISTRA -> cx; Allinea.CENTRO -> cx - w / 2f; Allinea.DESTRA -> cx - w }
         etichette.color = col
@@ -212,13 +225,20 @@ class Tela(context: Context) {
     }
 
     /** Due etichette di colore diverso sulla stessa riga, centrate insieme su [cx]. */
-    fun lblDue(a: String, b: String, cx: Float, cy: Float, dim: Float, colA: Int, colB: Int) {
-        etichette.textSize = dim
-        etichette.letterSpacing = 0.5f / dim
+    fun lblDue(a: String, b: String, cx: Float, cy: Float, dim: Float, colA: Int, colB: Int, wmax: Float = Float.MAX_VALUE) {
+        if (nascosto(cy)) return
+        val lim = limite(cx, cy, capEtichette * dim, wmax)
+        var d = dim
+        fun imposta() { etichette.textSize = d; etichette.letterSpacing = 0.5f / d }
+        imposta()
+        while (etichette.measureText(a) + etichette.measureText(b) > lim && d - .5f >= dim * 0.65f) {
+            d -= .5f
+            imposta()
+        }
         val wa = etichette.measureText(a)
         val x = cx - (wa + etichette.measureText(b)) / 2f
-        lbl(a, x, cy, dim, colA, Allinea.SINISTRA)
-        lbl(b, x + wa, cy, dim, colB, Allinea.SINISTRA)
+        lbl(a, x, cy, d, colA, Allinea.SINISTRA)
+        lbl(b, x + wa, cy, d, colB, Allinea.SINISTRA)
     }
 
     private fun corpo(cap: Float) = cap / capNumeri
@@ -399,12 +419,17 @@ class Tela(context: Context) {
     fun nome(t: String, cx: Float, cy: Float, cap: Float, wmax: Float, col: Int = TC.ARANCIO, scarto: Float = 0f): Float {
         val testo = t.trim().uppercase()
         if (testo.isEmpty()) return cx
-        val c = capNome(listOf(testo), cap, wmax)
+        val lim = limite(cx, cy, cap, wmax)
+        val c = capNome(listOf(testo), cap, lim)
         numeri.textSize = corpo(c)
         val (a, b) = LogicaTela.dividiNome(testo)
-        if (b == null || larghezza(testo, false) <= wmax) return rigaNome(testo, cx, cy, c, wmax, col)
-        val c2 = capNome(listOf(a, b), 15f, wmax)
-        return min(rigaNome(a, cx, cy + scarto - 11f, c2, wmax, col), rigaNome(b, cx, cy + scarto + 11f, c2, wmax, col))
+        if (b == null || larghezza(testo, false) <= lim) return rigaNome(testo, cx, cy, c, lim, col)
+        val cy1 = cy + scarto - 11f
+        val cy2 = cy + scarto + 11f
+        val lim1 = limite(cx, cy1, 15f, wmax)
+        val lim2 = limite(cx, cy2, 15f, wmax)
+        val c2 = capNome(listOf(a, b), 15f, min(lim1, lim2))
+        return min(rigaNome(a, cx, cy1, c2, lim1, col), rigaNome(b, cx, cy2, c2, lim2, col))
     }
 
     /** Nome su due righe con la stessa grandezza; una sola parola va centrata a [cyUna]. */
@@ -414,9 +439,10 @@ class Tela(context: Context) {
             nome(a, cx, cyUna, cap, wmax)
             return
         }
-        val c = capNome(listOf(a, b), cap, wmax, .5f)
-        rigaNome(a, cx, cy1, c, wmax, TC.ARANCIO)
-        rigaNome(b, cx, cy2, c, wmax, TC.ARANCIO)
+        val lim = min(limite(cx, cy1, cap, wmax), limite(cx, cy2, cap, wmax))
+        val c = capNome(listOf(a, b), cap, lim, .5f)
+        rigaNome(a, cx, cy1, c, lim, TC.ARANCIO)
+        rigaNome(b, cx, cy2, c, lim, TC.ARANCIO)
     }
 
     /**
@@ -435,10 +461,10 @@ class Tela(context: Context) {
         val wmax = if (corta) 262f else 350f
         if (!corta) c = capNome(righe, if (b == null) 30f else 22.5f, wmax, .5f)
         if (b == null) {
-            rigaNome(a, cx, if (corta) 191f else 204f, c, wmax, TC.ARANCIO)
+            rigaNome(a, cx, if (corta) 194f else 207f, c, wmax, TC.ARANCIO)
         } else {
-            rigaNome(a, cx, if (corta) 173f else 190f, c, wmax, TC.ARANCIO)
-            rigaNome(b, cx, if (corta) 212f else 219f, c, wmax, TC.ARANCIO)
+            rigaNome(a, cx, if (corta) 176f else 193f, c, wmax, TC.ARANCIO)
+            rigaNome(b, cx, if (corta) 215f else 222f, c, wmax, TC.ARANCIO)
         }
     }
 
@@ -499,15 +525,15 @@ class Tela(context: Context) {
         }
     }
 
-    /** Blocco del cartello nuovo esercizio centrato verticalmente su y 233. */
+    /** Blocco del cartello nuovo esercizio centrato verticalmente su y 242. */
     fun cartello(intestazione: String, nome: String, dettaglio: String) {
         val (c, righe) = righeCartelloAdatte(nome)
         val hNome = if (righe.isEmpty()) 0f else righe.size * c + (righe.size - 1) * 14f
         val hTot = 19f + 30f + hNome + 30f + 20f
-        val yTop = 233f - hTot / 2f
+        val yTop = 242f - hTot / 2f
         lbl(intestazione.uppercase(), 227f, yTop + 19f / 2f, 26.7f, TC.ORAC)
         if (righe.isNotEmpty()) disegnaRigheCartello(righe, c, yTop + 19f + 30f)
-        lbl(dettaglio, 227f, yTop + hTot - 20f / 2f, 28f, TC.NUMERI, wmax = 340f)
+        lbl(dettaglio, 227f, yTop + hTot - 20f / 2f, 28f, TC.NUMERI, wmax = 315f)
     }
 
     // ---- forme ----
@@ -569,14 +595,14 @@ class Tela(context: Context) {
     }
 
     /** Tacca dello sfidante sulla barra della sfida: asta bianca con triangolo in punta in giu', contorno nero. */
-    fun tacca(x: Float) {
-        if (nascosto(165f)) return
+    fun tacca(x: Float, dy: Float = 0f) {
+        if (nascosto(165f + dy)) return
         punta.reset()
-        punta.moveTo(x - 7f, 138f)
-        punta.lineTo(x + 7f, 138f)
-        punta.lineTo(x, 147f)
+        punta.moveTo(x - 7f, 138f + dy)
+        punta.lineTo(x + 7f, 138f + dy)
+        punta.lineTo(x, 147f + dy)
         punta.close()
-        rett.set(x - 2.5f, 146f, x + 2.5f, 184f)
+        rett.set(x - 2.5f, 146f + dy, x + 2.5f, 184f + dy)
         // Il tratto sta a cavallo del bordo: largo 4, ne restano fuori 2 dopo il riempimento.
         tratto.color = TC.NERO
         tratto.strokeWidth = 4f
@@ -635,6 +661,7 @@ class Tela(context: Context) {
 
     /** Anello che si consuma sul bordo: [residuo] 1 = pieno. */
     fun anello(residuo: Float, col: Int) {
+        raggio = 214f
         rett.set(8f, 8f, 446f, 446f)
         tratto.strokeWidth = 10f
         tratto.strokeCap = Paint.Cap.BUTT
@@ -841,6 +868,7 @@ fun Disegno(
             c.scale(k, k)
             tela.canvas = c
             tela.limiteY = Float.MAX_VALUE
+            tela.raggio = if (aLarghezza) Float.MAX_VALUE else 227f
             tela.disegna()
             c.restore()
         }

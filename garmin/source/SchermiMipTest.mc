@@ -392,7 +392,7 @@ module SchermiMipTest {
         var trovatoLibero = false;
 
         // HomeMenuView usa Caratteri.testo e non registra testi in Grafica: verifichiamo disegno e larghezze.
-        for (var s = 0; s < 6; s++) {
+        for (var s = 0; s < HomeMenuView.ORDINE_TONDO.size(); s++) {
             hv.onUpdate(dc);
             var voce = TelaVenu.maiuscolo(HomeMenuView.titoloVoce(hv.getSelezione()));
             Test.assertMessage(voce.find("...") == null, "tre punti in: " + voce);

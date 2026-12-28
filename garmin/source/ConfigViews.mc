@@ -7,7 +7,10 @@ enum TipoConfig {
     CONFIG_PERSONALIZZATO,
     CONFIG_TABATA,
     CONFIG_EMOM,
-    CONFIG_AMRAP
+    CONFIG_AMRAP,
+    CONFIG_BICI,
+    CONFIG_CORSA,
+    CONFIG_CAMMINATA
 }
 
 //! Schermata di regolazione coi tasti fisici per Personalizzato e Tabata.
@@ -21,6 +24,7 @@ class ConfigView extends WatchUi.View {
     private var _inModifica as Boolean;
     private var _scorri as Scorrimento = new Scorrimento();
     private var _soloModifica as Boolean = false;
+    private var _cardio as ConfigCardio? = null;
 
     public function initialize(tipo as TipoConfig) {
         View.initialize();
@@ -31,6 +35,13 @@ class ConfigView extends WatchUi.View {
             : ((_tipo == CONFIG_AMRAP) ? Archivio.caricaMinuti("AMRAP") : 10);
         _sel = 0;
         _inModifica = false;
+        if (tipo == CONFIG_BICI) {
+            _cardio = Archivio.caricaCardio("bici");
+        } else if (tipo == CONFIG_CORSA) {
+            _cardio = Archivio.caricaCardio("corsa");
+        } else if (tipo == CONFIG_CAMMINATA) {
+            _cardio = Archivio.caricaCardio("camminata");
+        }
     }
 
     public function getTipo() as TipoConfig { return _tipo; }
@@ -45,6 +56,8 @@ class ConfigView extends WatchUi.View {
     }
 
     public function numVoci() as Number {
+        var cardio = _cardio;
+        if (cardio != null) { return cardio.campi().size() + 1; }
         if (_tipo == CONFIG_PERSONALIZZATO) { return 6; }
         if (_tipo == CONFIG_TABATA) { return 5; }
         return 2;
@@ -69,7 +82,15 @@ class ConfigView extends WatchUi.View {
     }
 
     public function regolaValore(delta as Number) as Void {
-        if (_tipo == CONFIG_PERSONALIZZATO) {
+        var cardio = _cardio;
+        if (cardio != null) {
+            // Si regola solo "dove" e "obiettivo" cambiano il numero di voci: la selezione resta sulla stessa riga.
+            var campi = cardio.campi();
+            if (_sel < campi.size()) {
+                _cardio = cardio.cambia(campi[_sel], delta);
+            }
+            if (_sel >= numVoci()) { _sel = numVoci() - 1; }
+        } else if (_tipo == CONFIG_PERSONALIZZATO) {
             regolaPersonalizzato(delta);
         } else if (_tipo == CONFIG_TABATA) {
             regolaTabata(delta);
@@ -127,7 +148,10 @@ class ConfigView extends WatchUi.View {
     }
 
     public function salva() as Void {
-        if (_tipo == CONFIG_PERSONALIZZATO) {
+        var cardio = _cardio;
+        if (cardio != null) {
+            Archivio.salvaCardio(cardio);
+        } else if (_tipo == CONFIG_PERSONALIZZATO) {
             Archivio.salvaPersonalizzato(_pers);
         } else if (_tipo == CONFIG_TABATA) {
             Archivio.salvaTabata(_tabata);
@@ -140,6 +164,10 @@ class ConfigView extends WatchUi.View {
 
     public function costruisciScheda() as Scheda {
         salva();
+        var cardio = _cardio;
+        if (cardio != null) {
+            return cardio.costruisciScheda();
+        }
         if (_tipo == CONFIG_PERSONALIZZATO) {
             return _pers.costruisciScheda();
         }
@@ -152,7 +180,48 @@ class ConfigView extends WatchUi.View {
         return Crossfit.scheda("AMRAP", _minuti);
     }
 
+    //! Nome del campo cardio -> etichetta.
+    private function etichettaCardio(campo as String) as String {
+        if (campo.equals("dove")) { return "Dove"; }
+        if (campo.equals("obiettivo")) { return "Obiettivo"; }
+        if (campo.equals("minuti")) { return "Minuti"; }
+        if (campo.equals("kcal")) { return "Kcal attive"; }
+        if (campo.equals("km")) { return "Km"; }
+        if (campo.equals("lavoro")) { return "Lavoro"; }
+        if (campo.equals("recupero")) { return "Recupero"; }
+        return "Giri";
+    }
+
+    private function valoreCardio(c as ConfigCardio, campo as String) as String {
+        if (campo.equals("dove")) { return c.alChiuso ? "Al chiuso" : "All'aperto"; }
+        if (campo.equals("obiettivo")) {
+            if (c.obiettivo.equals("tempo")) { return "Tempo"; }
+            if (c.obiettivo.equals("calorie")) { return "Calorie"; }
+            if (c.obiettivo.equals("distanza")) { return "Distanza"; }
+            return c.obiettivo.equals("intervalli") ? "Intervalli" : "Nessuno";
+        }
+        if (campo.equals("minuti")) { return c.minuti.toString(); }
+        if (campo.equals("kcal")) { return c.kcal.toString(); }
+        if (campo.equals("km")) { return (c.mezziKm / 2).toString() + ((c.mezziKm % 2 == 1) ? ",5" : ",0"); }
+        if (campo.equals("lavoro")) { return Grafica.formattaSecondiBreve(c.lavoroSec); }
+        if (campo.equals("recupero")) { return Grafica.formattaSecondiBreve(c.recuperoSec); }
+        return c.giri.toString();
+    }
+
+    private function titoloSchermata() as String {
+        var cardio = _cardio;
+        if (cardio != null) { return TelaVenu.maiuscolo(cardio.nome()); }
+        return (_tipo == CONFIG_PERSONALIZZATO) ? "PERSONALIZZATO"
+            : ((_tipo == CONFIG_TABATA) ? "TABATA"
+            : ((_tipo == CONFIG_EMOM) ? "EMOM" : "AMRAP"));
+    }
+
     private function etichettaVoce(idx as Number) as String {
+        var cardio = _cardio;
+        if (cardio != null) {
+            var campi = cardio.campi();
+            return (idx < campi.size()) ? etichettaCardio(campi[idx]) : "AVVIA";
+        }
         if (_tipo == CONFIG_EMOM || _tipo == CONFIG_AMRAP) {
             return (idx == 0) ? "Minuti" : "AVVIA";
         }
@@ -172,6 +241,11 @@ class ConfigView extends WatchUi.View {
     }
 
     private function valoreVoce(idx as Number) as String {
+        var cardio = _cardio;
+        if (cardio != null) {
+            var campi = cardio.campi();
+            return (idx < campi.size()) ? valoreCardio(cardio, campi[idx]) : "";
+        }
         if (_tipo == CONFIG_EMOM || _tipo == CONFIG_AMRAP) {
             return (idx == 0) ? _minuti.toString() : "";
         }
@@ -252,9 +326,7 @@ class ConfigView extends WatchUi.View {
             return;
         }
 
-        var titolo = (_tipo == CONFIG_PERSONALIZZATO) ? "PERSONALIZZATO"
-            : ((_tipo == CONFIG_TABATA) ? "TABATA"
-            : ((_tipo == CONFIG_EMOM) ? "EMOM" : "AMRAP"));
+        var titolo = titoloSchermata();
         dc.setColor(ZoneCardio.COLORE_ORO, Graphics.COLOR_TRANSPARENT);
         Caratteri.testo(dc, cx, VenuX1.py(dc, 7), Graphics.FONT_XTINY, titolo, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         VenuX1.lineaOro(dc, VenuX1.px(dc, 6), VenuX1.py(dc, 12), VenuX1.px(dc, 88));
@@ -289,6 +361,12 @@ class ConfigView extends WatchUi.View {
         dc.clearClip();
     }
 
+    //! true se etichetta e valore non stanno affiancati nella riga attiva (12 px ai lati, 8 in mezzo).
+    public function valoreSottoEtichetta(dc as Dc, label as String, valore as String, maxW as Number) as Boolean {
+        return Caratteri.larghezza(dc, label, Graphics.FONT_SMALL)
+            + Caratteri.larghezza(dc, valore, Graphics.FONT_SMALL) + 32 > maxW;
+    }
+
     public function onUpdate(dc as Dc) as Void {
         if (Grafica.oscuraInRiposo(dc)) { return; }
         var w = dc.getWidth();
@@ -304,9 +382,7 @@ class ConfigView extends WatchUi.View {
         dc.clear();
 
         // Titolo in alto
-        var titolo = (_tipo == CONFIG_PERSONALIZZATO) ? "PERSONALIZZATO"
-            : ((_tipo == CONFIG_TABATA) ? "TABATA"
-            : ((_tipo == CONFIG_EMOM) ? "EMOM" : "AMRAP"));
+        var titolo = titoloSchermata();
         dc.setColor(ZoneCardio.COLORE_ORO, Graphics.COLOR_TRANSPARENT);
         Caratteri.testo(dc, cx, (h * 12) / 100, Graphics.FONT_XTINY, titolo, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
         dc.drawLine((w * 24) / 100, (h * 19) / 100, (w * 76) / 100, (h * 19) / 100);
@@ -355,10 +431,18 @@ class ConfigView extends WatchUi.View {
                     dc.setPenWidth(1);
 
                     var valMostrato = _inModifica ? ("< " + val + " >") : val;
+                    var colVal = _inModifica ? Graphics.COLOR_WHITE : ZoneCardio.COLORE_ORO;
                     dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-                    Caratteri.testo(dc, bx + 12, y, Graphics.FONT_SMALL, label, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
-                    dc.setColor(_inModifica ? Graphics.COLOR_WHITE : ZoneCardio.COLORE_ORO, Graphics.COLOR_TRANSPARENT);
-                    Caratteri.testo(dc, bx + maxW - 12, y, Graphics.FONT_SMALL, valMostrato, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+                    if (_cardio != null && valoreSottoEtichetta(dc, label, valMostrato, maxW)) {
+                        // "Obiettivo < Distanza >" non sta su una riga: etichetta sopra, valore sotto.
+                        Caratteri.testo(dc, cx, y - rowH / 4, Graphics.FONT_XTINY, label, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+                        dc.setColor(colVal, Graphics.COLOR_TRANSPARENT);
+                        Caratteri.testo(dc, cx, y + rowH / 5, Graphics.FONT_TINY, valMostrato, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+                    } else {
+                        Caratteri.testo(dc, bx + 12, y, Graphics.FONT_SMALL, label, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+                        dc.setColor(colVal, Graphics.COLOR_TRANSPARENT);
+                        Caratteri.testo(dc, bx + maxW - 12, y, Graphics.FONT_SMALL, valMostrato, Graphics.TEXT_JUSTIFY_RIGHT | Graphics.TEXT_JUSTIFY_VCENTER);
+                    }
                 } else {
                     var riga = label + ": " + val;
                     riga = Grafica.troncaTesto(dc, riga, Graphics.FONT_TINY, maxW - 8);
@@ -369,7 +453,7 @@ class ConfigView extends WatchUi.View {
         }
 
         // Indicazione tasti in basso
-        var hint = _inModifica ? "SU/GIU regola · START ok" : (isVoceAvvia() ? "START avvia" : "START modifica");
+        var hint = _inModifica ? "SU/GIU · START ok" : (isVoceAvvia() ? "START avvia" : "START modifica");
         hint = Grafica.troncaTesto(dc, hint, Graphics.FONT_XTINY, Grafica.larghezzaCorda(w, h, (h * 89) / 100, 12));
         dc.setColor(_inModifica ? ZoneCardio.COLORE_ARANCIO : Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
         Caratteri.testo(dc, cx, (h * 89) / 100, Graphics.FONT_XTINY, hint, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);

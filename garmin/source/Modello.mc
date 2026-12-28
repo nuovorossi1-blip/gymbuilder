@@ -41,6 +41,20 @@ class Scheda {
     public var senzaTotali as Boolean;
     //! Obiettivo di durata in secondi per "La sfida" (0 = nessuno).
     public var obiettivoSec as Number = 0;
+    //! Bicicletta / Corsa / Camminata; null per la forza.
+    public var cardio as ConfigCardio? = null;
+
+    //! Cardio non a intervalli: nessun esercizio, schermata cardio come prima pagina.
+    public function isCardioLibero() as Boolean {
+        var c = cardio;
+        return c != null && !c.obiettivo.equals("intervalli");
+    }
+
+    //! Tabata e cardio a intervalli hanno gli stessi suoni.
+    public function suoniTabata() as Boolean {
+        var c = cardio;
+        return id.equals("tabata") || (c != null && c.obiettivo.equals("intervalli"));
+    }
 
     public function initialize(
         id as String,
@@ -84,6 +98,10 @@ class Scheda {
     //! Decide se mostrare la pagina "Dove sono" in fondo.
     public function daProgramma() as Boolean {
         if (esercizi.size() == 0 || senzaTotali || riposoTraEsercizi) {
+            return false;
+        }
+        var pos = id.find("cardio-");
+        if (pos != null && pos == 0) {
             return false;
         }
         if (id.equals("libero") || id.equals("personalizzato") || id.equals("tabata") || id.equals("emom") || id.equals("amrap")) {
@@ -248,6 +266,8 @@ class RisultatoSeduta {
     public var calorieFonte as String;
     public var secondiPerZona as Array<Number>;
     public var esercizi as Array<Dictionary>;
+    public var attivita as String = "forza";
+    public var distanzaM as Float? = null;
 
     public function initialize(
         id as String,
@@ -296,7 +316,9 @@ class RisultatoSeduta {
             "calorie" => calorie,
             "calorieFonte" => calorieFonte,
             "secondiPerZona" => secondiPerZona,
-            "esercizi" => esercizi
+            "esercizi" => esercizi,
+            "attivita" => attivita,
+            "distanzaM" => distanzaM
         };
     }
 }

@@ -7,7 +7,7 @@ import { normalizzaCartella } from '../features/cartella/cartella'
 import { costruisciRiepilogo, formattaDataOraStorico, provenienzaStorico, riepilogoSerieStorico } from './riepilogo'
 import type { CompletedWorkout, GeneratedWorkout } from '../types'
 // @ts-expect-error modulo JS serverless in api/
-import { costruisciElencoSedute, createGarminHandler, esercizioPrescrittoDaGarmin, fcMaxDaProfilo, normalizzaEserciziGarmin, paginePerOrologio, PAGINE_OROLOGIO_PREDEFINITE, sha256Hex } from '../../api/garmin.js'
+import { costruisciElencoSedute, costruisciNotaStorico, createGarminHandler, esercizioPrescrittoDaGarmin, fcMaxDaProfilo, kcalRecentiOrologio, normalizzaEserciziGarmin, paginePerOrologio, PAGINE_OROLOGIO_PREDEFINITE, sha256Hex } from '../../api/garmin.js'
 
 vi.mock('./supabase', () => ({
   supabase: { auth: { getSession: async () => ({ data: { session: null } }) } },
@@ -1046,5 +1046,134 @@ describe('Helper UI src/lib/garmin.ts', () => {
     expect(formattaDataGarmin(null)).toBe('mai')
     expect(formattaDataGarmin('non-valida')).toBe('mai')
     expect(formattaDataGarmin('2026-12-13T18:05:00.000Z')).not.toBe('mai')
+  })
+})
+
+describe('H3: distanza, corsa senza esercizi, kcalRecentiOrologio e sedute', () => {
+  it('costruisciNotaStorico formatta distanza valida e 0; ignora negativa, NaN, testo e mancante', () => {
+    const base = { id: 'garmin-dist-1', durataSec: 1200, battitoMedio: 142, calorie: 250 }
+    const notaMancante = costruisciNotaStorico(base, null)
+    const notaValida = costruisciNotaStorico({ ...base, distanzaM: 3250 }, null)
+    const notaZero = costruisciNotaStorico({ ...base, distanzaM: 0 }, null)
+    const notaNeg = costruisciNotaStorico({ ...base, distanzaM: -50 }, null)
+    const notaNaN = costruisciNotaStorico({ ...base, distanzaM: Number.NaN }, null)
+    const notaNull = costruisciNotaStorico({ ...base, distanzaM: null }, null)
+    const notaTesto = costruisciNotaStorico({ ...base, distanzaM: '3250' }, null)
+
+    expect(notaLeggibile(notaValida).startsWith('3,25 km')).toBe(true)
+    expect(notaLeggibile(notaValida)).toContain('battito medio 142')
+    expect(estraiDatiOrologio(notaValida)?.calorieTotali).toBe(250)
+    expect(notaLeggibile(notaZero).startsWith('0,00 km')).toBe(true)
+    expect(notaNeg).toBe(notaMancante)
+    expect(notaNaN).toBe(notaMancante)
+    expect(notaNull).toBe(notaMancante)
+    expect(notaTesto).toBe(notaMancante)
+  })
+
+  it('risultato di una corsa senza esercizi salva un blocco valido una sola volta anche se rimandato', async () => {
+    const fake = creaFakeSupabase()
+    const token = 'gettone-corsa-senza-esercizi-123456'
+    await fake.store.creaDispositivo({
+      user_id: 'user-a',
+      token_hash: sha256Hex(token),
+      nome: 'FR255M',
+      ultimo_uso: '2026-12-27T10:00:00.000Z',
+    })
+    const handler = createGarminHandler({ store: fake.store, verificaUtente: async () => null })
+
+    const payload = {
+      id: 'garmin-corsa-1',
+      allenamentoId: 'corsa',
+      attivita: 'corsa',
+      titolo: 'Corsa',
+      distanzaM: 5420,
+      durataSec: 1800,
+      battitoMedio: 152,
+      battitoMax: 174,
+      calorie: 390,
+    }
+
+    const r1 = creaRes()
+    await handler({ method: 'POST', query: { azione: 'risultato' }, headers: { authorization: `Bearer ${token}` }, body: payload }, r1)
+    expect(r1.statusCode).toBe(200)
+    expect(r1.body?.duplicato).toBe(false)
+    expect(fake.completed).toHaveLength(1)
+
+    const salvato = fake.completed[0] as unknown as CompletedWorkout
+    expect(salvato.name).toBe('Corsa')
+    expect(salvato.mode).toBe('bodybuilding')
+    expect(salvato.duration_sec).toBe(1800)
+    expect(salvato.blocks).toEqual([{ kind: 'main', title: 'Corsa', exercises: [] }])
+    expect(notaLeggibile(salvato.notes).startsWith('5,42 km')).toBe(true)
+    const dati = estraiDatiOrologio(salvato.notes)
+    expect(dati?.battitoMedio).toBe(152)
+    expect(dati?.battitoMax).toBe(174)
+    expect(dati?.calorieTotali).toBe(390)
+
+    const r2 = creaRes()
+    await handler({ method: 'POST', query: { azione: 'risultato' }, headers: { authorization: `Bearer ${token}` }, body: payload }, r2)
+    expect(r2.statusCode).toBe(200)
+    expect(r2.body?.duplicato).toBe(true)
+    expect(fake.completed).toHaveLength(1)
+  })
+
+  it('kcalRecentiOrologio filtra finestra 36h/+5m, scarta senza kcal e note rovinate, deduplica id e ordina dal piu recente', () => {
+    const oraMs = Date.parse('2026-12-27T12:00:00.000Z')
+    const nota = (id: string, calorieTotali: number | null) =>
+      `Orologio: test [orologio:${id}]\n[dati-orologio]${JSON.stringify({ v: 1, id, durataSec: 600, calorieTotali })}[/dati-orologio]`
+
+    const storico = [
+      // Valido piu' vecchio (completed 10:00 + 300s = 10:05)
+      { completed_at: '2026-12-27T10:00:00.000Z', duration_sec: 300, notes: nota('w-1', 210.6) },
+      // Valido piu' recente (completed 11:00 + 0s per duration mancante = 11:00)
+      { completed_at: '2026-12-27T11:00:00.000Z', notes: nota('w-2', 340.2) },
+      // Doppione meno recente di w-2 -> scartato
+      { completed_at: '2026-12-27T08:00:00.000Z', duration_sec: 60, notes: nota('w-2', 111) },
+      // Troppo vecchio (fine 36h e 1s prima di oraMs)
+      { completed_at: new Date(oraMs - 36 * 3600 * 1000 - 1000).toISOString(), duration_sec: 0, notes: nota('w-old', 400) },
+      // Futuro oltre +5 minuti
+      { completed_at: new Date(oraMs + 5 * 60 * 1000 + 1000).toISOString(), duration_sec: 0, notes: nota('w-fut', 400) },
+      // Senza kcal o kcal <= 0
+      { completed_at: '2026-12-27T09:00:00.000Z', duration_sec: 600, notes: nota('w-null', null) },
+      { completed_at: '2026-12-27T09:10:00.000Z', duration_sec: 600, notes: nota('w-zero', 0) },
+      // Note rovinate o assenti
+      { completed_at: '2026-12-27T09:20:00.000Z', duration_sec: 600, notes: '[dati-orologio]{rovinato[/dati-orologio]' },
+      { completed_at: '2026-12-27T09:30:00.000Z', duration_sec: 600, notes: null },
+    ]
+
+    expect(kcalRecentiOrologio(storico, oraMs)).toEqual([
+      { id: 'w-2', f: Math.floor(Date.parse('2026-12-27T11:00:00.000Z') / 1000), k: 340 },
+      { id: 'w-1', f: Math.floor(Date.parse('2026-12-27T10:05:00.000Z') / 1000), k: 211 },
+    ])
+  })
+
+  it('risposta sedute include oraSec e kcalOggi con i soli allenamenti recenti validi', async () => {
+    const oraMs = Date.parse('2026-12-27T12:00:00.000Z')
+    const fake = creaFakeSupabase()
+    const token = 'gettone-sedute-kcal-1234567890'
+    await fake.store.creaDispositivo({
+      user_id: 'user-a',
+      token_hash: sha256Hex(token),
+      nome: 'FR255M',
+      ultimo_uso: '2026-12-27T09:00:00.000Z',
+    })
+    fake.completed.push({
+      id: 'cw-recente',
+      user_id: 'user-a',
+      name: 'Corsa',
+      completed_at: '2026-12-27T09:00:00.000Z',
+      duration_sec: 1800,
+      blocks: [],
+      notes: 'Orologio: 5,00 km [orologio:g-rec]\n[dati-orologio]{"v":1,"id":"g-rec","durataSec":1800,"calorieTotali":380}[/dati-orologio]',
+    })
+    const handler = createGarminHandler({ store: fake.store, now: () => oraMs, verificaUtente: async () => null })
+
+    const r = creaRes()
+    await handler({ method: 'GET', query: { azione: 'sedute' }, headers: { authorization: `Bearer ${token}` } }, r)
+    expect(r.statusCode).toBe(200)
+    expect(r.body?.oraSec).toBe(Math.floor(oraMs / 1000))
+    expect(r.body?.kcalOggi).toEqual([
+      { id: 'g-rec', f: Math.floor(Date.parse('2026-12-27T09:30:00.000Z') / 1000), k: 380 },
+    ])
   })
 })

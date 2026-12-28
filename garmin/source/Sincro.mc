@@ -185,6 +185,11 @@ class SincroClient {
             if (prof instanceof Dictionary) {
                 Archivio.salvaProfiloSync(prof as Object?);
             }
+            // Kcal di oggi: un server vecchio non le manda e non cambia nulla.
+            var oraSec = d["oraSec"];
+            if (oraSec instanceof Number) {
+                KcalOggi.ricevutoDalServer(d["kcalOggi"] as Object?, oraSec as Number);
+            }
             _ultimoSyncOkSec = Time.now().value();
             terminaStato("Aggiornato");
             return;

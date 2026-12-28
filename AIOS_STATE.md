@@ -4,7 +4,7 @@
 > da qui. Va **aggiornato** a ogni sessione, non accodato all'infinito.
 > L'identità del progetto e il percorso di AI-OS stanno in `AIOS_PROJECT.json`.
 
-**Ultimo aggiornamento:** 2026-12-07 (piano coach + app semplice: F1 rifiuti rispettati e max 7 esercizi FATTA) - Claude (Opus 5.5)
+**Ultimo aggiornamento:** 2026-12-28 (orologi: pagine centrate, provate al polso) - Claude (Opus 5.6)
 
 
 > **Diario delle sessioni:** le voci per data (dal 18/09 al 04/11 e gli "Aggiornamento stato"
@@ -13,6 +13,7 @@
 > `DIARIO.md`; qui si aggiornano le sezioni 1-12.
 
 **Ultimi lavori (dettagli in DIARIO.md):**
+- 2026-12-28 — Orologi, pagine centrate e scritte mai tagliate: Galaxy 59948905 nel Test interno Play, 255 Music copiato col cavo (impronta identica). Installate su entrambi e confermate dall'utente ("funziona tutto correttamente"). Con lo stesso commit va su GitHub anche il lavoro 27/12 sul 255 (EMOM, AMRAP, bici, corsa, camminata, Oggi). Aperto: test 255 a volte falliti perché la registrazione non parte nel simulatore (causa non trovata) - Claude (Opus 5.6)
 - 2026-12-11 — App per orologio Wear OS (`android/wear`, Kotlin): mappa in cima a `PIANO.md`; F0 fatta, F1 quasi (emulatore); F2 telefono-orologio da fare; solo sul PC - Claude (Opus 5.5)
 - 2026-12-07 — Piano `PIANO.md` (F1-F5 + F2b Metodo 6-7-6): F1 fatta e verificata, F2 in corso
 - 2026-11-04 — Serie chieste dal cliente e download dell'APK

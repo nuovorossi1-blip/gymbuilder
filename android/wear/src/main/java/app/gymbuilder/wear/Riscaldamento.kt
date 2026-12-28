@@ -15,20 +15,20 @@ internal fun SchermataRiscaldamento(s: Stato) {
     SchermataTela(
         "Riscaldamento $tempo, kcal attive $kcal, battito $bpm${primo?.let { ", primo esercizio $it" } ?: ""}. Tocca per iniziare",
         disegna = {
-            testata(s, ora, null, 26f, 24f)
-            nome("RISCALDAMENTO", 227f, 64f, 24f, 260f)
-            num(tempo, 227f, 138f, 72f, fisso = true)
-            riga(80f, 374f, 194f)
-            lbl("ATT", 153.5f, 222f, 26.7f, col = TC.ETICHETTA)
-            numIcona(Icona.FIAMMA, kcal, 153.5f, 270f, 46f, wmax = 140f)
-            rigaV(227f, 208f, 298f)
-            lbl("BATTITO", 300.5f, 222f, 26.7f, col = TC.ETICHETTA)
-            numIcona(Icona.CUORE, bpm, 300.5f, 270f, 46f, wmax = 140f)
+            testata(s, ora, null, 42f, 24f)
+            nome("RISCALDAMENTO", 227f, 80f, 24f, 260f)
+            num(tempo, 227f, 154f, 72f, fisso = true)
+            riga(80f, 374f, 210f)
+            lbl("ATT", 153.5f, 238f, 26.7f, col = TC.ETICHETTA)
+            numIcona(Icona.FIAMMA, kcal, 153.5f, 286f, 46f, wmax = 140f)
+            rigaV(227f, 224f, 314f)
+            lbl("BATTITO", 300.5f, 238f, 26.7f, col = TC.ETICHETTA)
+            numIcona(Icona.CUORE, bpm, 300.5f, 286f, 46f, wmax = 140f)
             if (primo != null) {
-                lbl("PRIMO ESERCIZIO", 227f, 322f, 22.5f, TC.ETICHETTA)
-                nome(primo, 227f, 356f, 26f, 300f, scarto = 3f)
+                lbl("PRIMO ESERCIZIO", 227f, 338f, 22.5f, TC.ETICHETTA)
+                nome(primo, 227f, 372f, 26f, 290f, scarto = 3f)
             }
-            lbl("o tocca lo schermo", 227f, 394f, 21f, TC.ORAC)
+            lbl("o tocca lo schermo", 227f, 410f, 21f, TC.ORAC)
             indicatore()
         },
     )

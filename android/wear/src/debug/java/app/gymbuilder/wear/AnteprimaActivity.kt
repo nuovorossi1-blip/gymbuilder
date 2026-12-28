@@ -33,7 +33,10 @@ class AnteprimaActivity : ComponentActivity() {
             MaterialTheme {
                 Box(Modifier.fillMaxSize().background(Color.Black)) {
                     when (pagina) {
-                        "inserisci" -> PaginaInserisci(s)
+                        "inserisci", "p_inserisci" -> PaginaInserisci(s)
+                        "r_totali", "r_sfida" -> PaginaDati(Pagine.predefinite[1], s, testa = "RECUPERO 00:19")
+                        "r_battito" -> PaginaDati(Pagine.predefinite[2], s, testa = "RECUPERO 00:19")
+                        "r_zone" -> PaginaDati(Pagine.predefinite[3], s, testa = "RECUPERO 00:19")
                         "cartello", "cartello_lungo" -> CartelloEsercizio(s) {}
                         else -> if (inRecupero) {
                             val elenco = LogicaFineRecupero.pagineRecupero(Pagine.predefinite, s.daProgramma)
@@ -135,6 +138,9 @@ class AnteprimaActivity : ComponentActivity() {
                 indiceEsercizio = 3, totaleEsercizi = 6, cartello = true,
             )
             "inserisci" -> base.copy(ripetizioniInserite = null, pesoInserito = null)
+            "p_inserisci" -> base.copy(inPausa = true, ripetizioniInserite = null, pesoInserito = null)
+            "r_totali", "r_battito", "r_zone" -> pausa.copy(recuperoSec = 19, recuperoFrazione = 19f / 90f)
+            "r_sfida" -> pausa.copy(recuperoSec = 19, recuperoFrazione = 19f / 90f, obiettivoSec = 4368)
             "vuoto" -> base.copy(battito = null, zona = 0, calorieTotali = null, calorieAttive = null, carico = "")
             else -> base
         }

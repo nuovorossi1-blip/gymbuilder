@@ -1,5 +1,8 @@
 # Todo
 
+- [x] (28/12) Prova al polso delle pagine centrate su Watch 8 e 255 Music (ok utente), commit e push.
+- [ ] (28/12) 255: capire perché nel simulatore la registrazione a volte non parte (2 test falliti al primo giro, 157/157 al secondo).
+
 - [x] (07/12) F1: rifiuti del cliente rispettati ovunque, massimo 7 esercizi per seduta.
 - [x] (07/12) F2 coach "medico" + ricerca Google (fatta, commit locale).
 - [x] (07/12) F2b Metodo 6-7-6 (fatta, commit locale; l'utente lo attiva dalla Cartella).

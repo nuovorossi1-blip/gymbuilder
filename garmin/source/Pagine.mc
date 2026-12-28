@@ -7,7 +7,8 @@ enum TipoPagina {
     TIPO_CAMPI,         // pagina a 1-6 campi (come Campi.kt PaginaDati)
     TIPO_ZONE,          // pagina intera "Battito e zone" (nome, intervallo bpm, tempo in zona)
     TIPO_RIEPILOGO,     // pagina intera "Riepilogo"
-    TIPO_DOVE_SONO      // ultima pagina "Dove sono" (sempre in fondo, come Wear OS)
+    TIPO_DOVE_SONO,     // ultima pagina "Dove sono" (sempre in fondo, come Wear OS)
+    TIPO_CARDIO         // prima pagina di Bicicletta/Corsa/Camminata (non a intervalli)
 }
 
 //! Pagine dell'orologio uguali al Galaxy Watch (android/wear Pagine.kt) e configurate dal telefono

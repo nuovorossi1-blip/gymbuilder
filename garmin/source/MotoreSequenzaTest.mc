@@ -939,8 +939,10 @@ module MotoreSequenzaTest {
         // Predefiniti: entrambi attivi (si')
         Test.assertEqual(true, Archivio.leggiSuonoAttivo());
         Test.assertEqual(true, Archivio.leggiVibrazioneAttiva());
-        Test.assertEqual("Suono: si'", ImpostazioniView.testoVoce(0, true));
-        Test.assertEqual("Vibrazione: no", ImpostazioniView.testoVoce(1, false));
+        Test.assertEqual("Vibrazione: si'", ImpostazioniView.testoVoce(0, true));
+        Test.assertEqual("Suono: no", ImpostazioniView.testoVoce(1, false));
+        Test.assertEqual("Avviso 3-2-1: si'", ImpostazioniView.testoVoce(2, true));
+        Test.assertEqual("Avviso serie: no", ImpostazioniView.testoVoce(3, false));
         Test.assertEqual("Suono si' · Vibr si'", ImpostazioniView.sottotitoloMenu(true, true));
         Test.assertEqual("Suono no · Vibr no", ImpostazioniView.sottotitoloMenu(false, false));
 
@@ -1023,16 +1025,16 @@ module MotoreSequenzaTest {
         Test.assertEqual(false, Archivio.risolviUltimaModifica(null, false, null));
         Test.assertEqual(true, Archivio.risolviUltimaModifica(null, null, null));
 
-        // 6) UI ImpostazioniView (toggle START su Suono e Vibrazione) + resa su 260x260 e 218x218
+        // 6) UI ImpostazioniView (toggle START su Vibrazione e Suono) + resa su 260x260 e 218x218
         Archivio.azzeraImpostazioniAvvisi();
         var impView = new ImpostazioniView();
         Test.assertEqual(0, impView.getSelezione());
-        impView.alternaSelezionata(); // Suono true -> false
-        Test.assertEqual(false, Archivio.leggiSuonoAttivo());
-        impView.sposta(1);
-        Test.assertEqual(1, impView.getSelezione());
         impView.alternaSelezionata(); // Vibrazione true -> false
         Test.assertEqual(false, Archivio.leggiVibrazioneAttiva());
+        impView.sposta(1);
+        Test.assertEqual(1, impView.getSelezione());
+        impView.alternaSelezionata(); // Suono true -> false
+        Test.assertEqual(false, Archivio.leggiSuonoAttivo());
 
         var homeView = new HomeMenuView();
         homeView.sposta(-1); // wrap sull'ultima voce (Impostazioni; contratto 53: c'e' anche "Libero")
@@ -1047,12 +1049,17 @@ module MotoreSequenzaTest {
             var dc = bmp.getDc();
             impView.onUpdate(dc);
             homeView.onUpdate(dc);
-            // Controlla che etichetta "Vibrazione" + valore "si'" non si sovrappongano nella corda
-            var fontRiga = (dim >= 240) ? Graphics.FONT_SMALL : Graphics.FONT_TINY;
-            var corda = Grafica.larghezzaCorda(dim, dim, (dim * 64) / 100, (dim >= 240) ? 18 : 14);
-            var wLab = Caratteri.larghezza(dc, "Vibrazione", fontRiga);
-            var wVal = Caratteri.larghezza(dc, "si'", fontRiga);
-            Test.assert(wLab + wVal + 32 <= corda);
+            // Nessuna voce, in nessuna delle 3 righe, deve toccare il valore o uscire dalla riga
+            var ys = [(dim * 32) / 100, (dim * 53) / 100, (dim * 74) / 100] as Array<Number>;
+            for (var r = 0; r < ys.size(); r++) {
+                var maxW = ImpostazioniView.larghezzaRiga(dim, dim, ys[r]);
+                for (var v = 0; v < 4; v++) {
+                    var nome = ImpostazioniView.nomeVoce(v);
+                    var font = ImpostazioniView.fontRiga(dc, nome, "si'", maxW);
+                    var occupato = Caratteri.larghezza(dc, nome, font) + Caratteri.larghezza(dc, "si'", font) + 32;
+                    Test.assertMessage(occupato <= maxW, "riga stretta " + dim.toString() + ": " + nome);
+                }
+            }
         }
 
         // Ripristina predefiniti per gli altri test
@@ -2903,6 +2910,80 @@ module MotoreSequenzaTest {
     }
 
     (:test)
+    function testMenuTondoGiroCompleto(logger as Test.Logger) as Boolean {
+        // Scheda, Libero, Personalizzato, Tabata, EMOM, AMRAP, Bicicletta, Corsa, Camminata, Oggi, Collega, Impostazioni
+        var attesi = [0, 1, 2, 3, 6, 7, 8, 9, 10, 11, 4, 5] as Array<Number>;
+        var hv = new HomeMenuView();
+        for (var i = 0; i < attesi.size(); i++) {
+            Test.assertEqual(attesi[i], hv.getSelezione());
+            hv.sposta(1);
+        }
+        Test.assertEqual(attesi[0], hv.getSelezione());
+        for (var i = attesi.size() - 1; i >= 0; i--) {
+            hv.sposta(-1);
+            Test.assertEqual(attesi[i], hv.getSelezione());
+        }
+        return true;
+    }
+
+    (:test)
+    function testImpostazioniQuattroVociEBlocco321(logger as Test.Logger) as Boolean {
+        if (saltaTest(logger, true)) { return true; }
+        var suono = Archivio.leggiSuonoAttivo();
+        var vibr = Archivio.leggiVibrazioneAttiva();
+        var tre = Archivio.leggiAvviso321();
+        var serie = Archivio.leggiAvvisoSerie();
+        try {
+            Archivio.salvaSuonoAttivo(true);
+            Archivio.salvaVibrazioneAttiva(true);
+            Archivio.salvaAvviso321(true);
+            Archivio.salvaAvvisoSerie(true);
+            var v = new ImpostazioniView();
+            var del = new ImpostazioniDelegate(v);
+            // START cambia ogni voce e un secondo START la riporta a si'
+            for (var i = 0; i < 4; i++) {
+                Test.assertEqual(i, v.getSelezione());
+                del.onSelect();
+                Test.assertEqual(false, ImpostazioniView.statoVoce(i));
+                del.onSelect();
+                Test.assertEqual(true, ImpostazioniView.statoVoce(i));
+                del.onNextPage();
+            }
+            Test.assertEqual(0, v.getSelezione());
+            del.onPreviousPage();
+            Test.assertEqual(3, v.getSelezione());
+
+            // Vibrazione spenta: 3-2-1 mostra "no", START non fa nulla, il valore salvato resta
+            v.impostaSelezione(0);
+            del.onSelect();
+            v.impostaSelezione(2);
+            Test.assertEqual(false, ImpostazioniView.statoVoce(2));
+            del.onSelect();
+            Test.assertEqual(true, Archivio.leggiAvviso321());
+            v.impostaSelezione(0);
+            del.onSelect();
+            Test.assertEqual(true, ImpostazioniView.statoVoce(2));
+
+            // Anche un "no" salvato resta tale dopo aver spento e riacceso la vibrazione
+            v.impostaSelezione(2);
+            del.onSelect();
+            v.impostaSelezione(0);
+            del.onSelect();
+            v.impostaSelezione(2);
+            del.onSelect();
+            v.impostaSelezione(0);
+            del.onSelect();
+            Test.assertEqual(false, Archivio.leggiAvviso321());
+        } finally {
+            Archivio.salvaSuonoAttivo(suono);
+            Archivio.salvaVibrazioneAttiva(vibr);
+            Archivio.salvaAvviso321(tre);
+            Archivio.salvaAvvisoSerie(serie);
+        }
+        return true;
+    }
+
+    (:test)
     function testContratto127TabataMenuEDisegno(logger as Test.Logger) as Boolean {
         var tab = ConfigTabata.predefinita().costruisciScheda();
         Test.assertEqual(false, tab.daProgramma());
@@ -2914,7 +2995,7 @@ module MotoreSequenzaTest {
         Test.assertEqual(false, mt.isEmom());
         Test.assertEqual(false, mt.isAmrap());
 
-        // Menu tondo sempre 6 voci, id invariati, nuovi id 6 e 7
+        // Menu tondo a 8 voci, id invariati, EMOM e AMRAP (id 6 e 7) dopo Tabata
         Test.assertEqual(6, HomeMenuView.VOCE_EMOM);
         Test.assertEqual(7, HomeMenuView.VOCE_AMRAP);
         Test.assertEqual("EMOM", HomeMenuView.titoloVoce(HomeMenuView.VOCE_EMOM));
@@ -2922,9 +3003,10 @@ module MotoreSequenzaTest {
         var hv = new HomeMenuView();
         Test.assertEqual(0, hv.getSelezione());
         hv.sposta(-1);
-        Test.assertEqual(5, hv.getSelezione());
+        Test.assertEqual(HomeMenuView.VOCE_IMPOSTAZIONI, hv.getSelezione());
         hv.sposta(1);
         Test.assertEqual(0, hv.getSelezione());
+        Test.assertEqual(12, HomeMenuView.ORDINE_TONDO.size());
         Test.assertEqual(8, MenuVenu.ORDINE_HOME.size());
         Test.assertEqual(HomeMenuView.VOCE_EMOM, MenuVenu.ORDINE_HOME[4]);
         Test.assertEqual(HomeMenuView.VOCE_AMRAP, MenuVenu.ORDINE_HOME[5]);

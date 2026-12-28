@@ -1,5 +1,36 @@
 # PIANO - GymBuilder sull'orologio Wear OS (11/12/2026)
 
+## Mappa 28/12/2026 - Pagine centrate e scritte mai tagliate (OK UTENTE 28/12, C1-C3 FATTE, C4 PUBBLICATA 28/12 (Galaxy 59948905 nel Test interno, 255 Music copiato e riletto), prova al polso OK dall'utente 28/12: FINITO; scelte finali: Zone non ristretta, righe da 138 passo 52)
+**Richiesta utente 28/12:** "tutte le pagine non sono centrate, il recupero lo vedo tagliato; parti dal centro dell'orologio con la forma che ha". Orologi dell'utente: Galaxy Watch 8 44 mm (480x480) e Garmin 255 Music (non 255S).
+**Gia' fatto (ok utente):** tolta la barra battito/massimo dalla pagina Battito, al suo posto una linea; Galaxy, Venu X1, Forerunner.
+**Causa:** testata a cy 20-24, dove il cerchio e' piu' stretto di "RECUPERO 00:19"; contenuto ancorato in alto.
+**Si fa:** 12 pagine Galaxy con le coordinate di `Remoto/consegne/2026-12-28-barra-battito/parere-neon.md` (sezione B); testata a 38-42, 50-58 con anello, 46 in Zone, 32 in Prossimo; larghezza massima presa dalla corda del cerchio con 8 unita' di margine; numeri della stessa grandezza. Zone: blocco un po' piu' stretto.
+**Correzioni del capo al parere:** (1) Inserisci in pausa tiene le posizioni di oggi: il peso deve restare modificabile, Neon lo nascondeva. (2) `source-mip/SchermiMip.mc` (255 Music) USA le stesse coordinate 454: va corretto anche lui, Neon diceva di no.
+**Non si fa:** calcoli, tasti, ordine pagine, colori; Venu X1 (rettangolare) resta com'e'.
+**File:** Campi.kt, Recupero.kt, Riscaldamento.kt, DoveSono.kt, NonSeiQui.kt, Tela.kt e test; poi SchermiMip.mc/TelaMip.mc e test.
+**Fasi e prova di fine:** C1 Galaxy: test nuovo (ogni riga dentro il cerchio, casi lunghi, pausa) e foto di tutte le pagine a 480x480 e 454. C2 255 Music: 156 test piu' il nuovo, foto nel simulatore. C3 rilettura Neon. C4 con ok utente: test interno Play per il Galaxy, cavo per il 255, prova al polso.
+**Chi:** capo Opus, scrive Hydrogen (scelta utente), rilegge Neon.
+**Controlli:** 1. nessun automatismo nuovo sull'orologio. 2. verificano il test, le foto e l'utente al polso. 3. una scritta fuori dal cerchio fa fallire il test. 4. si torna indietro con le copie in consegne e con git. 5. Galaxy e 255 uguali: regola scritta. 6. pausa, nomi lunghi, 1:12:48, schermi piccoli: nel test. Le Garmin da finire in sospeso (24 file) restano intatte.
+
+## Aggiornamento 28/12/2026 - Garmin senza pagina Musica (OK UTENTE)
+M4 annullata: GIU o START tenuti premuti aprono il lettore Garmin anche dentro GymBuilder. Via la pagina Musica dai Garmin e il codice Garmin dall'app telefono. Galaxy invariato. Prova di fine: 156 test per orologio, poi copia sul 255.
+
+## Mappa 27/12/2026 - Forerunner 255 = stessa app del Galaxy Watch 8 (OK UTENTE 27/12 18:29, musica compresa; M1 IN CORSO)
+**Richiesta utente 27/12:** l'app sul 255 deve essere identica a quella del Galaxy Watch 8. "Sul 255 non fare le sfumature, non serve": colori pieni. Supera "FR255 escluso" della mappa 22/12 notte 3.
+**Si aggiunge al 255:** EMOM e AMRAP nel menu; Bicicletta, Corsa, Camminata (al chiuso/all'aperto; obiettivo nessuno, tempo, calorie, distanza, intervalli); interruttore "Avviso 3-2-1"; pagina "Oggi" (kcal di oggi e ultimo allenamento); pagina Musica.
+**Menu nello stesso ordine del Galaxy:** La mia scheda, Libero, Personalizzato, Tabata, EMOM, AMRAP, Bicicletta, Corsa, Camminata; in fondo Collega e Impostazioni (sul 255 non si scorre di lato).
+**Si toglie:** la sfumatura da scritta GYMBUILDER (GYM bianco, BUILDER oro pieno) e dalle due fiamme `tela_fiamma_31/35`.
+**Differenze obbligate:** tasti al posto del tocco; 64 colori; niente copertina dell'album; "Collega" serve solo ai Garmin.
+**Architettura:** logica cardio pura `Cardio.mc` copiata da `Cardio.kt` (limiti e passi uguali), schermate MIP in `source-mip`; registrazione Garmin con lo sport giusto e GPS solo all'aperto (permesso Positioning); risultato al server con attivita', distanza e obiettivo (`api/garmin.js`).
+Musica: il 255 non puo' comandare il telefono da solo; serve il collegamento Connect IQ dentro l'app GymBuilder del telefono (riusa `MusicaListener`), quindi una NUOVA versione dell'app telefono. Fattibilita' da provare per prima in M4.
+**Cosa NON si fa:** nessun cambio a calcoli, tasti di allenamento, Galaxy, Venu X1; niente Vercel.
+**Fasi e prova di fine:** M0 tabella schermata per schermata Galaxy/255 con foto affiancate (emulatore e simulatore): ogni differenza trovata entra qui. M1 menu, EMOM, AMRAP, Avviso 3-2-1, colori pieni: test fr255m/fr255s/venux1 e foto.
+M2 cardio: test di `CardioTest` riportati in Monkey C, seduta simulata con GPS, memoria. M3 "Oggi" e risultato cardio nello storico: test server, riavvio 3001 con ok utente. M4 musica: prova del collegamento, poi pagina e APK del telefono.
+M5 copia sul 255 col cavo (impronta riletta), prova al polso, GitHub.
+**Chi:** capo Opus, scrive Sonnet, rilegge Neon. Compilazioni Garmin una alla volta; il simulatore e' condiviso con `quadranti-255`.
+**Rischi:** GPS e batteria; 255S con meno memoria (508 kB); distanza al chiuso stimata da Garmin; se il telefono chiude GymBuilder la musica non risponde.
+**Controlli:** 1. tutto parte dal menu. 2. verificano test, foto affiancate e l'utente al polso. 3. senza GPS o telefono si vede "--", mai numeri inventati. 4. si spegne uscendo dalla pagina; il GPS si spegne a fine seduta. 5. Galaxy e 255 uguali: tabella e regola scritta, nessun controllo automatico. 6. seduta interrotta, telefono lontano, memoria piena: da provare in M2.
+
 ## Mappa 25/12/2026 - F9 vibrazione START breve; F10 "Avviso serie"
 **F9 (FATTA):** a 3, 2 e 1 tre colpi uguali da 600 ms, poi un impulso solo da 250 ms, per lavoro e recupero e nel conto iniziale. Supera i colpi crescenti e il colpo finale da 1500 ms del 24/12. Galaxy 59940375 nel Test interno Play, 255 Music copiato (impronta identica); Venu X1 da copiare col cavo.
 **F10 - Obiettivo:** se l'utente dimentica di segnare la serie, l'orologio lo avvisa e poi la segna da solo. Parole dell'utente: RECUPERO tra le serie, RIPOSO tra gli esercizi.

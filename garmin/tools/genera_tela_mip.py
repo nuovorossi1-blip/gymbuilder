@@ -321,7 +321,10 @@ def genera_icone(ris: int, cartella: Path):
     for cap in FIAMMA_CAPS:
         alt = scala_px(cap, ris)
         larg = max(1, int(round(fiamma.width * alt / fiamma.height)))
-        out = quantizza_rgb_su_nero(fiamma.resize((larg, alt), Image.LANCZOS))
+        # Un solo colore pieno (#FFAA00) dove la copertura e' almeno il 50%, nero altrove.
+        maschera = fiamma.resize((larg, alt), Image.LANCZOS).getchannel("A").point(lambda a: 255 if a >= 128 else 0)
+        out = Image.new("RGB", (larg, alt), (0, 0, 0))
+        out.paste((0xFF, 0xAA, 0x00), mask=maschera)
         nome = f"tela_fiamma_{cap}"
         out.save(cartella / f"{nome}.png", optimize=True)
         voci_xml.append(f'    <bitmap id="{nome}" filename="{nome}.png" dithering="none" />')

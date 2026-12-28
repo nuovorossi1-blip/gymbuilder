@@ -2,6 +2,8 @@ import Toybox.Activity;
 import Toybox.ActivityRecording;
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.Math;
+import Toybox.Position;
 import Toybox.System;
 import Toybox.Time;
 import Toybox.Timer;
@@ -55,6 +57,14 @@ class SessioneAllenamento {
     private var _promemoria as PromemoriaSerie = new PromemoriaSerie();
     // Cresce a ogni cambio di stato: invalida le azioni rimandate (KEY_ESC sospetto sul Venu).
     private var _attesaGen as Number = 0;
+    // Accensioni GPS chieste (per i test: solo il cardio all'aperto).
+    private static var _gpsChiesti as Number = 0;
+    // Cardio: GPS, obiettivo e misure (lette solo per le schede cardio). Niente coordinate salvate.
+    private var _gpsAcceso as Boolean = false;
+    private var _obiettivoRaggiunto as Boolean = false;
+    private var _cardioDistanzaM as Float? = null;
+    private var _cardioVelMs as Float? = null;
+    private var _velOraMs as Long = 0l;
 
     public function initialize(scheda as Scheda) {
         // Richiesta utente 13/12 sera: dopo il 3-2-1 parte SEMPRE il riscaldamento, per qualsiasi
@@ -121,6 +131,10 @@ class SessioneAllenamento {
         _attiva = true;
         _ultimoTickMs = oraCorrenteMs();
         creaSessioneFit();
+        var cardio = _scheda.cardio;
+        if (cardio != null && !cardio.alChiuso) {
+            accendiGps();
+        }
         // Primo avviso sul 3 del conto iniziale
         if (_motore.controllaAvviso321(_ultimoTickMs) > 0) {
             Avvisi.conto321();
@@ -146,6 +160,142 @@ class SessioneAllenamento {
             :sport => Activity.SPORT_TRAINING,
             :subSport => Activity.SUB_SPORT_STRENGTH_TRAINING
         };
+    }
+
+    //! Sport FIT della scheda: cardio per sport e luogo, tutto il resto forza.
+    public static function opzioniFitScheda(scheda as Scheda) as {
+        :name as String,
+        :sport as Activity.Sport,
+        :subSport as Activity.SubSport
+    } {
+        var opzioni = opzioniSessioneFit(scheda.titolo);
+        var c = scheda.cardio;
+        if (c == null) {
+            return opzioni;
+        }
+        if (c.attivita.equals("bici")) {
+            opzioni[:sport] = Activity.SPORT_CYCLING;
+            opzioni[:subSport] = c.alChiuso ? Activity.SUB_SPORT_INDOOR_CYCLING : Activity.SUB_SPORT_GENERIC;
+        } else if (c.attivita.equals("corsa")) {
+            opzioni[:sport] = Activity.SPORT_RUNNING;
+            opzioni[:subSport] = c.alChiuso ? Activity.SUB_SPORT_TREADMILL : Activity.SUB_SPORT_GENERIC;
+        } else {
+            opzioni[:sport] = Activity.SPORT_WALKING;
+            opzioni[:subSport] = c.alChiuso ? Activity.SUB_SPORT_INDOOR_WALKING : Activity.SUB_SPORT_GENERIC;
+        }
+        return opzioni;
+    }
+
+    // ---------- GPS (solo cardio all'aperto) ----------
+
+    public static function getGpsChiesti() as Number {
+        return _gpsChiesti;
+    }
+
+    public static function azzeraGpsChiesti() as Void {
+        _gpsChiesti = 0;
+    }
+
+    public function isGpsAcceso() as Boolean {
+        return _gpsAcceso;
+    }
+
+    private function accendiGps() as Void {
+        _gpsChiesti += 1;
+        _gpsAcceso = true;
+        try {
+            Position.enableLocationEvents(Position.LOCATION_CONTINUOUS, method(:onPosizione));
+        } catch (e) {
+        }
+    }
+
+    private function spegniGps() as Void {
+        if (!_gpsAcceso) {
+            return;
+        }
+        _gpsAcceso = false;
+        try {
+            Position.enableLocationEvents(Position.LOCATION_DISABLE, method(:onPosizione));
+        } catch (e) {
+        }
+    }
+
+    //! Le coordinate non servono a GymBuilder: distanza e velocita' arrivano da Activity.Info.
+    public function onPosizione(info as Position.Info) as Void {
+    }
+
+    // ---------- Obiettivo cardio ----------
+
+    //! Misure del cardio; la distanza mancante non cancella l'ultima letta.
+    public function registraMisureCardio(distanzaM as Float?, velocitaMs as Float?, oraMs as Long) as Void {
+        if (distanzaM != null) {
+            _cardioDistanzaM = distanzaM;
+        }
+        if (velocitaMs != null && !_motore.isInPausa()) {
+            _cardioVelMs = velocitaMs;
+            _velOraMs = oraMs;
+        }
+    }
+
+    public function getDistanzaCardioM() as Float? {
+        return _cardioDistanzaM;
+    }
+
+    //! null in pausa o se l'ultima lettura ha piu' di 10 s.
+    public function getVelocitaCardio(oraMs as Long) as Float? {
+        if (_motore.isInPausa() || oraMs - _velOraMs > 10000l) {
+            return null;
+        }
+        return _cardioVelMs;
+    }
+
+    //! Una sola vibrazione al raggiungimento; poi si continua a contare.
+    public function controllaObiettivo(oraMs as Long) as Void {
+        var c = _scheda.cardio;
+        if (c == null || _obiettivoRaggiunto || _motore.isInPausa() || !_motore.isIniziato()
+                || c.obiettivo.equals("nessuno") || c.obiettivo.equals("intervalli")) {
+            return;
+        }
+        var a = Cardio.avanzamento(c, _motore.durataAttivaSec(oraMs), getCalorieAttive(), _cardioDistanzaM);
+        if (!a[2]) {
+            return;
+        }
+        _obiettivoRaggiunto = true;
+        if (_primoPiano) {
+            Avvisi.obiettivoRaggiunto();
+        } else {
+            Avvisi.avvisoFuori("OBIETTIVO RAGGIUNTO", _scheda.titolo);
+        }
+    }
+
+    public function isObiettivoRaggiunto() as Boolean {
+        return _obiettivoRaggiunto;
+    }
+
+    //! Schermata cardio: [etichetta, valore grande, frazione, raggiunto].
+    public function vistaCardio(oraMs as Long) as [String, String, Float, Boolean] {
+        var c = _scheda.cardio as ConfigCardio;
+        var sec = _motore.durataAttivaSec(oraMs);
+        var a = Cardio.avanzamento(c, sec, getCalorieAttive(), _cardioDistanzaM);
+        var resta = a[1];
+        var etichetta = "DURATA";
+        var valore = null as String?;
+        if (c.obiettivo.equals("tempo")) {
+            etichetta = "TEMPO RIMASTO";
+            if (resta != null) { valore = Grafica.formattaTempo(Math.ceil(resta).toNumber()); }
+        } else if (c.obiettivo.equals("calorie")) {
+            etichetta = "KCAL MANCANTI";
+            valore = (resta != null) ? Math.ceil(resta).toNumber().toString() : "--";
+        } else if (c.obiettivo.equals("distanza")) {
+            etichetta = "KM MANCANTI";
+            valore = Cardio.distanzaTesto(resta);
+        }
+        if (valore == null) {
+            valore = Grafica.formattaTempo(sec);
+        }
+        var raggiunto = _obiettivoRaggiunto || a[2];
+        if (raggiunto) { etichetta = "OBIETTIVO RAGGIUNTO"; }
+        return [etichetta, valore as String, a[0], raggiunto];
     }
 
     //! Costruisce l'elenco compatto degli esercizi svolti (serie fatte > 0) per lo storico GymBuilder.
@@ -215,7 +365,7 @@ class SessioneAllenamento {
     private function creaSessioneFit() as Void {
         chiudiFitSospesa();
         if ((Toybox has :ActivityRecording) && (_session == null)) {
-            _session = ActivityRecording.createSession(opzioniSessioneFit(_scheda.titolo));
+            _session = ActivityRecording.createSession(opzioniFitScheda(_scheda));
         }
     }
 
@@ -330,6 +480,7 @@ class SessioneAllenamento {
         ripetizioniFine(oraMs);
         avvisiFuori(ev, sec321);
         controllaCartello(oraMs);
+        controllaObiettivo(oraMs);
         if (_motore.getFase() != fasePrima || _motore.getIndice() != indicePrima
                 || _motore.getSerie() != seriePrima || (_fineCartelloMs > oraMs) != cartelloPrima) {
             _attesaGen += 1;
@@ -344,6 +495,10 @@ class SessioneAllenamento {
 
     //! "Serie finita?": avvisa dopo 90 s di serie a ripetizioni, dopo altri 30 la conta da sola.
     private function controllaPromemoria(oraMs as Long, dtMs as Long) as Void {
+        if (_scheda.cardio != null) {
+            _promemoria.azzera();
+            return;
+        }
         var inSerie = _motore.getFase() == FASE_ESERCIZIO
             && !_motore.isATempo() && !_motore.isEmom() && !_motore.isAmrap();
         if (inSerie && !Archivio.leggiAvvisoSerie()) {
@@ -407,15 +562,15 @@ class SessioneAllenamento {
 
     //! Fine lavoro a tempo: suona solo in Tabata, vibra sempre.
     public function avvisoFineLavoro() as Void {
-        Avvisi.fineLavoro(_scheda.id.equals("tabata"));
+        Avvisi.fineLavoro(_scheda.suoniTabata());
     }
 
     //! Tick 3-2-1: nel recupero e nel lavoro a tempo solo se l'avviso e' attivo nelle impostazioni.
     public function avvisoConto(sec321 as Number) as Void {
         if (_motore.getFase() == FASE_CONTO) {
             Avvisi.conto321();
-        } else if (Archivio.leggiAvviso321()) {
-            var conSuono = (_motore.getFase() == FASE_RECUPERO) || _scheda.id.equals("tabata");
+        } else if (Archivio.avviso321Effettivo()) {
+            var conSuono = (_motore.getFase() == FASE_RECUPERO) || _scheda.suoniTabata();
             Avvisi.contoRecupero(sec321, conSuono);
         }
     }
@@ -498,7 +653,7 @@ class SessioneAllenamento {
         if (_primoPiano) {
             return;
         }
-        var conto = (fase == FASE_RECUPERO && !Archivio.leggiAvviso321()) ? 0 : sec321;
+        var conto = (fase == FASE_RECUPERO && !Archivio.avviso321Effettivo()) ? 0 : sec321;
         var scelta = sceltaAvvisoFuori(ev, fase, conto, _avvisoRecuperoFuori);
         var e = _motore.getEsercizio();
         var nome = (e != null) ? e.nome : "";
@@ -572,6 +727,9 @@ class SessioneAllenamento {
         _distanzaM = (dist != null) ? dist.toFloat() : null;
         var vel = info.currentSpeed;
         _velocitaMs = (vel != null) ? vel.toFloat() : null;
+        if (_scheda.cardio != null) {
+            registraMisureCardio(_distanzaM, _velocitaMs, oraCorrenteMs());
+        }
     }
 
     // ---------- Azioni utente (tasti) ----------
@@ -598,6 +756,10 @@ class SessioneAllenamento {
             return;
         }
         var fasePrima = _motore.getFase();
+        // Cardio senza intervalli: BACK/LAP non segna nulla (nel riscaldamento lo chiude).
+        if (_scheda.isCardioLibero() && fasePrima != FASE_CONTO && fasePrima != FASE_RISCALDAMENTO) {
+            return;
+        }
 
         if (fasePrima == FASE_CONTO) {
             _motore.serieFatta(oraMs);
@@ -721,11 +883,22 @@ class SessioneAllenamento {
 
     //! Pagine scelte sul telefono + "Dove sono" solo se la scheda arriva da un programma.
     public function numeroPagine() as Number {
-        return PagineOrologio.numeroPagine(_pagine, _scheda.daProgramma());
+        return offsetCardio() + PagineOrologio.numeroPagine(_pagine, _scheda.daProgramma());
     }
 
     public function paginaAllenamento() as Number {
-        return PagineOrologio.indiceAllenamento(_pagine);
+        return _scheda.isCardioLibero() ? 0 : PagineOrologio.indiceAllenamento(_pagine);
+    }
+
+    //! Cardio non a intervalli: la schermata cardio precede le pagine scelte, come sul Galaxy.
+    private function offsetCardio() as Number {
+        return _scheda.isCardioLibero() ? 1 : 0;
+    }
+
+    //! Indice della pagina attuale dentro le pagine scelte.
+    public function getPaginaScelta() as Number {
+        var i = _pagina - offsetCardio();
+        return (i >= 0 && i < _pagine.size()) ? i : 0;
     }
 
     public function getPagine() as Array<Array<String> > {
@@ -742,7 +915,16 @@ class SessioneAllenamento {
 
     //! Cosa disegna la pagina attuale nella fase attuale.
     public function tipoPaginaAttuale() as TipoPagina {
-        return PagineOrologio.tipoPagina(_pagine, _pagina, _motore.getFase(), _motore.isATempo());
+        var fase = _motore.getFase();
+        var p = _pagina;
+        if (_scheda.isCardioLibero()) {
+            if (p == 0) {
+                return (fase == FASE_RISCALDAMENTO) ? TIPO_RISCALDAMENTO : TIPO_CARDIO;
+            }
+            p -= 1;
+            if (fase == FASE_RISCALDAMENTO) { fase = FASE_LIBERO; }
+        }
+        return PagineOrologio.tipoPagina(_pagine, p, fase, _motore.isATempo());
     }
 
     private function completaNaturalmente(oraMs as Long) as Void {
@@ -769,6 +951,7 @@ class SessioneAllenamento {
 
     //! Il sistema sta chiudendo l'app (onStop): salva senza sincronizzare; se non c'e' quasi nulla scarta.
     public function chiusuraDalSistema() as Void {
+        spegniGps();
         var oraMs = oraCorrenteMs();
         if (_motore.isIniziato() && (_motore.getSerieFatte() > 0 || _motore.getGiri() > 0 || _motore.durataAttivaSec(oraMs) >= 60)) {
             finalizzaESalva(oraMs, false);
@@ -778,6 +961,7 @@ class SessioneAllenamento {
     }
 
     private function finalizzaESalva(oraMs as Long, conSincro as Boolean) as RisultatoSeduta {
+        spegniGps();
         _attesaGen += 1;
         _sfoglio.annulla();
         arrestaTimerSicuro();
@@ -828,7 +1012,16 @@ class SessioneAllenamento {
             eserciziSvolti
         );
         ris.calorieFonte = _stimaCalorie.isStimaBattito() ? "battito" : "orologio";
+        var cardio = _scheda.cardio;
+        if (cardio != null) {
+            ris.attivita = cardio.attivita;
+            ris.distanzaM = _cardioDistanzaM;
+        }
         Archivio.aggiungiRisultato(ris);
+        try {
+            KcalOggi.aggiungiSeduta(ris.id, ris.titolo, fineSec, durataSec, calorie, getCalorieAttive());
+        } catch (e) {
+        }
         if (conSincro) {
             Sincro.sincronizzaTutto();
         }
@@ -837,6 +1030,7 @@ class SessioneAllenamento {
 
     //! Annulla seduta: scarta sessione FIT senza salvare in coda.
     public function annulla() as Void {
+        spegniGps();
         _attesaGen += 1;
         _sfoglio.annulla();
         arrestaTimerSicuro();

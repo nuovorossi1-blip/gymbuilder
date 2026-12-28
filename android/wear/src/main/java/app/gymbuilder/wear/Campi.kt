@@ -332,28 +332,28 @@ internal fun SchermataSerie(s: Stato, testa: String? = null) {
         "$nome, serie $serie, ripetizioni $rip, peso ${kg ?: "--"} kg, battito $bpm",
         disegna = {
             if (lungo) {
-                testata(s, ora, testa, cy = 20f)
-                nomeDueRighe(nomeMaiusc, 227f, cy1 = 56f, cy2 = 81f, cyUna = 59f, cap = 20f, wmax = 270f)
+                testata(s, ora, testa, cy = 38f)
+                nomeDueRighe(nomeMaiusc, 227f, cy1 = 72f, cy2 = 97f, cyUna = 75f, cap = 20f, wmax = 270f)
                 val cx = 129.5f
-                lbl("SERIE", cx, 117f, 26.7f, col = TC.ETICHETTA)
-                num(serie, cx, 160f, 48f, wmax = 129f)
-                rigaV(227f, 110f, 184f)
-                lbl("RIPETIZIONI", 324.5f, 117f, 26.7f, col = TC.ETICHETTA, wmax = 185f)
-                num(rip, 324.5f, 160f, 48f, wmax = 160f)
-                if (!s.senzaTotali) barraSerie(32f, 422f, 204f, 225f, s.serieEsercizio, LogicaTela.serieFatteBarra(s.serieSegnate, s.indiceEsercizio))
+                lbl("SERIE", cx, 133f, 26.7f, col = TC.ETICHETTA)
+                num(serie, cx, 176f, 48f, wmax = 129f)
+                rigaV(227f, 126f, 200f)
+                lbl("RIPETIZIONI", 324.5f, 133f, 26.7f, col = TC.ETICHETTA, wmax = 185f)
+                num(rip, 324.5f, 176f, 48f, wmax = 160f)
+                if (!s.senzaTotali) barraSerie(32f, 422f, 220f, 241f, s.serieEsercizio, LogicaTela.serieFatteBarra(s.serieSegnate, s.indiceEsercizio))
             } else {
-                testata(s, ora, testa)
-                nome(nomeMaiusc, 227f, 61f, 28f, 300f)
+                testata(s, ora, testa, cy = 40f)
+                nome(nomeMaiusc, 227f, 77f, 28f, 296f)
                 val cx = 129.5f
-                lbl("SERIE", cx, 113f, 26.7f, col = TC.ETICHETTA)
-                num(serie, cx, 158f, 53f, wmax = 129f)
-                rigaV(227f, 100f, 186f)
-                lbl("RIPETIZIONI", 324.5f, 113f, 26.7f, col = TC.ETICHETTA, wmax = 185f)
-                num(rip, 324.5f, 158f, 53f, wmax = 160f)
-                if (!s.senzaTotali) barraSerie(32f, 422f, 206f, 228f, s.serieEsercizio, LogicaTela.serieFatteBarra(s.serieSegnate, s.indiceEsercizio))
+                lbl("SERIE", cx, 129f, 26.7f, col = TC.ETICHETTA)
+                num(serie, cx, 174f, 53f, wmax = 129f)
+                rigaV(227f, 116f, 202f)
+                lbl("RIPETIZIONI", 324.5f, 129f, 26.7f, col = TC.ETICHETTA, wmax = 185f)
+                num(rip, 324.5f, 174f, 53f, wmax = 160f)
+                if (!s.senzaTotali) barraSerie(32f, 422f, 222f, 244f, s.serieEsercizio, LogicaTela.serieFatteBarra(s.serieSegnate, s.indiceEsercizio))
             }
-            if (kg != null) num(kg, 227f, if (lungo) 270f else 272f, 34f, TC.PESO, "KG")
-            numIcona(Icona.CUORE, bpm, 227f, 346f, 53f)
+            if (kg != null) num(kg, 227f, if (lungo) 286f else 288f, 34f, TC.PESO, "KG")
+            numIcona(Icona.CUORE, bpm, 227f, 362f, 53f)
             if (!s.inPausa) {
                 arcoZone(if (angolo == null) -1 else s.zona - 1, angolo)
                 indicatore()
@@ -375,17 +375,17 @@ private fun SchermataTotali(s: Stato, testa: String?) {
         return
     }
     SchermataTela("Durata $tempo, kcal attive $attive, kcal totali $totali, serie fatte $fatte", disegna = {
-        testata(s, ora, testa)
-        lbl("DURATA", 227f, 54f, 28f, col = TC.ETICHETTA)
-        num(tempo, 227f, 112f, 64f, fisso = true)
-        if (!s.senzaTotali && s.formato != "amrap" && s.totaleSerie > 0) barraPiena(32f, 422f, 156f, 178f, s.serieFatte.toFloat() / s.totaleSerie, TC.ARANCIO)
-        lbl("ATT", 129.5f, 208f, 28f, col = TC.ETICHETTA)
-        numIcona(Icona.FIAMMA, attive, 129.5f, 260f, 53f, wmax = 172f)
-        rigaV(227f, 194f, 290f)
-        lbl("TOT", 324.5f, 208f, 28f, col = TC.ETICHETTA)
-        num(totali, 324.5f, 260f, 53f, wmax = 165f)
-        lbl(when (s.formato) { "amrap" -> "GIRI FATTI"; "emom" -> "MINUTI FATTI"; else -> "SERIE FATTE" }, 227f, 322f, 28f, col = TC.ETICHETTA)
-        num(fatte, 227f, 376f, 52f)
+        testata(s, ora, testa, cy = 42f)
+        lbl("DURATA", 227f, 72f, 28f, col = TC.ETICHETTA)
+        num(tempo, 227f, 130f, 64f, fisso = true)
+        if (!s.senzaTotali && s.formato != "amrap" && s.totaleSerie > 0) barraPiena(32f, 422f, 174f, 196f, s.serieFatte.toFloat() / s.totaleSerie, TC.ARANCIO)
+        lbl("ATT", 129.5f, 226f, 28f, col = TC.ETICHETTA)
+        numIcona(Icona.FIAMMA, attive, 129.5f, 278f, 53f, wmax = 172f)
+        rigaV(227f, 212f, 308f)
+        lbl("TOT", 324.5f, 226f, 28f, col = TC.ETICHETTA)
+        num(totali, 324.5f, 278f, 53f, wmax = 165f)
+        lbl(when (s.formato) { "amrap" -> "GIRI FATTI"; "emom" -> "MINUTI FATTI"; else -> "SERIE FATTE" }, 227f, 340f, 28f, col = TC.ETICHETTA)
+        num(fatte, 227f, 394f, 52f, wmax = 220f)
     })
 }
 
@@ -402,21 +402,21 @@ private fun SchermataSfida(
     SchermataTela(
         "Durata $tempo, obiettivo $obiettivo, ${verso.lowercase()} di $scarto, kcal attive $attive, kcal totali $totali, serie fatte $fatte",
         disegna = {
-            testata(s, ora, testa, cy = 22f)
-            lblDue("OBIETTIVO ", obiettivo, 227f, 47f, 26.7f, TC.ETICHETTA, TC.ARANCIO)
-            num(tempo, 227f, 98.5f, 62f, fisso = true)
-            barraPiena(32f, 422f, 154f, 176f, vista.fatto, colore)
-            tacca((32f + 390f * vista.sfidante).coerceIn(34.5f, 419.5f))
-            lbl("ATT", 129.5f, 208f, 28f, col = TC.ETICHETTA)
-            numIcona(Icona.FIAMMA, attive, 129.5f, 259f, 53f, wmax = 172f)
-            rigaV(227f, 193f, 291f)
-            lbl("TOT", 324.5f, 208f, 28f, col = TC.ETICHETTA)
-            num(totali, 324.5f, 259f, 53f, wmax = 165f)
-            lbl("SERIE", 155f, 322f, 28f, col = TC.ETICHETTA)
-            lbl(verso, 303f, 322f, 28f, col = TC.ETICHETTA)
-            num(fatte, 155f, 366f, 42f, TC.BIANCO, wmax = 130f)
-            rigaV(227f, 308f, 392f)
-            num(scarto, 303f, 366f, 42f, colore, wmax = 135f)
+            testata(s, ora, testa, cy = 40f)
+            lblDue("OBIETTIVO ", obiettivo, 227f, 65f, 26.7f, TC.ETICHETTA, TC.ARANCIO)
+            num(tempo, 227f, 116.5f, 62f, fisso = true)
+            barraPiena(32f, 422f, 172f, 194f, vista.fatto, colore)
+            tacca((32f + 390f * vista.sfidante).coerceIn(34.5f, 419.5f), dy = 18f)
+            lbl("ATT", 129.5f, 226f, 28f, col = TC.ETICHETTA)
+            numIcona(Icona.FIAMMA, attive, 129.5f, 277f, 53f, wmax = 172f)
+            rigaV(227f, 211f, 309f)
+            lbl("TOT", 324.5f, 226f, 28f, col = TC.ETICHETTA)
+            num(totali, 324.5f, 277f, 53f, wmax = 165f)
+            lbl("SERIE", 160f, 340f, 28f, col = TC.ETICHETTA)
+            lbl(verso, 294f, 340f, 28f, col = TC.ETICHETTA, wmax = 120f)
+            num(fatte, 160f, 384f, 42f, TC.BIANCO, wmax = 120f)
+            rigaV(227f, 326f, 410f)
+            num(scarto, 294f, 384f, 42f, colore, wmax = 120f)
         },
     )
 }
@@ -433,17 +433,16 @@ private fun SchermataBattito(s: Stato, testa: String?) {
     val nomeZona = zona?.let { Fisiologia.nomiZone[it - 1].uppercase() } ?: "ZONA"
     val tempoZona = zona?.let { minSec(s.secondiPerZona[it - 1]) } ?: "--"
     SchermataTela("Battito $bpm, media $media, massima $massimo, $nomeZona $tempoZona", disegna = {
-        testata(s, ora, testa)
-        numIcona(Icona.CUORE, bpm, 227f, 95f, 66f)
-        val quota = if (s.fcMax > 0) (s.battito ?: 0).toFloat() / s.fcMax else 0f
-        barraPiena(32f, 422f, 145f, 167f, quota, zona?.let { TC.ZONE[it - 1] } ?: TC.BORDO)
-        lbl("MEDIA", 129.5f, 199f, 28f, col = TC.ETICHETTA)
-        num(media, 129.5f, 249f, 53f)
-        rigaV(227f, 184f, 282f)
-        lbl("MASSIMA", 324.5f, 199f, 28f, col = TC.ETICHETTA)
-        num(massimo, 324.5f, 249f, 53f)
-        lbl(nomeZona, 227f, 311f, 26.7f, col = TC.ETICHETTA)
-        num(tempoZona, 227f, 361f, 52f)
+        testata(s, ora, testa, cy = 38f)
+        numIcona(Icona.CUORE, bpm, 227f, 103f, 66f)
+        riga(76f, 378f, 162f)
+        lbl("MEDIA", 129.5f, 204f, 28f, col = TC.ETICHETTA)
+        num(media, 129.5f, 254f, 53f)
+        rigaV(227f, 189f, 287f)
+        lbl("MASSIMA", 324.5f, 204f, 28f, col = TC.ETICHETTA)
+        num(massimo, 324.5f, 254f, 53f)
+        if (!s.inPausa) lbl(nomeZona, 227f, 316f, 26.7f, col = TC.ETICHETTA)
+        num(tempoZona, 227f, 366f, 52f)
         if (!s.inPausa) arcoZone(if (angolo == null) -1 else s.zona - 1, angolo)
     })
 }
@@ -458,14 +457,14 @@ private fun SchermataZone(s: Stato, testa: String?) {
         "${Fisiologia.nomiZone[it]} ${percento[it]}% ${minSec(s.secondiPerZona[it])}"
     }
     SchermataTela(descrizione, disegna = {
-        testata(s, ora, testa)
-        numIcona(Icona.CUORE, bpm, 227f, 62f, 41f)
-        riga(76f, 378f, 94f)
+        testata(s, ora, testa, cy = 38f)
+        numIcona(Icona.CUORE, bpm, 227f, 78f, 41f)
+        riga(76f, 378f, 106f)
         for (z in 4 downTo 0) {
-            val cy = 128f + (4 - z) * 54f
+            val cy = 138f + (4 - z) * 52f
             val attiva = s.zona == z + 1
             val colore = TC.ZONE[z]
-            if (attiva) contorno(56f, cy - 26f, 400f, cy + 26f, colore, 2f)
+            if (attiva) contorno(56f, cy - 24f, 400f, cy + 24f, colore, 2f)
             rettangolo(66f, cy - 17f, 72f, cy + 17f, colore)
             lbl(Fisiologia.nomiZone[z].uppercase(), 84f, cy - 9f, 18.3f, if (attiva) TC.BIANCO else TC.ORAC, Allinea.SINISTRA)
             rettangolo(84f, cy + 6f, 84f + 142f * percento[z] / 100f, cy + 17f, colore)
@@ -841,26 +840,38 @@ fun PaginaInserisci(
     val rip = s.ripetizioniInserite?.toString() ?: "--"
     val kg = s.pesoInserito?.let { Registro.peso(it) } ?: "--"
     val titolo = if (s.senzaTotali) "SERIE ${s.serie}" else "${if (s.aTempo) "GIRO" else "SERIE"} ${minOf(s.serie, s.serieEsercizio)} DI ${s.serieEsercizio}"
+    val pausa = s.inPausa
+    val yTestata = if (pausa) 28f else 42f
+    val yTitolo = if (pausa) 60f else 82f
+    val yRipLbl = if (pausa) 102f else 134f
+    val yRipNum = if (pausa) 152f else 186f
+    val yRiga = if (pausa) 202f else 250f
+    val yPesoLbl = if (pausa) 228f else 284f
+    val yPesoNum = if (pausa) 278f else 336f
+    val yAreaRip0 = if (pausa) 106 else 140
+    val yAreaRip1 = if (pausa) 198 else 232
+    val yAreaPeso0 = if (pausa) 232 else 290
+    val yAreaPeso1 = if (pausa) 324 else 382
     SchermataTela(
         "$titolo, ripetizioni $rip, peso $kg kg",
         disegna = {
-            testata(s, ora, testa, 28f, 17f)
-            nome(titolo, 227f, 60f, 22f, 225f)
-            lbl("RIPETIZIONI", 227f, 102f, 22f, TC.ETICHETTA)
-            num(rip, 227f, 152f, 60f)
-            cerchioSegno(90f, 152f, 38f, piu = false)
-            cerchioSegno(364f, 152f, 38f, piu = true)
-            riga(60f, 394f, 202f)
-            lbl("PESO KG", 227f, 228f, 22f, TC.ETICHETTA)
-            num(kg, 227f, 278f, 60f, wmax = 190f)
-            cerchioSegno(90f, 278f, 38f, piu = false)
-            cerchioSegno(364f, 278f, 38f, piu = true)
+            testata(s, ora, testa, yTestata, 17f)
+            nome(titolo, 227f, yTitolo, 22f, 225f)
+            lbl("RIPETIZIONI", 227f, yRipLbl, 22f, TC.ETICHETTA)
+            num(rip, 227f, yRipNum, 60f)
+            cerchioSegno(90f, yRipNum, 38f, piu = false)
+            cerchioSegno(364f, yRipNum, 38f, piu = true)
+            riga(60f, 394f, yRiga)
+            lbl("PESO KG", 227f, yPesoLbl, 22f, TC.ETICHETTA)
+            num(kg, 227f, yPesoNum, 60f, wmax = 190f)
+            cerchioSegno(90f, yPesoNum, 38f, piu = false)
+            cerchioSegno(364f, yPesoNum, 38f, piu = true)
         },
     ) {
-        AreaTela(44, 106, 136, 198, Modifier.clickable { Sessione.comando(Comando.Ripetizioni(-1)) }.semantics { contentDescription = "Meno ripetizioni" })
-        AreaTela(318, 106, 410, 198, Modifier.clickable { Sessione.comando(Comando.Ripetizioni(+1)) }.semantics { contentDescription = "Piu' ripetizioni" })
-        AreaTela(44, 232, 136, 324, Modifier.clickable { Sessione.comando(Comando.Peso(-1)) }.semantics { contentDescription = "Meno peso" })
-        AreaTela(318, 232, 410, 324, Modifier.clickable { Sessione.comando(Comando.Peso(+1)) }.semantics { contentDescription = "Piu' peso" })
+        AreaTela(44, yAreaRip0, 136, yAreaRip1, Modifier.clickable { Sessione.comando(Comando.Ripetizioni(-1)) }.semantics { contentDescription = "Meno ripetizioni" })
+        AreaTela(318, yAreaRip0, 410, yAreaRip1, Modifier.clickable { Sessione.comando(Comando.Ripetizioni(+1)) }.semantics { contentDescription = "Piu' ripetizioni" })
+        AreaTela(44, yAreaPeso0, 136, yAreaPeso1, Modifier.clickable { Sessione.comando(Comando.Peso(-1)) }.semantics { contentDescription = "Meno peso" })
+        AreaTela(318, yAreaPeso0, 410, yAreaPeso1, Modifier.clickable { Sessione.comando(Comando.Peso(+1)) }.semantics { contentDescription = "Piu' peso" })
     }
 }
 
